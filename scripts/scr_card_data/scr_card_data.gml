@@ -3225,6 +3225,31 @@ function card_play_effects(_card, _target, _enemy)
     // 苏灵兮前五张重点卡牌的代码绘制特效；不参与实际伤害结算。
     switch (_card.card_id)
     {
+        case 11:
+        case 12:
+        case 13:
+        case 17:
+        case 30:
+        case 31:
+        case 35:
+        {
+            var vfx_owner = instance_exists(_target) ? _target : obj_hand_controller.char_1;
+            if (instance_exists(vfx_owner))
+            {
+                switch (_card.card_id)
+                {
+                    case 11: obj_hand_controller.card_vfx_add("wind_wall", vfx_owner); break;
+                    case 12: obj_hand_controller.card_vfx_add("lava_ward", vfx_owner); break;
+                    case 13: obj_hand_controller.card_vfx_add("wind_step", vfx_owner); break;
+                    case 17: obj_hand_controller.card_vfx_add("wind_return", vfx_owner); break;
+                    case 30: obj_hand_controller.card_vfx_add("wind_shield", vfx_owner); break;
+                    case 31: obj_hand_controller.card_vfx_add("wind_feather", vfx_owner); break;
+                    case 35: obj_hand_controller.card_vfx_add("rock_bastion", vfx_owner); break;
+                }
+            }
+        }
+        break;
+
         case 4:
         {
             var rock_owner = instance_exists(_target) ? _target : obj_hand_controller.char_1;
