@@ -2024,55 +2024,97 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "wind_wall":
         {
-            // 风墙：两层青白色风幕从脚边向上卷起，在角色身前交叠。
+            // 风墙：不均匀的青蓝风幕层层卷起；主风脊、细丝、碎羽各自有不同节奏。
             var wall_p = clamp(t, 0, 1);
-            var wall_rise = clamp(wall_p / 0.38, 0, 1);
+            var wall_rise = clamp(wall_p / 0.34, 0, 1);
             var wall_fade = clamp((wall_p - 0.76) / 0.24, 0, 1);
-            for (var wall_i = 0; wall_i < 7; wall_i++)
+            var wall_cols = [make_color_rgb(55, 155, 205), make_color_rgb(105, 220, 235),
+                make_color_rgb(185, 245, 240), make_color_rgb(105, 175, 225)];
+            for (var wall_i = 0; wall_i < 9; wall_i++)
             {
-                var wall_x = fx.tx - 72 + wall_i * 24;
-                var wall_wave = sin(wall_p * 28 + wall_i * 0.9) * 13;
-                var wall_h = 72 + (wall_i mod 3) * 16;
-                draw_set_alpha(alpha * (1 - wall_fade) * 0.22);
-                draw_set_color(make_color_rgb(45, 190, 220));
-                draw_line_width(wall_x + wall_wave, fx.ty + 28,
-                    wall_x - wall_wave * 0.5, fx.ty - wall_h * wall_rise, 17);
-                draw_set_alpha(alpha * (1 - wall_fade) * 0.9);
-                draw_set_color(make_color_rgb(145, 240, 250));
-                draw_line_width(wall_x + wall_wave, fx.ty + 28,
-                    wall_x - wall_wave * 0.5, fx.ty - wall_h * wall_rise, 3);
+                var wall_u = wall_i / 8;
+                var wall_x = fx.tx - 82 + wall_u * 164;
+                var wall_h = 58 + (wall_i mod 4) * 17 + sin(t * 13 + wall_i) * 7;
+                var wall_phase = t * (17 + wall_i mod 3 * 3) + wall_i * 1.13;
+                var wall_prev_x = wall_x + sin(wall_phase) * 12;
+                var wall_prev_y = fx.ty + 30;
+                for (var wall_j = 1; wall_j <= 8; wall_j++)
+                {
+                    var wall_v = wall_j / 8;
+                    var wall_x2 = wall_x + sin(wall_phase + wall_v * 4.2) * (8 + wall_v * 12)
+                        + sin(wall_v * pi) * (wall_i mod 2 == 0 ? -9 : 9);
+                    var wall_y2 = fx.ty + 30 - wall_h * wall_rise * wall_v;
+                    draw_set_alpha(alpha * (1 - wall_fade) * (0.12 + 0.36 * (1 - wall_v)));
+                    draw_set_color(wall_cols[wall_i mod 4]);
+                    draw_line_width(wall_prev_x, wall_prev_y, wall_x2, wall_y2,
+                        (11 - wall_v * 9) * (0.65 + (wall_i mod 3) * 0.18));
+                    draw_set_alpha(alpha * (1 - wall_fade) * (0.35 + 0.35 * (1 - wall_v)));
+                    draw_set_color(wall_i mod 3 == 0 ? c_white : wall_cols[(wall_i + 1) mod 4]);
+                    draw_line_width(wall_prev_x + 2, wall_prev_y, wall_x2 + 2, wall_y2,
+                        1 + (wall_i mod 2));
+                    wall_prev_x = wall_x2;
+                    wall_prev_y = wall_y2;
+                }
             }
-            draw_set_alpha(alpha * (1 - wall_fade) * 0.45);
-            draw_set_color(make_color_rgb(110, 225, 245));
-            draw_circle(fx.tx, fx.ty - 8, 66 + sin(t * 20) * 5, true);
+            // 横向掠过的细风丝与断续气泡，避免整面风墙像一排等距柱子。
+            for (var wall_k = 0; wall_k < 13; wall_k++)
+            {
+                var wall_y = fx.ty - 58 + (wall_k mod 5) * 19 + sin(t * 16 + wall_k * 2) * 5;
+                var wall_x = fx.tx - 92 + ((t * 95 + wall_k * 31) mod 184);
+                draw_set_alpha(alpha * (1 - wall_fade) * (0.3 + (wall_k mod 3) * 0.16));
+                draw_set_color(wall_k mod 4 == 0 ? c_white : wall_cols[wall_k mod 4]);
+                draw_circle(wall_x, wall_y, 1.2 + (wall_k mod 3), false);
+            }
         }
         break;
 
         case "lava_ward":
         {
-            // 熔岩加护：暗红岩片贴合角色周身，金橙色熔纹沿护甲流动。
+            // 熔岩加护：大小、形状不一的玄黑岩甲浮在周身，裂缝内部有分段流动的熔光。
             var lava_p = clamp(t, 0, 1);
             var lava_fade = clamp((lava_p - 0.78) / 0.22, 0, 1);
+            var lava_cols = [make_color_rgb(65, 48, 48), make_color_rgb(105, 58, 43),
+                make_color_rgb(130, 72, 48), make_color_rgb(78, 61, 58)];
             for (var lava_i = 0; lava_i < 8; lava_i++)
             {
-                var lava_a = lava_i * 45 + 22;
-                var lava_x = fx.tx + lengthdir_x(62, lava_a);
-                var lava_y = fx.ty - 4 + lengthdir_y(54, lava_a);
-                var lava_size = 13 + sin(t * 24 + lava_i) * 3;
-                draw_set_alpha(alpha * (1 - lava_fade) * 0.85);
-                draw_set_color(make_color_rgb(91, 55, 48));
-                draw_circle(lava_x, lava_y, lava_size + 5, false);
-                draw_set_color(make_color_rgb(154, 78, 48));
-                draw_circle(lava_x, lava_y, lava_size, false);
-                draw_set_alpha(alpha * (1 - lava_fade));
-                draw_set_color(make_color_rgb(255, 145, 48));
-                draw_line_width(lava_x - 4, lava_y - 5, lava_x + 3, lava_y + 5, 3);
-                draw_set_color(make_color_rgb(255, 220, 130));
-                draw_circle(lava_x + 2, lava_y - 3, 2, false);
+                var lava_a = lava_i * 45 + 18 + sin(t * 8 + lava_i) * 4;
+                var lava_x = fx.tx + lengthdir_x(61 + (lava_i mod 3) * 5, lava_a);
+                var lava_y = fx.ty - 5 + lengthdir_y(52 + (lava_i mod 2) * 7, lava_a);
+                var lava_w = 8 + (lava_i mod 3) * 3;
+                var lava_h = 10 + (lava_i mod 4) * 3;
+                var lava_breathe = 0.72 + 0.28 * sin(t * 12 + lava_i * 1.7);
+                draw_set_alpha(alpha * (1 - lava_fade) * 0.88);
+                draw_set_color(make_color_rgb(35, 30, 32));
+                draw_ellipse(lava_x - lava_w - 3, lava_y - lava_h - 3,
+                    lava_x + lava_w + 3, lava_y + lava_h + 3, false);
+                draw_set_color(lava_cols[lava_i mod 4]);
+                draw_ellipse(lava_x - lava_w, lava_y - lava_h,
+                    lava_x + lava_w, lava_y + lava_h, false);
+                // 不对称裂纹：每块岩甲有不同走向和长度。
+                var lava_crack_x = lava_x + sin(lava_i * 17) * 3;
+                var lava_crack_y = lava_y - lava_h * 0.55;
+                draw_set_alpha(alpha * (1 - lava_fade) * lava_breathe);
+                draw_set_color(make_color_rgb(225, 91 + (lava_i mod 3) * 24, 35));
+                draw_line_width(lava_crack_x, lava_crack_y, lava_x - 2, lava_y - 1, 2.2);
+                draw_line_width(lava_x - 2, lava_y - 1, lava_x + 3 + (lava_i mod 2) * 3, lava_y + lava_h * 0.58, 1.6);
+                draw_set_color(make_color_rgb(255, 190 + (lava_i mod 2) * 35, 95));
+                draw_line_width(lava_crack_x, lava_crack_y, lava_x - 2, lava_y - 1, 0.8);
+                draw_set_alpha(alpha * (1 - lava_fade) * 0.55);
+                draw_set_color(make_color_rgb(255, 125, 45));
+                draw_circle(lava_x + lengthdir_x(lava_w + 5, lava_a + 35),
+                    lava_y + lengthdir_y(lava_h + 4, lava_a + 35), 1.5 + (lava_i mod 2), false);
             }
-            draw_set_alpha(alpha * (1 - lava_fade) * 0.35);
-            draw_set_color(make_color_rgb(255, 90, 25));
-            draw_circle(fx.tx, fx.ty, 88 + sin(t * 17) * 6, true);
+            // 岩甲之间只留下零散熔丝，不形成完整的同心光圈。
+            for (var lava_j = 0; lava_j < 11; lava_j++)
+            {
+                var lava_a2 = lava_j * 32.7 + t * 38;
+                var lava_r2 = 79 + (lava_j mod 3) * 7;
+                var lava_sx = fx.tx + lengthdir_x(lava_r2, lava_a2);
+                var lava_sy = fx.ty - 3 + lengthdir_y(lava_r2 * 0.72, lava_a2);
+                draw_set_alpha(alpha * (1 - lava_fade) * 0.55);
+                draw_set_color(lava_j mod 4 == 0 ? make_color_rgb(255, 210, 125) : make_color_rgb(225, 105, 48));
+                draw_circle(lava_sx, lava_sy, 1.2 + (lava_j mod 3), false);
+            }
         }
         break;
 
