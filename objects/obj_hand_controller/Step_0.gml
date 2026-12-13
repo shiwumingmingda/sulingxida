@@ -4,6 +4,8 @@
 var mx = device_mouse_x_to_gui(0);
 var my = device_mouse_y_to_gui(0);
 
+if (shuffle_fx_timer > 0) shuffle_fx_timer = max(0, shuffle_fx_timer - 1);
+
 // 查看牌堆时暂停其他战斗操作。
 if (pile_view_active)
 {
