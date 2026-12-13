@@ -1644,9 +1644,9 @@ function card_apply_effect(_e, _v, _target, _enemy)
             var other_targets = copy_array(obj_hand_controller.enemies);
             for (var oi = 0; oi < array_length(other_targets); oi++)
             {
-                var other = other_targets[oi];
-                if (instance_exists(other) && other != damage_target)
-                    deal_damage(other, overkill_amount, DamageType.PHYSICAL);
+                var other_target_instance = other_targets[oi];
+                if (instance_exists(other_target_instance) && other_target_instance != damage_target)
+                    deal_damage(other_target_instance, overkill_amount, DamageType.PHYSICAL);
             }
         }
 
@@ -1949,9 +1949,9 @@ break;
                         if (card_obj == -1) continue;
 
                         var owned = false;
-                        for (var pi = 0; pi < array_length(global.card_collection); pi++)
+                        for (var collection_index = 0; collection_index < array_length(global.card_collection); collection_index++)
                         {
-                            if (global.card_collection[pi] == card_obj) { owned = true; break; }
+                            if (global.card_collection[collection_index] == card_obj) { owned = true; break; }
                         }
                         if (owned) owned_attacks[array_length(owned_attacks)] = ci;
                     }
