@@ -79,8 +79,58 @@ deck_index = 0;
 // 手牌
 hand = [];
 
-// 弃牌堆：保存卡牌对象，而不是卡牌实例
+// 弃牌堆：保存卡牌记录，而不是卡牌实例
 discard_pile = [];
+
+// 抽牌堆 / 弃牌堆查看界面
+pile_view_active = false;
+pile_view_cards = [];
+pile_view_type = "deck";
+pile_view_scroll = 0;
+pile_view_columns = 6;
+pile_view_card_scale = 0.48;
+deck_pile_x = 70;
+deck_pile_y = room_height - 115;
+discard_pile_x = 175;
+discard_pile_y = room_height - 115;
+
+pile_view_open = function(_type)
+{
+    for (var i = 0; i < array_length(pile_view_cards); i++)
+        if (instance_exists(pile_view_cards[i]))
+            with (pile_view_cards[i]) instance_destroy();
+
+    pile_view_cards = [];
+    pile_view_scroll = 0;
+    pile_view_type = _type;
+
+    var entries = [];
+    if (_type == "deck")
+    {
+        for (var i = deck_index; i < array_length(deck); i++)
+            entries[array_length(entries)] = deck[i];
+    }
+    else entries = discard_pile;
+
+    for (var i = 0; i < array_length(entries); i++)
+    {
+        var preview = card_spawn_from_entry(entries[i], room_width * 0.5, room_height * 0.5);
+        preview.visible = false;
+        preview.image_xscale = pile_view_card_scale;
+        preview.image_yscale = pile_view_card_scale;
+        pile_view_cards[array_length(pile_view_cards)] = preview;
+    }
+    pile_view_active = true;
+};
+
+pile_view_close = function()
+{
+    for (var i = 0; i < array_length(pile_view_cards); i++)
+        if (instance_exists(pile_view_cards[i]))
+            with (pile_view_cards[i]) instance_destroy();
+    pile_view_cards = [];
+    pile_view_active = false;
+};
 
 // 占卜界面状态
 scry_active = false;
@@ -429,7 +479,7 @@ for (var ii = 0; ii < array_length(innate_ids); ii++)
 // 初始抽取五张
 for (var i = 0; i < 5 && deck_index < array_length(deck); i++)
 {
-    var card = card_spawn_from_entry(deck[deck_index], room_width * 0.5, room_height - 115);
+    var card = card_spawn_from_entry(deck[deck_index], deck_pile_x, deck_pile_y);
     deck_index++;
 
     card.is_dealing = false;
@@ -461,7 +511,7 @@ draw_cards = function(_n)
         // 有牌才抽
         if (deck_index < array_length(deck))
         {
-            var new_card = card_spawn_from_entry(deck[deck_index], room_width * 0.5, room_height - 115);
+            var new_card = card_spawn_from_entry(deck[deck_index], deck_pile_x, deck_pile_y);
             deck_index++;
 
             new_card.is_dealing = true;
