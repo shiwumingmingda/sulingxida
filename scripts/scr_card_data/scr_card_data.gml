@@ -1848,6 +1848,31 @@ break;
                     }
                     break;
 
+                case "fireball_volley_shot":
+                {
+                    if (array_length(obj_hand_controller.enemies) > 0)
+                    {
+                        var volley_enemy = obj_hand_controller.enemies[0];
+                        var volley_inst = card_spawn_from_entry(_e.entry, -1000, -1000);
+                        obj_hand_controller.combo_previous_card_id =
+                            (array_length(obj_hand_controller.turn_played_ids) > 0)
+                            ? obj_hand_controller.turn_played_ids[array_length(obj_hand_controller.turn_played_ids) - 1] : -1;
+                        obj_hand_controller.turn_played_ids[array_length(obj_hand_controller.turn_played_ids)] = 1;
+                        obj_hand_controller.attack_used_this_turn[1] = true;
+                        var volley_owner = card_get_owner_instance(1);
+                        if (obj_hand_controller.starfire_ready && get_status(volley_owner, StatusType.STARFIRE) > 0)
+                        {
+                            card_double_effects(volley_inst);
+                            obj_hand_controller.starfire_ready = false;
+                        }
+                        card_play_effects(volley_inst, _target, volley_enemy);
+                        var volley_used_entry = card_entry_from_instance(volley_inst);
+                        with (volley_inst) instance_destroy();
+                        obj_hand_controller.discard_pile[array_length(obj_hand_controller.discard_pile)] = volley_used_entry;
+                    }
+                }
+                break;
+
                 case "cover_casting_combo":
                 {
                     add_status(obj_hand_controller.char_1, StatusType.MAGIC_POWER, _v);
@@ -2738,48 +2763,16 @@ break;
 
 case EffectType.FIREBALL_VOLLEY:
 {
-    var fire_obj = card_get_object(1);
-    var free_slots = max(obj_hand_controller.max_hand_size - array_length(obj_hand_controller.hand), 0);
-    var use_count = min(_e.amount, free_slots);
-    var volley_target = (array_length(obj_hand_controller.enemies) > 0) ? obj_hand_controller.enemies[0] : noone;
-
-    for (var vi = 0; vi < _e.amount; vi++)
+    // 五次独立排队：每一发都会重新取当前前排目标，并单独播放火球、结算伤害。
+    for (var volley_i = 0; volley_i < _e.amount; volley_i++)
     {
-        var fire_entry = card_make_entry(fire_obj);
-        fire_entry.effects = effects_add_damage(card_get_effects(1), _e.damage_bonus);
-
-        if (vi < use_count)
-        {
-            var fire_inst = card_spawn_from_entry(fire_entry, -1000, -1000);
-
-            // 这张生成的火球也算实际使用了一张初始牌，并与触发它的牌建立先后关系。
-            obj_hand_controller.combo_previous_card_id =
-                (array_length(obj_hand_controller.turn_played_ids) > 0)
-                ? obj_hand_controller.turn_played_ids[array_length(obj_hand_controller.turn_played_ids) - 1] : -1;
-            obj_hand_controller.turn_played_ids[array_length(obj_hand_controller.turn_played_ids)] = 1;
-            obj_hand_controller.attack_used_this_turn[1] = true;
-
-            // 星火与燎原强化本回合实际打出的第一张初始牌
-            var fire_owner = card_get_owner_instance(1);
-            if (obj_hand_controller.starfire_ready && get_status(fire_owner, StatusType.STARFIRE) > 0)
-            {
-                card_double_effects(fire_inst);
-                obj_hand_controller.starfire_ready = false;
-            }
-
-            var current_volley_target = (array_length(obj_hand_controller.enemies) > 0) ? obj_hand_controller.enemies[0] : noone;
-            card_play_effects(fire_inst, _target, current_volley_target);
-            if (array_length(obj_hand_controller.turn_played_ids) > 0)
-                obj_hand_controller.combo_previous_card_id =
-                    obj_hand_controller.turn_played_ids[array_length(obj_hand_controller.turn_played_ids) - 1];
-            var used_fire_entry = card_entry_from_instance(fire_inst);
-            with (fire_inst) instance_destroy();
-            obj_hand_controller.discard_pile[array_length(obj_hand_controller.discard_pile)] = used_fire_entry;
-        }
-        else
-        {
-            obj_hand_controller.discard_pile[array_length(obj_hand_controller.discard_pile)] = fire_entry;
-        }
+        var volley_entry = card_make_entry(card_get_object(1));
+        volley_entry.effects = effects_add_damage(card_get_effects(1), _e.damage_bonus);
+        array_push(obj_hand_controller.pending_effects, {
+            timer: 1 + volley_i * 15,
+            effect: { type: EffectType.CUSTOM, action: "fireball_volley_shot", entry: volley_entry, amount: 1 },
+            value: 0, target: _target, enemy: noone
+        });
     }
 }
 break;
@@ -3156,10 +3149,6 @@ function card_play_effects(_card, _target, _enemy)
                     obj_hand_controller.card_vfx_add("fireball_aoe", obj_hand_controller.enemies[aoe_vfx_i]);
         }
         break;
-
-        case 31:
-            obj_hand_controller.card_vfx_add("wind_feather", _enemy);
-            break;
 
         case 33:
             obj_hand_controller.card_vfx_add("frost_chain", _enemy);
