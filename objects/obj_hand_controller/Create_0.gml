@@ -240,6 +240,9 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false)
     if (_kind == "wind_step" || _kind == "wind_return") duration = 38;
     if (_kind == "wind_shield" || _kind == "wind_feather") duration = 44;
     if (_kind == "rock_bastion") duration = 48;
+    if (_kind == "element_summon" || _kind == "starter_discover") duration = 48;
+    if (_kind == "mana_channel" || _kind == "energy_pulse") duration = 42;
+    if (_kind == "fireball_enhance" || _kind == "wind_draw") duration = 44;
     if (_kind == "cover_casting" && _complex) duration = 50;
 
     card_vfx[array_length(card_vfx)] = {
