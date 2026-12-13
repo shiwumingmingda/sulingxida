@@ -10,7 +10,7 @@ if (pile_view_active)
     if (mouse_wheel_up()) pile_view_scroll = max(0, pile_view_scroll - 1);
     if (mouse_wheel_down())
     {
-        var visible_rows = max(1, floor((room_height - 230) / 132));
+        var visible_rows = max(1, floor((room_height - 230) / pile_view_row_height));
         var total_rows = ceil(array_length(pile_view_cards) / pile_view_columns);
         pile_view_scroll = min(max(0, total_rows - visible_rows), pile_view_scroll + 1);
     }
