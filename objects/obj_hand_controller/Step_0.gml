@@ -97,7 +97,6 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
         {
             vfx_burst_explosion(active_vfx.tx, active_vfx.ty, 40, "fire");
             vfx_burst_glow(active_vfx.tx, active_vfx.ty, 20, c_orange);
-            vfx_do_screen_shake(14, 18);
         }
         // 命中后 4 帧再来一波
         if (active_vfx.timer == hit_frame + 4)
@@ -137,7 +136,6 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
         {
             vfx_burst_explosion(active_vfx.tx, active_vfx.ty, 35, "ice");
             vfx_burst_glow(active_vfx.tx, active_vfx.ty, 18, make_color_rgb(100, 210, 255));
-            vfx_do_screen_shake(10, 16);
         }
         // 冰爆脉冲 2
         if (active_vfx.timer == frost_hit_frame + 5)
@@ -158,7 +156,6 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
         if (active_vfx.timer == floor(active_vfx.duration * 0.62))
         {
             vfx_burst_explosion(active_vfx.tx, active_vfx.ty, 22, "fire");
-            vfx_do_screen_shake(9, 12);
         }
     }
     
@@ -311,7 +308,6 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
         {
             vfx_burst_explosion(active_vfx.tx, active_vfx.ty, 70, "fire");
             vfx_burst_glow(active_vfx.tx, active_vfx.ty, 30, c_yellow);
-            vfx_do_screen_shake(22, 28);
         }
         if (sf_t == sf_hit_frame + 4)
         {
