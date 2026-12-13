@@ -3075,10 +3075,9 @@ case EffectType.MERGE_ALL_FIREBALLS:
 
         // ============= 关键改动 =============
         // 不立即结算伤害！延迟执行：
-        // timer 40: 移除手牌火球（融入聚点时消失）
-        // timer 54: 真正结算伤害（超级火球飞出去时）
+        // 卡牌完整飞行并缩小进入火光后才移除；超级火球命中时再结算。
         obj_hand_controller.pending_effects[array_length(obj_hand_controller.pending_effects)] = {
-            timer: 40,
+            timer: 124,
             effect:  { type: EffectType.CUSTOM, action: "merge_remove_hand_fire",
                        hand_fire_instances: hand_fire_instances },
             value: 0,
@@ -3086,7 +3085,7 @@ case EffectType.MERGE_ALL_FIREBALLS:
             enemy: noone
         };
         obj_hand_controller.pending_effects[array_length(obj_hand_controller.pending_effects)] = {
-            timer: 54,
+            timer: 140,
             effect:  { type: EffectType.CUSTOM, action: "super_fireball_damage",
                        merged_inst: merged_inst },
             value: fire_count,
@@ -3095,6 +3094,29 @@ case EffectType.MERGE_ALL_FIREBALLS:
         };
 
         // 存储火球分布信息 + 手牌火球实例，供 Draw GUI 从真实卡牌位置飞出
+        var merge_hand_cards = [];
+        var merge_card_sprite = -1;
+        var merge_text_template = noone;
+        for (var mhi = 0; mhi < array_length(hand_fire_instances); mhi++)
+        {
+            var merge_card_inst = hand_fire_instances[mhi];
+            if (instance_exists(merge_card_inst))
+            {
+                var merge_spr = card_get_rarity_sprite(merge_card_inst, merge_card_inst.sprite_index);
+                if (merge_card_sprite < 0) merge_card_sprite = merge_spr;
+                if (!instance_exists(merge_text_template)) merge_text_template = merge_card_inst;
+                merge_hand_cards[array_length(merge_hand_cards)] = {
+                    inst: merge_card_inst,
+                    x: merge_card_inst.x,
+                    y: merge_card_inst.y,
+                    sprite: merge_spr
+                };
+                merge_card_inst.image_alpha = 0;
+            }
+        }
+        if (merge_card_sprite < 0)
+            merge_card_sprite = object_get_sprite(fire_obj);
+
         obj_hand_controller.merge_fire_info = {
             hand_count: hand_fire_count,
             deck_count: deck_fire_count,
@@ -3103,7 +3125,10 @@ case EffectType.MERGE_ALL_FIREBALLS:
             target: merged_target,
             timer: 0,
             active: true,
-            hand_fire_instances: hand_fire_instances  // 卡牌实例，用真实坐标
+            hand_fire_instances: hand_fire_instances,
+            hand_cards: merge_hand_cards,
+            card_sprite: merge_card_sprite,
+            text_template: merge_text_template
         };
         
     }
