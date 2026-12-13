@@ -235,6 +235,7 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false)
     if (_kind == "fireball_volley") duration = 58;
     if (_kind == "super_fireball") duration = 156;
     if (_kind == "frost_chain") duration = 58;
+    if (_kind == "rock_shield") duration = 52;
     if (_kind == "cover_casting" && _complex) duration = 50;
 
     card_vfx[array_length(card_vfx)] = {
