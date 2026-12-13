@@ -330,6 +330,19 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
         card_vfx[vfx_update_index] = active_vfx;
 }
 
+// 倒计时逐项释放：前一项的演出结束后才结算下一项，避免多个倒计时同帧爆发。
+if (countdown_fire_delay > 0) countdown_fire_delay--;
+if (array_length(countdown_fire_queue) > 0
+&& countdown_fire_delay <= 0
+&& array_length(card_vfx) == 0
+&& !selection_active && !discover_active && !scry_active && !pile_view_active)
+{
+    var queued_countdown = countdown_fire_queue[0];
+    array_delete(countdown_fire_queue, 0, 1);
+    countdown_fire(queued_countdown);
+    countdown_fire_delay = 8;
+}
+
 // 查看牌堆时暂停其他战斗操作。
 if (pile_view_active)
 {
@@ -1406,7 +1419,6 @@ if (card_is_starter(released_id) && starter_owner_for_turn > 0)
 if (first_hand_starter_this_turn && char_is_alive(card_owner)
 && get_status(card_owner, StatusType.WITCH_CHANT) > 0 && !witch_chant_used)
 {
-    state_card_vfx_trigger(card_owner, 43, 1.35);
     witch_chant_used = true;
     countdown_add(card_get_owner(released_id), 1,
         [ { type: EffectType.REPLAY_STARTER, amount: 1, card_id: released_id, entry: starter_replay_entry } ], "女巫吟唱");
