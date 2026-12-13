@@ -1844,7 +1844,7 @@ break;
 
                         obj_hand_controller.countdown_add(1, 2, [
                             { type: EffectType.CUSTOM, action: "sulingxi_talent", amount: 1 }
-                        ]);
+                        ], "元素法师");
                     }
                     break;
 
@@ -1921,7 +1921,7 @@ break;
                         obj_hand_controller.focus_guard_active = true;
                         obj_hand_controller.countdown_add(1, 1, [
                             { type: EffectType.CUSTOM, action: "focus_guard_tick", amount: _v }
-                        ]);
+                        ], "聚精会神");
                     }
                     break;
 
@@ -1932,7 +1932,7 @@ break;
                             _v + get_status(obj_hand_controller.char_1, StatusType.DEXTERITY));
                         obj_hand_controller.countdown_add(1, 1, [
                             { type: EffectType.CUSTOM, action: "focus_guard_tick", amount: _v }
-                        ]);
+                        ], "聚精会神");
                     }
                     break;
 
@@ -2555,7 +2555,7 @@ case EffectType.COUNTDOWN:
 {
     with (obj_hand_controller)
     {
-        countdown_add(_e.owner, _e.amount, _e.effects);
+        countdown_add(_e.owner, _e.amount, _e.effects, active_countdown_name);
     }
 }
 break;
@@ -2925,7 +2925,7 @@ case EffectType.COUNTDOWN_ALL_FRIENDS:
             var friend_inst = variable_instance_get(id, "char_" + string(fi));
             if (char_is_alive(friend_inst))
             {
-                countdown_add(fi, _e.amount, _e.effects);
+                countdown_add(fi, _e.amount, _e.effects, active_countdown_name);
             }
         }
     }
@@ -3204,7 +3204,11 @@ function card_play_effects(_card, _target, _enemy)
             }
             else
             {
-                if (card_apply_effect(effect_to_apply, v, _target, _enemy) == false)
+                var previous_countdown_name = obj_hand_controller.active_countdown_name;
+                obj_hand_controller.active_countdown_name = card_get_display_name(_card.card_id);
+                var apply_result = card_apply_effect(effect_to_apply, v, _target, _enemy);
+                obj_hand_controller.active_countdown_name = previous_countdown_name;
+                if (apply_result == false)
                 {
                     return;
                 }
