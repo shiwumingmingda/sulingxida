@@ -87,8 +87,8 @@ pile_view_active = false;
 pile_view_cards = [];
 pile_view_type = "deck";
 pile_view_scroll = 0;
-pile_view_columns = 6;
-pile_view_card_scale = 0.48;
+pile_view_columns = 4;
+pile_view_card_scale = 0.78;
 pile_view_row_height = 132;
 
 // 洗牌动画状态
@@ -249,13 +249,18 @@ if (variable_global_exists("party_hp") && p < array_length(global.party_hp))
     inst.hp = global.party_hp[p];
 }
 
-// 苏灵兮生命上限调整；同步修正旧存档携带的旧上限，当前生命不因此被强制回复。
+// 苏灵兮生命上限调整。旧存档从 35 上限升级到 40 时，补上增加的 5 点当前生命，
+// 保留角色原本已经损失的生命，不会把受伤角色直接回满。
 if (global.party[p] == obj_character_1)
 {
+    var hp_cap_increase = max(0, 40 - inst.max_hp);
     inst.max_hp = 40;
-    inst.hp = min(inst.hp, inst.max_hp);
+    inst.hp = min(inst.hp + hp_cap_increase, inst.max_hp);
+
     if (variable_global_exists("party_max_hp") && p < array_length(global.party_max_hp))
         global.party_max_hp[p] = 40;
+    if (variable_global_exists("party_hp") && p < array_length(global.party_hp))
+        global.party_hp[p] = inst.hp;
 }
 party_insts[p] = inst;
     if (p == 0)
