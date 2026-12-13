@@ -1338,50 +1338,97 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "wind_garden":
         {
-            // 风息庭：风场在苏灵兮脚下展开，羽片沿着环形气流缓缓盘旋。
+            // 风息庭：不闭合的风涡、层叠羽片、透明风纱与细小气流共同构成庭域。
             var garden_p = clamp(t, 0, 1);
             var garden_fade = clamp((garden_p - 0.82) / 0.18, 0, 1);
             var garden_cx = fx.tx;
             var garden_cy = fx.ty + 18;
+            var garden_cols = [make_color_rgb(75, 165, 205), make_color_rgb(105, 210, 225),
+                make_color_rgb(190, 235, 235), make_color_rgb(225, 248, 245)];
 
-            // 地面上的两道错位风环，缓慢旋转而非一次性爆发。
-            for (var garden_ring = 0; garden_ring < 2; garden_ring++)
+            // 断续的地面气流轨迹：长短不一，避免形成规则圆环。
+            for (var garden_arc = 0; garden_arc < 3; garden_arc++)
             {
-                var garden_r = 62 + garden_ring * 23 + sin(t * 18 + garden_ring) * 4;
-                draw_set_alpha(alpha * (1 - garden_fade) * (0.38 - garden_ring * 0.1));
-                draw_set_color(garden_ring == 0 ? make_color_rgb(115, 215, 235) : make_color_rgb(185, 230, 245));
-                draw_circle(garden_cx, garden_cy, garden_r, true);
+                var garden_start = 18 + garden_arc * 117 + t * (garden_arc mod 2 == 0 ? 12 : -9);
+                for (var garden_seg = 0; garden_seg < 10; garden_seg++)
+                {
+                    var garden_a = garden_start + garden_seg * 8.5;
+                    var garden_r = 54 + garden_arc * 17 + sin(t * 13 + garden_seg + garden_arc) * 3;
+                    var garden_x1 = garden_cx + lengthdir_x(garden_r, garden_a);
+                    var garden_y1 = garden_cy + lengthdir_y(garden_r * 0.34, garden_a);
+                    var garden_x2 = garden_cx + lengthdir_x(garden_r + 2, garden_a + 5);
+                    var garden_y2 = garden_cy + lengthdir_y((garden_r + 2) * 0.34, garden_a + 5);
+                    draw_set_alpha(alpha * (1 - garden_fade) * (0.18 + (garden_seg mod 4) * 0.07));
+                    draw_set_color(garden_cols[(garden_seg + garden_arc) mod 4]);
+                    draw_line_width(garden_x1, garden_y1, garden_x2, garden_y2, 1 + (garden_seg mod 3) * 0.45);
+                }
             }
 
-            // 八片羽状风痕绕身盘旋，尖端始终顺着气流方向。
-            for (var garden_i = 0; garden_i < 8; garden_i++)
+            // 七片具有主羽轴、羽枝和不同色泽的羽片。
+            for (var garden_i = 0; garden_i < 7; garden_i++)
             {
-                var garden_a = garden_i * 45 + t * 210;
-                var garden_r = 48 + (garden_i mod 3) * 18;
+                var garden_a = garden_i * 51 + t * (garden_i mod 2 == 0 ? 72 : -58);
+                var garden_r = 46 + (garden_i mod 4) * 13;
                 var garden_x = garden_cx + lengthdir_x(garden_r, garden_a);
-                var garden_y = garden_cy - 24 + lengthdir_y(garden_r * 0.58, garden_a);
-                var garden_tip_x = garden_x + lengthdir_x(18, garden_a + 72);
-                var garden_tip_y = garden_y + lengthdir_y(18, garden_a + 72);
+                var garden_y = garden_cy - 26 + lengthdir_y(garden_r * 0.55, garden_a);
+                var garden_len = 19 + (garden_i mod 3) * 5;
+                var garden_tip_x = garden_x + lengthdir_x(garden_len, garden_a + 76);
+                var garden_tip_y = garden_y + lengthdir_y(garden_len * 0.65, garden_a + 76);
+                var garden_col = garden_cols[garden_i mod 4];
 
-                draw_set_alpha(alpha * (1 - garden_fade) * 0.82);
-                draw_set_color(make_color_rgb(145, 225, 240));
-                draw_line_width(garden_x, garden_y, garden_tip_x, garden_tip_y, 4);
+                draw_set_alpha(alpha * (1 - garden_fade) * 0.22);
+                draw_set_color(garden_col);
+                draw_line_width(garden_x, garden_y, garden_tip_x, garden_tip_y, 9 + (garden_i mod 2) * 3);
+                draw_set_alpha(alpha * (1 - garden_fade) * 0.86);
+                draw_set_color(garden_col);
+                draw_line_width(garden_x, garden_y, garden_tip_x, garden_tip_y, 3.5);
+                draw_set_alpha(alpha * (1 - garden_fade) * 0.8);
                 draw_set_color(c_white);
-                draw_line_width(garden_x - 4, garden_y + 2, garden_tip_x, garden_tip_y, 1);
+                draw_line_width(garden_x + 1, garden_y, garden_tip_x, garden_tip_y, 0.8);
+
+                for (var garden_v = 0; garden_v < 3; garden_v++)
+                {
+                    var garden_u = 0.28 + garden_v * 0.2;
+                    var garden_bx = lerp(garden_x, garden_tip_x, garden_u);
+                    var garden_by = lerp(garden_y, garden_tip_y, garden_u);
+                    var garden_side = (garden_v mod 2 == 0) ? -1 : 1;
+                    draw_set_alpha(alpha * (1 - garden_fade) * 0.55);
+                    draw_set_color(garden_cols[(garden_i + garden_v + 1) mod 4]);
+                    draw_line_width(garden_bx, garden_by,
+                        garden_bx + lengthdir_x(7 + garden_v * 2, garden_a + garden_side * 90),
+                        garden_by + lengthdir_y(5 + garden_v, garden_a + garden_side * 90), 1.2);
+                }
             }
 
-            // 细小风流从地面升起，在角色肩侧交汇。
-            for (var garden_stream = 0; garden_stream < 4; garden_stream++)
+            // 肩侧上升的细风丝，分别带有不同弧度和速度。
+            for (var garden_stream = 0; garden_stream < 6; garden_stream++)
             {
-                var garden_side = (garden_stream < 2) ? -1 : 1;
-                var garden_phase = t * 360 + garden_stream * 90;
-                var garden_sx = garden_cx + garden_side * (34 + sin(garden_phase) * 12);
-                var garden_sy = garden_cy + 30 - garden_p * 22;
-                var garden_ex = garden_cx + garden_side * (16 + sin(garden_phase + 70) * 8);
-                var garden_ey = garden_cy - 74 + sin(garden_phase) * 10;
-                draw_set_alpha(alpha * (1 - garden_fade) * 0.48);
-                draw_set_color(make_color_rgb(170, 230, 245));
-                draw_line_width(garden_sx, garden_sy, garden_ex, garden_ey, 2);
+                var garden_side = (garden_stream mod 2 == 0) ? -1 : 1;
+                var garden_phase = t * (210 + garden_stream * 13) + garden_stream * 61;
+                var garden_prev_x = garden_cx + garden_side * (48 + sin(garden_phase) * 9);
+                var garden_prev_y = garden_cy + 35;
+                for (var garden_j = 1; garden_j <= 6; garden_j++)
+                {
+                    var garden_u = garden_j / 6;
+                    var garden_nx = garden_cx + garden_side * (48 - garden_u * 29 + sin(garden_phase + garden_u * 150) * 8);
+                    var garden_ny = garden_cy + 35 - garden_u * 112;
+                    draw_set_alpha(alpha * (1 - garden_fade) * (0.12 + 0.38 * sin(garden_u * pi)));
+                    draw_set_color(garden_cols[(garden_stream + garden_j) mod 4]);
+                    draw_line_width(garden_prev_x, garden_prev_y, garden_nx, garden_ny, 2.4 - garden_u * 1.5);
+                    garden_prev_x = garden_nx;
+                    garden_prev_y = garden_ny;
+                }
+            }
+            // 偶发的水滴状风露与细小亮片。
+            for (var garden_spark = 0; garden_spark < 11; garden_spark++)
+            {
+                var garden_sa = garden_spark * 32 + t * (garden_spark mod 2 == 0 ? 44 : -31);
+                var garden_sr = 66 + (garden_spark mod 3) * 12;
+                var garden_sx = garden_cx + lengthdir_x(garden_sr, garden_sa);
+                var garden_sy = garden_cy - 20 + lengthdir_y(garden_sr * 0.55, garden_sa);
+                draw_set_alpha(alpha * (1 - garden_fade) * 0.72);
+                draw_set_color(garden_spark mod 4 == 0 ? c_white : garden_cols[garden_spark mod 4]);
+                draw_ellipse(garden_sx - 1.2, garden_sy - 3, garden_sx + 1.2, garden_sy + 3, false);
             }
         }
         break;
@@ -2168,25 +2215,63 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "wind_feather":
         {
-            // 狂风·流羽：羽片从角色周围展开，短暂悬停后化为环绕气流。
+            // 狂风·流羽：每片羽毛都有羽轴、羽片、分叉羽枝和不对称缺口。
             var feather_p = clamp(t, 0, 1);
             var feather_fade = clamp((feather_p - 0.78) / 0.22, 0, 1);
+            var feather_cols = [make_color_rgb(75, 170, 205), make_color_rgb(115, 220, 230),
+                make_color_rgb(190, 235, 235), make_color_rgb(225, 248, 245)];
             for (var feather_i = 0; feather_i < 7; feather_i++)
             {
-                var feather_a = feather_i * (360 / 7) + feather_p * 75;
-                var feather_r = 54 + sin(feather_p * 18 + feather_i) * 7;
+                var feather_a = feather_i * 51.4 + feather_p * (feather_i mod 2 == 0 ? 82 : -67);
+                var feather_r = 51 + sin(feather_p * 16 + feather_i * 1.7) * 8;
                 var feather_x = fx.tx + lengthdir_x(feather_r, feather_a);
-                var feather_y = fx.ty - 12 + lengthdir_y(feather_r * 0.7, feather_a);
-                var feather_tip_x = feather_x + lengthdir_x(30, feather_a + 90);
-                var feather_tip_y = feather_y + lengthdir_y(18, feather_a + 90);
+                var feather_y = fx.ty - 13 + lengthdir_y(feather_r * 0.68, feather_a);
+                var feather_len = 31 + (feather_i mod 3) * 7;
+                var feather_tip_x = feather_x + lengthdir_x(feather_len, feather_a + 90);
+                var feather_tip_y = feather_y + lengthdir_y(feather_len * 0.58, feather_a + 90);
+                var feather_col = feather_cols[feather_i mod 4];
+
+                // 柔和羽片底色与两段不完全对称的外缘。
+                draw_set_alpha(alpha * (1 - feather_fade) * 0.22);
+                draw_set_color(feather_col);
+                draw_line_width(feather_x, feather_y, feather_tip_x, feather_tip_y, 12 + (feather_i mod 2) * 3);
                 draw_set_alpha(alpha * (1 - feather_fade) * 0.8);
-                draw_set_color(make_color_rgb(85, 215, 235));
-                draw_line_width(feather_x, feather_y, feather_tip_x, feather_tip_y, 8);
+                draw_set_color(feather_col);
+                draw_line_width(feather_x, feather_y, feather_tip_x, feather_tip_y, 4.5);
+                // 羽轴由暗到亮，形成材质层次。
+                draw_set_alpha(alpha * (1 - feather_fade) * 0.75);
+                draw_set_color(make_color_rgb(55, 130, 165));
+                draw_line_width(feather_x, feather_y, feather_tip_x, feather_tip_y, 1.7);
                 draw_set_color(c_white);
-                draw_line_width(feather_x, feather_y, feather_tip_x, feather_tip_y, 2);
-                draw_line_width(feather_x, feather_y,
-                    feather_x + (feather_tip_x - feather_x) * 0.55,
-                    feather_y + (feather_tip_y - feather_y) * 0.55, 1);
+                draw_line_width(feather_x + 1, feather_y, feather_tip_x, feather_tip_y, 0.7);
+
+                for (var feather_v = 0; feather_v < 5; feather_v++)
+                {
+                    var feather_u = 0.18 + feather_v * 0.14;
+                    var feather_bx = lerp(feather_x, feather_tip_x, feather_u);
+                    var feather_by = lerp(feather_y, feather_tip_y, feather_u);
+                    var feather_side = (feather_v mod 2 == 0) ? -1 : 1;
+                    var feather_branch = 7 + (feather_v mod 3) * 2;
+                    draw_set_alpha(alpha * (1 - feather_fade) * 0.62);
+                    draw_set_color(feather_cols[(feather_i + feather_v + 1) mod 4]);
+                    draw_line_width(feather_bx, feather_by,
+                        feather_bx + lengthdir_x(feather_branch, feather_a + 90 + feather_side * 48),
+                        feather_by + lengthdir_y(feather_branch * 0.65, feather_a + 90 + feather_side * 48), 1.4);
+                }
+                // 羽尖微光与少量脱落的细羽屑。
+                draw_set_alpha(alpha * (1 - feather_fade) * 0.9);
+                draw_set_color(c_white);
+                draw_circle(feather_tip_x, feather_tip_y, 1.7, false);
+                if (feather_i mod 2 == 0)
+                {
+                    var feather_drift = t * 22 + feather_i * 37;
+                    draw_set_alpha(alpha * (1 - feather_fade) * 0.55);
+                    draw_set_color(feather_cols[(feather_i + 2) mod 4]);
+                    draw_line_width(feather_x + lengthdir_x(9, feather_a + feather_drift),
+                        feather_y + lengthdir_y(6, feather_a + feather_drift),
+                        feather_x + lengthdir_x(16, feather_a + feather_drift + 18),
+                        feather_y + lengthdir_y(9, feather_a + feather_drift + 18), 1.2);
+                }
             }
         }
         break;
