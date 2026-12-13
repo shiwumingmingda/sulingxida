@@ -117,27 +117,30 @@ else
     );
 }
 
-draw_set_color(c_green);
-// 显示抽牌堆和弃牌堆的数量
-draw_set_color(c_black);
+// 左下方两叠可点击的牌。
+draw_set_halign(fa_center);
+draw_set_valign(fa_middle);
+var deck_count = array_length(deck) - deck_index;
+var discard_count = array_length(discard_pile);
+
+draw_set_color(make_color_rgb(35, 65, 105));
+draw_rectangle(deck_pile_x - 38, deck_pile_y - 54, deck_pile_x + 38, deck_pile_y + 54, false);
+draw_set_color(make_color_rgb(130, 190, 235));
+draw_rectangle(deck_pile_x - 38, deck_pile_y - 54, deck_pile_x + 38, deck_pile_y + 54, true);
+draw_set_color(c_white);
+draw_text(deck_pile_x, deck_pile_y - 7, "抽牌");
+draw_text(deck_pile_x, deck_pile_y + 17, string(deck_count));
+
+draw_set_color(make_color_rgb(90, 65, 65));
+draw_rectangle(discard_pile_x - 38, discard_pile_y - 54, discard_pile_x + 38, discard_pile_y + 54, false);
+draw_set_color(make_color_rgb(210, 155, 135));
+draw_rectangle(discard_pile_x - 38, discard_pile_y - 54, discard_pile_x + 38, discard_pile_y + 54, true);
+draw_set_color(c_white);
+draw_text(discard_pile_x, discard_pile_y - 7, "弃牌");
+draw_text(discard_pile_x, discard_pile_y + 17, string(discard_count));
+
 draw_set_halign(fa_left);
 draw_set_valign(fa_top);
-
-draw_text(
-    25,
-    room_height - 55,
-    "抽牌堆: " + string(
-        array_length(deck) - deck_index
-    )
-);
-
-draw_text(
-    25,
-    room_height - 30,
-    "弃牌堆: " + string(
-        array_length(discard_pile)
-    )
-);
 // ---------------------------------
 // 费用显示
 // ---------------------------------
@@ -662,6 +665,63 @@ if (discard_choice_active)
     draw_rectangle(discard_choice_x1, discard_choice_y1, discard_choice_x2, discard_choice_y2, true);
     draw_text((discard_choice_x1 + discard_choice_x2) * 0.5,
         (discard_choice_y1 + discard_choice_y2) * 0.5, "确认");
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    draw_set_color(c_white);
+}
+
+
+// 抽牌堆 / 弃牌堆内容浏览
+if (pile_view_active)
+{
+    draw_set_alpha(0.94);
+    draw_set_color(c_black);
+    draw_rectangle(0, 0, room_width, room_height, false);
+    draw_set_alpha(1);
+
+    draw_set_font(global.chinese_font);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    draw_set_color(c_white);
+
+    var pile_title = (pile_view_type == "deck") ? "抽牌堆" : "弃牌堆";
+    draw_text_transformed(room_width * 0.5, 48, pile_title, 1.8, 1.8, 0);
+    draw_text(room_width * 0.5, 88,
+        "共 " + string(array_length(pile_view_cards)) + " 张 · 使用鼠标滚轮浏览");
+
+    var cols = pile_view_columns;
+    var card_w = 76;
+    var card_h = 112;
+    var gap_x = min(card_w + 28, (room_width - 80) / cols);
+    var gap_y = max(card_h + 20, 132);
+    var start_y = 165;
+
+    for (var i = 0; i < array_length(pile_view_cards); i++)
+    {
+        var preview_card = pile_view_cards[i];
+        if (!instance_exists(preview_card)) continue;
+
+        var col = i mod cols;
+        var r = floor(i / cols) - pile_view_scroll;
+        var px = room_width * 0.5 + (col - (cols - 1) * 0.5) * gap_x;
+        var py = start_y + r * gap_y;
+        if (py < 110 || py > room_height - 105) continue;
+
+        var pspr = card_get_rarity_sprite(preview_card, preview_card.sprite_index);
+        draw_sprite_ext(pspr, 0, px, py, pile_view_card_scale,
+            pile_view_card_scale, 0, c_white, 1);
+        card_draw_text(preview_card, pspr, px, py,
+            pile_view_card_scale, pile_view_card_scale, 0);
+    }
+
+    draw_set_color(make_color_rgb(45, 105, 145));
+    draw_rectangle(room_width * 0.42, room_height * 0.88,
+        room_width * 0.58, room_height * 0.96, false);
+    draw_set_color(c_white);
+    draw_rectangle(room_width * 0.42, room_height * 0.88,
+        room_width * 0.58, room_height * 0.96, true);
+    draw_text(room_width * 0.5, room_height * 0.92, "关闭");
+
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
     draw_set_color(c_white);
