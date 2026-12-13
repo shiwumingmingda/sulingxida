@@ -254,7 +254,7 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
                 var total_show = min(inf.total, max_fire_show);
                 var orbit_t = (sf_t - merge_fire_timing.orbit_start) / (merge_fire_timing.orbit_end - merge_fire_timing.orbit_start);  // 0→1
                 var orbit_speed = 8 * 3.14159265;  // 转 4 圈
-                var orbit_radius = 60 + sin(orbit_t * 3.14159265) * 10;  // 椭圆变化
+                var orbit_radius = 260 + sin(orbit_t * 3.14159265) * 18;  // 大范围椭圆环绕，半径超过原来的4倍
                 for (var oi = 0; oi < total_show; oi++)
                 {
                     var orbit_a = oi * (2 * 3.14159265 / total_show) + orbit_speed * orbit_t;
@@ -276,8 +276,8 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
                 {
                     var final_a = fi * (2 * 3.14159265 / total_show2) + fly_speed * fly_t;
                     // 位置：环绕点 → 聚点
-                    var orbit_x = gather_x + lengthdir_x(60, final_a * 180 / 3.14159265);
-                    var orbit_y = char_head_y + lengthdir_y(30, final_a * 180 / 3.14159265);
+                    var orbit_x = gather_x + lengthdir_x(260, final_a * 180 / 3.14159265);
+                    var orbit_y = char_head_y + lengthdir_y(130, final_a * 180 / 3.14159265);
                     var fx2 = lerp(orbit_x, gather_x, 1 - power(1 - fly_t, 2));
                     var fy2 = lerp(orbit_y, gather_y, 1 - power(1 - fly_t, 2));
                     if (sf_t mod 2 == 0) vfx_burst_fire(fx2, fy2, 2, 0.7);
