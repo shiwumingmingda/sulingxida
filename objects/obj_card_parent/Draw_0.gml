@@ -115,5 +115,8 @@ if (card_spr == sprite_index)
 else
     draw_sprite_ext(card_spr, image_index, x, y,
         image_xscale, image_yscale, image_angle, c_white, image_alpha);
-card_draw_text(id, card_spr, x, y, image_xscale, image_yscale, image_angle);
-card_draw_merge_frame(id, card_spr, x, y, image_xscale, image_yscale, image_angle);
+if (image_alpha > 0)
+{
+    card_draw_text(id, card_spr, x, y, image_xscale, image_yscale, image_angle);
+    card_draw_merge_frame(id, card_spr, x, y, image_xscale, image_yscale, image_angle);
+}
