@@ -1420,7 +1420,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                         py = lerp(start_y, orbit_y, ease_a) - sin(phase_a * 180) * 42;
                         prot = lerp(0, (ci mod 2 == 0) ? -12 : 12, ease_a);
                     }
-                    else if (raw_timer < timing.gather_burst_start)
+                    else if (raw_timer < timing.orbit_end)
                     {
                         // 在头顶环绕，卡牌保持完整可辨认。
                         var orbit_t = (raw_timer - timing.orbit_start) / max(1, timing.gather_burst_start - timing.orbit_start);
@@ -1432,8 +1432,8 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                     else if (raw_timer < timing.launch_frame)
                     {
                         // 最后收束：卡牌向火光聚点汇入，持续缩小。
-                        var gather_t = clamp((raw_timer - timing.gather_burst_start) /
-                            max(1, timing.launch_frame - timing.gather_burst_start), 0, 1);
+                        var gather_t = clamp((raw_timer - timing.orbit_end) /
+                            max(1, timing.launch_frame - timing.orbit_end), 0, 1);
                         var gather_ease = gather_t * gather_t * (3 - 2 * gather_t);
                         var final_a = orbit_a + gather_t * 300;
                         var ring_x = gather_x + lengthdir_x(150 * (1 - gather_ease), final_a);
