@@ -90,9 +90,9 @@ pile_view_scroll = 0;
 pile_view_columns = 6;
 pile_view_card_scale = 0.48;
 pile_view_row_height = 132;
-deck_pile_x = 70;
+deck_pile_x = 270;
 deck_pile_y = room_height - 115;
-discard_pile_x = 175;
+discard_pile_x = 380;
 discard_pile_y = room_height - 115;
 
 pile_view_open = function(_type)
