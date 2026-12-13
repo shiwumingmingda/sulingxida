@@ -351,6 +351,25 @@ function card_display_cost(_inst)
 
     return c;
 }
+// 返回会创建倒计时的卡牌名称，供角色倒计时图标显示。
+function card_get_display_name(_id)
+{
+    switch (_id)
+    {
+        case 5: return "专注";
+        case 14: return "品尝美食";
+        case 15: return "召集元素";
+        case 16: return "凝聚魔力";
+        case 27: return "掌中微日";
+        case 54: return "星火照彻永夜";
+        case 55: return "描绘下一场明天";
+        case 141: return "卡牌141";
+        case 256: return "心剑";
+    }
+
+    return "卡牌" + string(_id);
+}
+
 // 按效果数据自动生成连携条件说明；具体附加效果文字放在 combo_text 字段。
 function card_get_combo_description(_inst)
 {
@@ -391,8 +410,8 @@ function card_draw_text(_inst, _spr, _x, _y, _xs, _ys, _a)
     if (desc == "") return;
 
     // ===== 可调参数 =====
-    var text_k = 0.4;       // 文字整体大小：1 = 字体原始大小(24)，越小字越小
-    var wrap_chars = 10;    // 每行最多多少个字符，超过就换行
+    var text_k = 0.36;      // 缩小卡面正文，给长描述留出空间
+    var wrap_chars = 12;    // 稍微增加每行字数，减少长描述的总行数
 
     // 这张图实际显示的宽度 ÷ 原始卡牌图的宽度，再乘文字大小系数
     var base_w = sprite_get_width(_inst.sprite_index);
@@ -415,9 +434,20 @@ function card_draw_text(_inst, _spr, _x, _y, _xs, _ys, _a)
 
     // 描述：从卡牌 62% 的高度开始往下，每 10 个字符换行
     draw_set_valign(fa_top);
-    var p_desc = card_local_to_world(_spr, _x, _y, _xs, _ys, _a, 0.50, 0.62);
-    card_text_shadow(p_desc[0], p_desc[1],
-        card_wrap_text(desc, wrap_chars), ts, _a, c_white);
+    var wrapped_desc = card_wrap_text(desc, wrap_chars);
+    var line_count = 1;
+    for (var li = 1; li <= string_length(wrapped_desc); li++)
+        if (string_char_at(wrapped_desc, li) == "\n") line_count++;
+
+    // 按当前卡牌的实际显示高度自动缩小过长的描述，避免底部文字出界。
+    var card_h = sprite_get_height(_spr) * abs(_ys);
+    var available_h = card_h * 0.40;
+    var estimated_text_h = line_count * font_get_size(global.chinese_font) * ts * 1.15;
+    if (estimated_text_h > available_h)
+        ts *= available_h / estimated_text_h;
+
+    var p_desc = card_local_to_world(_spr, _x, _y, _xs, _ys, _a, 0.50, 0.58);
+    card_text_shadow(p_desc[0], p_desc[1], wrapped_desc, ts, _a, c_white);
 
     // 恢复默认绘制设置
     draw_set_font(global.chinese_font);
