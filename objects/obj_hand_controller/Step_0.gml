@@ -907,6 +907,7 @@ if (turn_state == "player" && !selection_active && !hand_collapsed && drag_card 
         var c = hand[i];
 
         if (!instance_exists(c)) continue;
+        if (variable_instance_exists(c, "merge_anim_active") && c.merge_anim_active) continue;
         if (!variable_instance_exists(c, "rest_x")) continue;
 
         // 用"静止位置"判断：牌上浮后鼠标不会掉出牌外，避免上下抖动
