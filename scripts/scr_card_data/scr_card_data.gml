@@ -3138,10 +3138,6 @@ function card_play_effects(_card, _target, _enemy)
             obj_hand_controller.card_vfx_add("frost_shatter", _enemy);
             break;
 
-        case 28:
-            obj_hand_controller.card_vfx_add("fireball_volley", _enemy);
-            break;
-
         case 29:
         {
             for (var aoe_vfx_i = 0; aoe_vfx_i < array_length(obj_hand_controller.enemies); aoe_vfx_i++)
