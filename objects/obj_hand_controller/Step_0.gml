@@ -1085,8 +1085,9 @@ if (ctype == CardType.ATTACK && released_id >= 101 && released_id <= 200
 if (released_id == 134 && !card_is_exhaust(released_id) && array_length(discard_pile) > 0)
     discard_pile[array_length(discard_pile) - 1].cost = card_current_cost(released_card) + 1;
 
-// 当前牌结算完毕后，成为下一张牌的连携判定基准。
-combo_previous_card_id = released_id;
+// 当前牌结算完毕后，以本次实际使用序列的最后一张牌作为连携判定基准。
+combo_previous_card_id = (array_length(turn_played_ids) > 0)
+    ? turn_played_ids[array_length(turn_played_ids) - 1] : released_id;
 
 // 销毁打出的卡牌实例
 with (released_card)
