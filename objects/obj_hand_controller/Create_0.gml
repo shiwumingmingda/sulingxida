@@ -1959,6 +1959,10 @@ countdown_fire = function(_cd)
 
     if (!char_is_alive(owner_inst)) return;
 
+    // 倒计时真正归零时，先在倒计时所属角色身上播放释放特效。
+    // 放在效果结算前，避免发现界面或后续效果打断视觉反馈。
+    card_vfx_add("countdown_magic", noone, owner_inst);
+
     for (var k = 0; k < array_length(_cd.effects); k++)
     {
         var e = _cd.effects[k];
