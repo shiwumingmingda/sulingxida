@@ -15,7 +15,7 @@ if (pile_view_active)
         var card_h = 220;
         if (array_length(pile_view_cards) > 0 && instance_exists(pile_view_cards[0]))
             card_h = sprite_get_height(pile_view_cards[0].sprite_index) * pile_view_card_scale;
-        var start_y = 230;
+        var start_y = 280;
         var bottom_limit = room_height * 0.84;
         var visible_rows = max(1, floor((bottom_limit - start_y - card_h * 0.5) / pile_view_row_height) + 1);
         var total_rows = ceil(array_length(pile_view_cards) / pile_view_columns);
