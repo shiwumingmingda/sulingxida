@@ -1355,6 +1355,159 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         }
         break;
 
+        case "wind_wall":
+        {
+            // 风墙：两层青白色风幕从脚边向上卷起，在角色身前交叠。
+            var wall_p = clamp(t, 0, 1);
+            var wall_rise = clamp(wall_p / 0.38, 0, 1);
+            var wall_fade = clamp((wall_p - 0.76) / 0.24, 0, 1);
+            for (var wall_i = 0; wall_i < 7; wall_i++)
+            {
+                var wall_x = fx.tx - 72 + wall_i * 24;
+                var wall_wave = sin(wall_p * 28 + wall_i * 0.9) * 13;
+                var wall_h = 72 + (wall_i mod 3) * 16;
+                draw_set_alpha(alpha * (1 - wall_fade) * 0.22);
+                draw_set_color(make_color_rgb(45, 190, 220));
+                draw_line_width(wall_x + wall_wave, fx.ty + 28,
+                    wall_x - wall_wave * 0.5, fx.ty - wall_h * wall_rise, 17);
+                draw_set_alpha(alpha * (1 - wall_fade) * 0.9);
+                draw_set_color(make_color_rgb(145, 240, 250));
+                draw_line_width(wall_x + wall_wave, fx.ty + 28,
+                    wall_x - wall_wave * 0.5, fx.ty - wall_h * wall_rise, 3);
+            }
+            draw_set_alpha(alpha * (1 - wall_fade) * 0.45);
+            draw_set_color(make_color_rgb(110, 225, 245));
+            draw_circle(fx.tx, fx.ty - 8, 66 + sin(t * 20) * 5, true);
+        }
+        break;
+
+        case "lava_ward":
+        {
+            // 熔岩加护：暗红岩片贴合角色周身，金橙色熔纹沿护甲流动。
+            var lava_p = clamp(t, 0, 1);
+            var lava_fade = clamp((lava_p - 0.78) / 0.22, 0, 1);
+            for (var lava_i = 0; lava_i < 8; lava_i++)
+            {
+                var lava_a = lava_i * 45 + 22;
+                var lava_x = fx.tx + lengthdir_x(62, lava_a);
+                var lava_y = fx.ty - 4 + lengthdir_y(54, lava_a);
+                var lava_size = 13 + sin(t * 24 + lava_i) * 3;
+                draw_set_alpha(alpha * (1 - lava_fade) * 0.85);
+                draw_set_color(make_color_rgb(91, 55, 48));
+                draw_circle(lava_x, lava_y, lava_size + 5, false);
+                draw_set_color(make_color_rgb(154, 78, 48));
+                draw_circle(lava_x, lava_y, lava_size, false);
+                draw_set_alpha(alpha * (1 - lava_fade));
+                draw_set_color(make_color_rgb(255, 145, 48));
+                draw_line_width(lava_x - 4, lava_y - 5, lava_x + 3, lava_y + 5, 3);
+                draw_set_color(make_color_rgb(255, 220, 130));
+                draw_circle(lava_x + 2, lava_y - 3, 2, false);
+            }
+            draw_set_alpha(alpha * (1 - lava_fade) * 0.35);
+            draw_set_color(make_color_rgb(255, 90, 25));
+            draw_circle(fx.tx, fx.ty, 88 + sin(t * 17) * 6, true);
+        }
+        break;
+
+        case "wind_step":
+        case "wind_return":
+        {
+            // 风步/风回：多道羽状气流掠过身体，方向随动作前后翻转。
+            var gust_dir = (fx.kind == "wind_step") ? -1 : 1;
+            var gust_p = clamp(t, 0, 1);
+            for (var gust_i = 0; gust_i < 9; gust_i++)
+            {
+                var gust_a = gust_i * 40 + gust_p * 210 * gust_dir;
+                var gust_r = 38 + (gust_i mod 3) * 18;
+                var gust_x = fx.tx + lengthdir_x(gust_r, gust_a);
+                var gust_y = fx.ty - 10 + lengthdir_y(gust_r * 0.72, gust_a);
+                var gust_tail_x = gust_x + lengthdir_x(38, gust_a + 115 * gust_dir);
+                var gust_tail_y = gust_y + lengthdir_y(22, gust_a + 115 * gust_dir);
+                draw_set_alpha(alpha * (1 - gust_p * 0.28));
+                draw_set_color(make_color_rgb(75, 205, 230));
+                draw_line_width(gust_x, gust_y, gust_tail_x, gust_tail_y, 7);
+                draw_set_color(c_white);
+                draw_line_width(gust_x, gust_y, gust_tail_x, gust_tail_y, 2);
+            }
+            draw_set_alpha(alpha * 0.35);
+            draw_set_color(make_color_rgb(100, 225, 245));
+            draw_circle(fx.tx, fx.ty - 8, 55 + sin(t * 22) * 7, true);
+        }
+        break;
+
+        case "wind_shield":
+        {
+            // 狂风·凝盾：消耗风刃后，风流在身前快速叠成旋转护盾。
+            var shield_p = clamp(t, 0, 1);
+            var shield_fade = clamp((shield_p - 0.76) / 0.24, 0, 1);
+            for (var shield_i = 0; shield_i < 3; shield_i++)
+            {
+                var shield_a = shield_p * 330 + shield_i * 120;
+                var shield_x = fx.tx + lengthdir_x(64, shield_a);
+                var shield_y = fx.ty - 8 + lengthdir_y(48, shield_a);
+                draw_set_alpha(alpha * (1 - shield_fade) * 0.65);
+                draw_set_color(make_color_rgb(55, 190, 225));
+                draw_circle(shield_x, shield_y, 25, true);
+                draw_set_color(c_white);
+                draw_circle(shield_x, shield_y, 12, true);
+            }
+            draw_set_alpha(alpha * (1 - shield_fade) * 0.45);
+            draw_set_color(make_color_rgb(85, 220, 245));
+            draw_circle(fx.tx, fx.ty - 8, 78, true);
+        }
+        break;
+
+        case "wind_feather":
+        {
+            // 狂风·流羽：羽片从角色周围展开，短暂悬停后化为环绕气流。
+            var feather_p = clamp(t, 0, 1);
+            var feather_fade = clamp((feather_p - 0.78) / 0.22, 0, 1);
+            for (var feather_i = 0; feather_i < 7; feather_i++)
+            {
+                var feather_a = feather_i * (360 / 7) + feather_p * 75;
+                var feather_r = 54 + sin(feather_p * 18 + feather_i) * 7;
+                var feather_x = fx.tx + lengthdir_x(feather_r, feather_a);
+                var feather_y = fx.ty - 12 + lengthdir_y(feather_r * 0.7, feather_a);
+                var feather_tip_x = feather_x + lengthdir_x(30, feather_a + 90);
+                var feather_tip_y = feather_y + lengthdir_y(18, feather_a + 90);
+                draw_set_alpha(alpha * (1 - feather_fade) * 0.8);
+                draw_set_color(make_color_rgb(85, 215, 235));
+                draw_line_width(feather_x, feather_y, feather_tip_x, feather_tip_y, 8);
+                draw_set_color(c_white);
+                draw_line_width(feather_x, feather_y, feather_tip_x, feather_tip_y, 2);
+                draw_line_width(feather_x, feather_y,
+                    feather_x + (feather_tip_x - feather_x) * 0.55,
+                    feather_y + (feather_tip_y - feather_y) * 0.55, 1);
+            }
+        }
+        break;
+
+        case "rock_bastion":
+        {
+            // 地岳·镇垒：岩盾强化时，额外石脊沿角色两侧拔地而起。
+            var bastion_p = clamp(t, 0, 1);
+            var bastion_fade = clamp((bastion_p - 0.78) / 0.22, 0, 1);
+            for (var bastion_i = 0; bastion_i < 4; bastion_i++)
+            {
+                var bastion_side = (bastion_i < 2) ? -1 : 1;
+                var bastion_x = fx.tx + bastion_side * (58 + (bastion_i mod 2) * 18);
+                var bastion_h = (48 + (bastion_i mod 2) * 22) * clamp(bastion_p / 0.4, 0, 1);
+                var bastion_y = fx.ty + 38 - bastion_h;
+                draw_set_alpha(alpha * (1 - bastion_fade));
+                draw_set_color(make_color_rgb(91, 102, 103));
+                draw_triangle(bastion_x - 15, fx.ty + 38,
+                    bastion_x, bastion_y, bastion_x + 17, fx.ty + 38, false);
+                draw_set_color(make_color_rgb(171, 177, 162));
+                draw_line_width(bastion_x, bastion_y + 5, bastion_x - 5, fx.ty + 25, 3);
+                draw_set_color(make_color_rgb(224, 185, 112));
+                draw_line_width(bastion_x, bastion_y + 16, bastion_x + 5, bastion_y + 29, 2);
+            }
+            draw_set_alpha(alpha * (1 - bastion_fade) * 0.32);
+            draw_set_color(make_color_rgb(213, 174, 108));
+            draw_circle(fx.tx, fx.ty + 30, 92, true);
+        }
+        break;
+
         case "rock_shield":
         {
             // 岩盾：厚重石板从角色脚下升起，围绕身体闭合成护壁。
