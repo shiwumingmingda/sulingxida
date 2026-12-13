@@ -383,7 +383,56 @@ if (selection_active)
     switch (selection_action.kind)
     {
         case "fireball_aoe": select_title = "选择一张【火球】消耗"; break;
-        case "wind_shield": select_title = "选择任意张【风刃】消耗"; break;
+        case "wind_shield":
+        {
+            // 凝盾：数片弯月形风刃在身前交叠，形成有缺口的扇面护盾。
+            var shield_p=clamp(t,0,1);
+            var shield_fade=clamp((shield_p-0.78)/0.22,0,1);
+            var shield_cols=[make_color_rgb(35,125,180),make_color_rgb(65,190,215),
+                make_color_rgb(145,230,230),make_color_rgb(225,250,245)];
+            for (var shield_i=0;shield_i<5;shield_i++)
+            {
+                var shield_center=-68+shield_i*34;
+                var shield_sweep=sin(shield_p*11+shield_i*1.7)*9;
+                var shield_radius=67+(shield_i mod 3)*9;
+                var shield_prev_x=fx.tx+lengthdir_x(shield_radius,shield_center-15+shield_sweep);
+                var shield_prev_y=fx.ty-10+lengthdir_y(shield_radius*0.66,shield_center-15+shield_sweep);
+                for (var shield_j=1;shield_j<=7;shield_j++)
+                {
+                    var shield_u=shield_j/7;
+                    var shield_a=shield_center-15+shield_u*31+shield_sweep;
+                    var shield_r=shield_radius+sin(shield_u*pi)*10;
+                    var shield_x=fx.tx+lengthdir_x(shield_r,shield_a);
+                    var shield_y=fx.ty-10+lengthdir_y(shield_r*0.66,shield_a);
+                    draw_set_alpha(alpha*(1-shield_fade)*0.22);
+                    draw_set_color(shield_cols[shield_i mod 4]);
+                    draw_line_width(shield_prev_x,shield_prev_y,shield_x,shield_y,10+(shield_i mod 2)*3);
+                    draw_set_alpha(alpha*(1-shield_fade)*0.86);
+                    draw_set_color(shield_cols[(shield_i+1) mod 4]);
+                    draw_line_width(shield_prev_x,shield_prev_y,shield_x,shield_y,3.2);
+                    draw_set_color(c_white);
+                    if (shield_j mod 2==0)
+                        draw_line_width(shield_prev_x+1,shield_prev_y-1,shield_x,shield_y,0.9);
+                    shield_prev_x=shield_x;
+                    shield_prev_y=shield_y;
+                }
+                draw_set_alpha(alpha*(1-shield_fade)*0.9);
+                draw_set_color(c_white);
+                draw_circle(shield_prev_x,shield_prev_y,1.5+(shield_i mod 2),false);
+            }
+            // 护盾内侧几道反向回旋细丝，显示气流正在交织。
+            for (var shield_k=0;shield_k<4;shield_k++)
+            {
+                var shield_y=fx.ty-26+shield_k*17+sin(t*19+shield_k)*4;
+                draw_set_alpha(alpha*(1-shield_fade)*0.58);
+                draw_set_color(shield_cols[(shield_k+2) mod 4]);
+                draw_line_width(fx.tx-37+shield_k*4,shield_y,
+                    fx.tx+12+shield_k*5,shield_y-10+sin(t*13+shield_k)*5,1.4);
+            }
+        }
+        break;
+
+
         case "wind_feather": select_title = "选择一张【风刃】消耗"; break;
         case "convert_rockshield": select_title = "选择一张手牌，将其变为【岩盾】"; break;
         case "compress": select_title = "选择一张初始牌消耗"; break;
@@ -2098,28 +2147,64 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "fireball_enhance":
         {
-            // 火球强化：火焰沿着环形轨迹注入角色身前的火球核心。
-            var enhance_p = clamp(t, 0, 1);
-            var enhance_fade = clamp((enhance_p - 0.8) / 0.2, 0, 1);
-            for (var enhance_i = 0; enhance_i < 8; enhance_i++)
+            // 火球强化：外圈火舌被吸入核心，火焰分层卷曲，不使用等距圆点。
+            var enhance_p=clamp(t,0,1);
+            var enhance_fade=clamp((enhance_p-0.8)/0.2,0,1);
+            var enhance_cols=[make_color_rgb(190,45,18),make_color_rgb(245,85,20),
+                make_color_rgb(255,155,35),make_color_rgb(255,220,105),make_color_rgb(255,248,205)];
+            var enhance_cx=fx.tx+34;
+            var enhance_cy=fx.ty-22;
+            for (var enhance_i=0;enhance_i<9;enhance_i++)
             {
-                var enhance_a = enhance_i * 45 + enhance_p * 250;
-                var enhance_r = lerp(100, 28, enhance_p);
-                var enhance_x = fx.tx + lengthdir_x(enhance_r, enhance_a);
-                var enhance_y = fx.ty - 20 + lengthdir_y(enhance_r * 0.65, enhance_a);
-                draw_set_alpha(alpha * (1 - enhance_fade));
-                draw_set_color(make_color_rgb(255, 85, 20));
-                draw_circle(enhance_x, enhance_y, 7, false);
-                draw_set_color(make_color_rgb(255, 205, 85));
-                draw_circle(enhance_x, enhance_y, 3, false);
+                var enhance_a=enhance_i*40+enhance_p*(enhance_i mod 2==0?205:-165);
+                var enhance_r=lerp(104+(enhance_i mod 3)*7,18,enhance_p);
+                var enhance_x=enhance_cx+lengthdir_x(enhance_r,enhance_a);
+                var enhance_y=enhance_cy+lengthdir_y(enhance_r*0.68,enhance_a);
+                var enhance_bend=sin(enhance_p*13+enhance_i*2.1)*12;
+                var enhance_mid_x=lerp(enhance_x,enhance_cx,0.48)+lengthdir_x(enhance_bend,enhance_a+90);
+                var enhance_mid_y=lerp(enhance_y,enhance_cy,0.48)+lengthdir_y(enhance_bend*0.65,enhance_a+90);
+                draw_set_alpha(alpha*(1-enhance_fade)*0.2);
+                draw_set_color(enhance_cols[1]);
+                draw_line_width(enhance_x,enhance_y,enhance_mid_x,enhance_mid_y,10+(enhance_i mod 3)*2);
+                draw_set_alpha(alpha*(1-enhance_fade)*0.88);
+                draw_set_color(enhance_cols[1+(enhance_i mod 3)]);
+                draw_line_width(enhance_x,enhance_y,enhance_mid_x,enhance_mid_y,3.5+(enhance_i mod 2));
+                draw_set_color(enhance_cols[3]);
+                draw_line_width(enhance_x,enhance_y,enhance_mid_x,enhance_mid_y,1);
+                draw_set_color(enhance_cols[0]);
+                draw_line_width(enhance_mid_x,enhance_mid_y,enhance_cx,enhance_cy,2.2);
+                var enhance_spark_a=enhance_a+75+sin(t*17+enhance_i)*18;
+                draw_set_alpha(alpha*(1-enhance_fade)*0.72);
+                draw_set_color(enhance_cols[2]);
+                draw_line_width(enhance_mid_x,enhance_mid_y,
+                    enhance_mid_x+lengthdir_x(12,enhance_spark_a),
+                    enhance_mid_y+lengthdir_y(8,enhance_spark_a),1.6);
             }
-            draw_set_alpha(alpha * (1 - enhance_fade) * 0.75);
-            draw_set_color(make_color_rgb(255, 115, 30));
-            draw_circle(fx.tx + 38, fx.ty - 22, 30 + sin(t * 20) * 5, false);
-            draw_set_color(make_color_rgb(255, 220, 125));
-            draw_circle(fx.tx + 38, fx.ty - 22, 13, false);
+            // 偏心白热点、熔金外层与不规则短火舌。
+            draw_set_alpha(alpha*(1-enhance_fade)*0.24);
+            draw_set_color(enhance_cols[0]);
+            draw_circle(enhance_cx,enhance_cy,31+sin(t*21)*4,false);
+            draw_set_alpha(alpha*(1-enhance_fade)*0.9);
+            draw_set_color(enhance_cols[2]);
+            draw_circle(enhance_cx,enhance_cy,22+sin(t*17)*2,false);
+            draw_set_color(enhance_cols[3]);
+            draw_circle(enhance_cx-5,enhance_cy-5,13,false);
+            draw_set_color(enhance_cols[4]);
+            draw_circle(enhance_cx-8,enhance_cy-8,6,false);
+            for (var enhance_k=0;enhance_k<5;enhance_k++)
+            {
+                var enhance_flame_a=enhance_k*67+t*92;
+                var enhance_flame_len=19+(enhance_k mod 3)*8+sin(t*18+enhance_k)*5;
+                draw_set_alpha(alpha*(1-enhance_fade)*0.82);
+                draw_set_color(enhance_cols[1+(enhance_k mod 3)]);
+                draw_line_width(enhance_cx+lengthdir_x(17,enhance_flame_a),
+                    enhance_cy+lengthdir_y(13,enhance_flame_a),
+                    enhance_cx+lengthdir_x(enhance_flame_len,enhance_flame_a+8),
+                    enhance_cy+lengthdir_y(enhance_flame_len*0.72,enhance_flame_a+8),3.2);
+            }
         }
         break;
+
 
         case "wind_draw":
         {
