@@ -2257,9 +2257,10 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             var compress_scale = lerp(1.0, 0.42, compress_p);
             var compress_w = 31 * compress_scale;
             var compress_h = 43 * compress_scale;
-            var compress_col = make_color_rgb(170, 145, 235);
-            var compress_hi = make_color_rgb(225, 210, 255);
-            var compress_mid = make_color_rgb(105, 115, 205);
+            // 金卡压缩：以鎏金、香槟白和少量皇家紫构成高稀有度质感。
+            var compress_col = make_color_rgb(224, 166, 58);
+            var compress_hi = make_color_rgb(255, 244, 190);
+            var compress_mid = make_color_rgb(153, 91, 35);
 
             // 四角向中心收拢，留下多段折线而非一块矩形。
             var compress_left = compress_cx - compress_w;
@@ -2320,6 +2321,93 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 draw_set_color(compress_tick == 0 ? make_color_rgb(195, 175, 255) : make_color_rgb(235, 225, 255));
                 draw_line_width(compress_mark_x - 4, compress_cy - 61, compress_mark_x + 4, compress_cy - 61, 2);
                 draw_line_width(compress_mark_x, compress_cy - 66, compress_mark_x, compress_cy - 56, 2);
+            }
+        }
+        break;
+
+        case "compress_release":
+        {
+            // 压缩倒计时归零：金色封印碎裂，强化卡牌从棱晶核心中解封。
+            var release_p = clamp(t, 0, 1);
+            var release_fade = clamp((release_p - 0.82) / 0.18, 0, 1);
+            var release_cx = fx.tx;
+            var release_cy = fx.ty - 24;
+            var release_expand = ease(release_p);
+            var release_gold = make_color_rgb(255, 190, 62);
+            var release_white = make_color_rgb(255, 249, 218);
+            var release_amber = make_color_rgb(201, 112, 31);
+            var release_purple = make_color_rgb(150, 116, 205);
+
+            // 核心先收紧成一点，再向外爆开成多层金色棱晶光环。
+            var release_core = lerp(4, 24, release_expand);
+            draw_set_alpha(alpha * (1 - release_fade) * 0.22);
+            draw_set_color(release_gold);
+            draw_circle(release_cx, release_cy, release_core * 2.4, false);
+            draw_set_alpha(alpha * (1 - release_fade) * 0.95);
+            draw_set_color(release_white);
+            draw_circle(release_cx, release_cy, release_core * 0.62, false);
+            draw_set_color(release_gold);
+            draw_circle(release_cx, release_cy, release_core, true);
+
+            // 三层不完整的金色环刃，彼此错开角度与扩散速度。
+            for (var release_ring = 0; release_ring < 3; release_ring++)
+            {
+                var release_r = lerp(8 + release_ring * 5, 82 + release_ring * 23, release_expand);
+                var release_a = release_p * (release_ring mod 2 == 0 ? 110 : -85) + release_ring * 37;
+                draw_set_alpha(alpha * (1 - release_fade) * (0.82 - release_ring * 0.17));
+                draw_set_color(release_ring == 1 ? release_white : release_gold);
+                draw_arc(release_cx, release_cy, release_cx - release_r, release_cy - release_r * 0.68,
+                    release_cx + release_r, release_cy + release_r * 0.68,
+                    24 + release_a, 246 + release_a, false);
+            }
+
+            // 八道长短不一的棱晶射线，金白主光与琥珀副光交错。
+            for (var release_ray = 0; release_ray < 12; release_ray++)
+            {
+                var release_angle = release_ray * 30 + (release_ray mod 2) * 7;
+                var release_inner = lerp(10, 37, release_expand);
+                var release_outer = lerp(26, 118 + (release_ray mod 3) * 22, release_expand);
+                var release_x1 = release_cx + lengthdir_x(release_inner, release_angle);
+                var release_y1 = release_cy + lengthdir_y(release_inner * 0.7, release_angle);
+                var release_x2 = release_cx + lengthdir_x(release_outer, release_angle);
+                var release_y2 = release_cy + lengthdir_y(release_outer * 0.7, release_angle);
+                draw_set_alpha(alpha * (1 - release_fade) * (release_ray mod 3 == 0 ? 0.92 : 0.62));
+                draw_set_color(release_ray mod 3 == 0 ? release_white : release_gold);
+                draw_line_width(release_x1, release_y1, release_x2, release_y2,
+                    release_ray mod 3 == 0 ? 3.4 : 1.8);
+                draw_set_color(release_amber);
+                draw_line_width(release_x1, release_y1, release_x2, release_y2, 0.8);
+            }
+
+            // 棱晶封印的碎片向外翻飞，碎片形状与方向各不相同。
+            for (var release_shard = 0; release_shard < 9; release_shard++)
+            {
+                var release_sa = release_shard * 40 + release_p * (130 + release_shard * 5);
+                var release_sr = lerp(18, 96 + (release_shard mod 4) * 12, release_expand);
+                var release_sx = release_cx + lengthdir_x(release_sr, release_sa);
+                var release_sy = release_cy + lengthdir_y(release_sr * 0.7, release_sa);
+                var release_len = 4 + (release_shard mod 3) * 2;
+                draw_set_alpha(alpha * (1 - release_fade) * 0.86);
+                draw_set_color(release_shard mod 3 == 0 ? release_white : release_gold);
+                draw_line_width(release_sx - release_len, release_sy + release_len,
+                    release_sx + release_len, release_sy - release_len, 2.1);
+                draw_line_width(release_sx - 2, release_sy - release_len,
+                    release_sx + 3, release_sy + release_len, 1.2);
+            }
+
+            // 两枚倒计时刻痕在爆发瞬间翻转成双翼状金色符文。
+            for (var release_mark = 0; release_mark < 2; release_mark++)
+            {
+                var release_mx = release_cx + (release_mark == 0 ? -19 : 19);
+                var release_my = release_cy - 54 - release_expand * 13;
+                draw_set_alpha(alpha * (1 - release_fade) * 0.92);
+                draw_set_color(release_mark == 0 ? release_white : release_gold);
+                draw_line_width(release_mx, release_my - 10, release_mx - 7, release_my, 2.5);
+                draw_line_width(release_mx - 7, release_my, release_mx, release_my + 7, 2.5);
+                draw_line_width(release_mx, release_my + 7, release_mx + 7, release_my, 2.5);
+                draw_line_width(release_mx + 7, release_my, release_mx, release_my - 10, 2.5);
+                draw_set_color(release_purple);
+                draw_line_width(release_mx - 3, release_my - 2, release_mx + 3, release_my + 2, 1.1);
             }
         }
         break;
