@@ -94,6 +94,37 @@ pile_view_columns = 5;
 pile_view_card_scale = 1.3;
 pile_view_row_height = 132;
 
+// 纯代码绘制的苏灵兮卡牌特效队列，不依赖新增 Sprite。
+card_vfx = [];
+card_vfx_add = function(_kind, _target, _ally = noone, _complex = false)
+{
+    var caster = char_1;
+    var sx = instance_exists(caster) ? caster.x : room_width * 0.36;
+    var sy = instance_exists(caster) ? caster.y : room_height * 0.55;
+    var tx = instance_exists(_target) ? _target.x : sx;
+    var ty = instance_exists(_target) ? _target.y : sy;
+    var ally_x = instance_exists(_ally) ? _ally.x : sx;
+    var ally_y = instance_exists(_ally) ? _ally.y : sy;
+
+    if (!instance_exists(_target) && !instance_exists(_ally)) return;
+
+    var duration = 28;
+    if (_kind == "wind_blade") duration = 36;
+    if (_kind == "frost_fall") duration = 32;
+    if (_kind == "cover_casting" && _complex) duration = 42;
+
+    card_vfx[array_length(card_vfx)] = {
+        kind: _kind,
+        sx: sx, sy: sy,
+        tx: tx, ty: ty,
+        ally: _ally,
+        ally_x: ally_x, ally_y: ally_y,
+        complex: _complex,
+        timer: 0,
+        duration: duration
+    };
+};
+
 // 洗牌动画状态
 shuffle_fx_timer = 0;
 shuffle_fx_duration = 54;
