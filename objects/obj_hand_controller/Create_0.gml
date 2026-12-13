@@ -241,6 +241,7 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
     if (_kind == "wind_shield" || _kind == "wind_feather") duration = 44;
     if (_kind == "rock_bastion") duration = 48;
     if (_kind == "element_summon" || _kind == "starter_discover") duration = 48;
+    if (_kind == "gourmet_pause") duration = 64;
     if (_kind == "mana_channel" || _kind == "energy_pulse") duration = 42;
     if (_kind == "fireball_enhance" || _kind == "wind_draw") duration = 44;
     if (_kind == "focus_aura" || _kind == "starfire" || _kind == "tomorrow_vision") duration = 58;
