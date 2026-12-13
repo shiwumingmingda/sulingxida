@@ -2442,6 +2442,115 @@ for (var merge_draw_i = 0; merge_draw_i < array_length(merge_sequences); merge_d
 draw_set_alpha(1);
 draw_set_color(c_white);
 
+
+ // ============================================================
+ // 状态牌常驻光环：角色脚下的符文环 + 身旁的缓慢流动元素。
+ // 状态被替换时 state_card_vfx_set 会移除旧条目；战斗结束时控制器销毁。
+ // ============================================================
+for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_draw_i++)
+{
+    var state_fx_draw = state_card_vfx[state_draw_i];
+    if (!instance_exists(state_fx_draw.owner)) continue;
+
+    var state_owner = state_fx_draw.owner;
+    var state_x = state_owner.x;
+    var state_y = state_owner.y + 76;
+    var state_t = state_fx_draw.timer;
+    var state_pulse = (state_fx_draw.pulse > 0)
+        ? (state_fx_draw.pulse / 18) * state_fx_draw.pulse_strength : 0;
+    var state_breathe = 0.5 + 0.5 * sin(state_t * 2.2);
+    var state_color = make_color_rgb(120, 190, 255);
+
+    switch (state_fx_draw.card_id)
+    {
+        case 23: state_color = make_color_rgb(255, 142, 55); break; // 星火与燎原
+        case 7:  state_color = make_color_rgb(105, 205, 225); break; // 元素共鸣
+        case 37: state_color = make_color_rgb(180, 155, 255); break; // 阅读
+        case 43: state_color = make_color_rgb(205, 165, 255); break; // 女巫吟唱
+        case 44: state_color = make_color_rgb(115, 220, 190); break; // 风息庭
+        case 52: state_color = make_color_rgb(255, 218, 125); break; // 聚精会神
+        case 57: state_color = make_color_rgb(255, 170, 195); break; // 友谊
+    }
+
+    var state_alpha = 0.22 + state_breathe * 0.13 + state_pulse * 0.35;
+    draw_set_alpha(state_alpha);
+    draw_set_color(state_color);
+    draw_ellipse(state_x - 48 - state_pulse * 5, state_y - 9,
+                 state_x + 48 + state_pulse * 5, state_y + 9, false);
+    draw_set_alpha(state_alpha * 0.7);
+    draw_ellipse(state_x - 35, state_y - 5, state_x + 35, state_y + 5, false);
+
+    // 角色两侧的缓慢环绕光点，低亮度常驻，触发时短暂加亮。
+    for (var state_orbit_i = 0; state_orbit_i < 3; state_orbit_i++)
+    {
+        var state_ang = state_t * 1.8 + state_orbit_i * 120;
+        var state_orbit_x = state_x + lengthdir_x(48, state_ang);
+        var state_orbit_y = state_owner.y - 12 + lengthdir_y(19, state_ang);
+        draw_set_alpha(0.28 + state_pulse * 0.55);
+        draw_set_color(state_color);
+        draw_circle(state_orbit_x, state_orbit_y, 2.5 + state_pulse * 2, false);
+    }
+
+    // 不同状态使用不同的符文语言，避免所有状态看起来只是换色光圈。
+    draw_set_alpha(0.48 + state_pulse * 0.42);
+    draw_set_color(state_color);
+    switch (state_fx_draw.card_id)
+    {
+        case 23: // 火焰星芒：四道向外张开的火纹
+            for (var si = 0; si < 4; si++)
+            {
+                var sa = state_t * 0.8 + si * 90;
+                draw_line_width(state_x + lengthdir_x(19, sa), state_y + lengthdir_y(6, sa),
+                                state_x + lengthdir_x(34, sa), state_y + lengthdir_y(11, sa), 2);
+            }
+        break;
+
+        case 7: // 元素共鸣：四枚元素节点构成环
+            for (var si = 0; si < 4; si++)
+            {
+                var sa = state_t * 0.45 + si * 90;
+                draw_circle(state_x + lengthdir_x(27, sa), state_y + lengthdir_y(7, sa), 3, false);
+            }
+        break;
+
+        case 37: // 阅读：悬浮书页形
+            draw_line_width(state_x - 15, state_y - 3, state_x, state_y + 3, 2);
+            draw_line_width(state_x, state_y + 3, state_x + 15, state_y - 3, 2);
+            draw_line(state_x, state_y - 3, state_x, state_y + 3);
+        break;
+
+        case 43: // 女巫吟唱：上下交错的符文弧
+            draw_line_width(state_x - 18, state_y - 12, state_x - 8, state_y - 19, 2);
+            draw_line_width(state_x - 8, state_y - 19, state_x + 2, state_y - 12, 2);
+            draw_line_width(state_x + 2, state_y - 12, state_x + 12, state_y - 19, 2);
+            draw_line(state_x + 12, state_y - 19, state_x + 20, state_y - 12);
+        break;
+
+        case 44: // 风息庭：风环与两片羽形弧线
+            draw_arc(state_x - 23, state_y - 15, state_x + 23, state_y + 15,
+                     state_t * 2, state_t * 2 + 235, false);
+            draw_line_width(state_x - 12, state_y - 2, state_x - 22, state_y - 13, 2);
+            draw_line_width(state_x + 12, state_y + 2, state_x + 22, state_y + 13, 2);
+        break;
+
+        case 52: // 聚精会神：稳定的专注光环与中心光点
+            draw_circle(state_x, state_y, 13 + state_breathe * 3, false);
+            draw_circle(state_x, state_y, 3 + state_pulse * 2, false);
+        break;
+
+        case 57: // 友谊：两侧光点由弧线相连
+            draw_line_width(state_x - 22, state_y - 9, state_x, state_y + 1, 2);
+            draw_line_width(state_x, state_y + 1, state_x + 22, state_y - 9, 2);
+        break;
+
+        default: // 其他状态牌使用简洁的稳定符文环
+            draw_circle(state_x, state_y - 2, 17 + state_breathe * 2, false);
+        break;
+    }
+}
+draw_set_alpha(1);
+draw_set_color(c_white);
+
 // ============================================================
 // 粒子系统绘制（在 card_vfx 之后）
 // 使用加法混合模式实现真正的发光效果
