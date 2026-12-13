@@ -690,12 +690,22 @@ if (pile_view_active)
         "共 " + string(array_length(pile_view_cards)) + " 张 · 使用鼠标滚轮浏览");
 
     var cols = pile_view_columns;
-    var sample_w = 76;
+    var sample_w = 150;
+    var sample_h = 220;
     if (array_length(pile_view_cards) > 0 && instance_exists(pile_view_cards[0]))
+    {
         sample_w = sprite_get_width(pile_view_cards[0].sprite_index) * pile_view_card_scale;
-    var gap_x = min(sample_w + 24, (room_width - 80) / cols);
+        sample_h = sprite_get_height(pile_view_cards[0].sprite_index) * pile_view_card_scale;
+    }
+
+    // 卡牌横向铺满屏幕，不再挤在正中央。
+    var side_margin = 40;
+    var first_x = side_margin + sample_w * 0.5;
+    var gap_x = (room_width - side_margin * 2 - sample_w) / max(1, cols - 1);
     var gap_y = pile_view_row_height;
-    var start_y = 165;
+    var start_y = 230;
+    var bottom_limit = room_height * 0.84;
+    var visible_rows = max(1, floor((bottom_limit - start_y - sample_h * 0.5) / gap_y) + 1);
 
     for (var i = 0; i < array_length(pile_view_cards); i++)
     {
@@ -704,9 +714,9 @@ if (pile_view_active)
 
         var col = i mod cols;
         var r = floor(i / cols) - pile_view_scroll;
-        var px = room_width * 0.5 + (col - (cols - 1) * 0.5) * gap_x;
+        if (r < 0 || r >= visible_rows) continue;
+        var px = first_x + col * gap_x;
         var py = start_y + r * gap_y;
-        if (py < 110 || py > room_height - 105) continue;
 
         var pspr = card_get_rarity_sprite(preview_card, preview_card.sprite_index);
         draw_sprite_ext(pspr, 0, px, py, pile_view_card_scale,
