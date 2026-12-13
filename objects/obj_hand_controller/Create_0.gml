@@ -138,6 +138,7 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false)
     card_vfx[array_length(card_vfx)] = {
         kind: _kind,
         target: _target,
+        target_angle: instance_exists(_target) ? _target.image_angle : 0,
         sx: sx, sy: sy,
         tx: tx, ty: ty,
         ally: _ally,
