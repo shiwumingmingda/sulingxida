@@ -2892,18 +2892,59 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
         }
         break;
 
-        case 44: // 风息庭：轻盈羽片与向两侧掠过的长风痕
+        case 44: // 风息庭：持续盘旋的羽片风庭；回合触发时由 state_pulse 加强。
         {
-            var wind_y = state_y - 10 + sin(state_t * 1.1) * 2;
-            _state_paint_stroke(state_x - 15, wind_y, 350 + sin(state_t) * 10, 40, 32, 2.5, state_color, 0.72, 1.0);
-            _state_paint_stroke(state_x + 13, wind_y - 3, 188 - sin(state_t * 0.9) * 9, 34, -28, 2.0, state_high, 0.66, -0.8);
-            for (var feather_i = 0; feather_i < 3; feather_i++)
+            var wind_y = state_y - 12 + sin(state_t * 1.1) * 2;
+            var wind_pulse = state_pulse;
+            var wind_cols = [make_color_rgb(65, 160, 195), make_color_rgb(100, 215, 220),
+                make_color_rgb(175, 235, 230), make_color_rgb(225, 250, 245)];
+
+            // 两道不闭合、错位流动的风纱，始终轻微摆动。
+            for (var wind_stream = 0; wind_stream < 4; wind_stream++)
             {
-                var feather_ang = 205 + feather_i * 43 + sin(state_t * 0.8 + feather_i) * 7;
-                var feather_x = state_x + lengthdir_x(15 + feather_i * 7, feather_ang);
-                var feather_y = wind_y + lengthdir_y(7, feather_ang);
-                _state_paint_stroke(feather_x, feather_y, feather_ang - 90, 13 + feather_i * 2, 24, 1.8, state_color, 0.86, 0.65);
-                _state_paint_stroke(feather_x, feather_y, feather_ang + 90, 8, -20, 0.8, state_high, 0.58, -0.3);
+                var wind_ang = 330 + wind_stream * 79 + sin(state_t * (0.7 + wind_stream * 0.08)) * 13;
+                var wind_len = 25 + (wind_stream mod 3) * 8 + wind_pulse * 7;
+                var wind_x = state_x + lengthdir_x(9 + wind_stream * 5, wind_ang);
+                var wind_yy = wind_y + lengthdir_y(5, wind_ang);
+                _state_paint_stroke(wind_x, wind_yy, wind_ang, wind_len, 24 - wind_stream * 9,
+                    1.1 + (wind_stream mod 2) * 0.65, wind_cols[wind_stream mod 4],
+                    0.42 + wind_pulse * 0.22, sin(state_t + wind_stream) * 0.7);
+            }
+
+            // 五片持续绕身缓慢漂移的羽片，每片带有羽轴和细羽枝。
+            for (var feather_i = 0; feather_i < 5; feather_i++)
+            {
+                var feather_ang = 195 + feather_i * 39 + sin(state_t * (0.62 + feather_i * 0.04) + feather_i) * 11;
+                var feather_x = state_x + lengthdir_x(17 + (feather_i mod 3) * 6, feather_ang);
+                var feather_yy = wind_y + lengthdir_y(8 + (feather_i mod 2) * 3, feather_ang);
+                var feather_len = 12 + (feather_i mod 3) * 3 + wind_pulse * 2;
+                var feather_col = wind_cols[feather_i mod 4];
+
+                _state_paint_stroke(feather_x, feather_yy, feather_ang - 90, feather_len, 25,
+                    2.1, feather_col, 0.78, 0.6);
+                _state_paint_stroke(feather_x, feather_yy, feather_ang + 90, feather_len * 0.72, -22,
+                    0.8, state_high, 0.7, -0.4);
+                for (var feather_branch = 0; feather_branch < 2; feather_branch++)
+                {
+                    var branch_u = 0.35 + feather_branch * 0.28;
+                    var branch_x = feather_x + lengthdir_x(feather_len * branch_u, feather_ang - 90);
+                    var branch_y = feather_yy + lengthdir_y(feather_len * branch_u, feather_ang - 90);
+                    _state_paint_stroke(branch_x, branch_y, feather_ang + (feather_branch == 0 ? 4 : 176),
+                        5 + feather_branch * 2, 14, 0.75, wind_cols[(feather_i + feather_branch + 1) mod 4],
+                        0.72, 0.2);
+                }
+            }
+
+            // 回合开始生成风刃时，风庭向内收束并闪亮，随后恢复常态。
+            if (wind_pulse > 0)
+            {
+                _state_paint_stroke(state_x, wind_y - 3, 18 + state_t * 9, 37, 12,
+                    3.0, state_high, 0.95, 0.8);
+                _state_paint_stroke(state_x - 8, wind_y + 2, 342 - state_t * 7, 27, -16,
+                    2.0, wind_cols[1], 0.9, -0.7);
+                draw_set_alpha(0.3 + wind_pulse * 0.24);
+                draw_set_color(state_high);
+                draw_circle(state_x, wind_y - 3, 3 + wind_pulse * 2, false);
             }
         }
         break;
