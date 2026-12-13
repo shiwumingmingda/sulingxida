@@ -2,7 +2,7 @@ draw_set_font(global.chinese_font);
 /// obj_hand_controller - Draw GUI Event
 
 // ============================================================
-// 屏幕震动 - 将整个 GUI 偏移渲染
+// 屏幕震动：对整个 GUI 绘制应用统一矩阵偏移
 // ============================================================
 var _shake_x = 0;
 var _shake_y = 0;
@@ -11,14 +11,20 @@ if (variable_instance_exists(id, "screen_shake_offset_x"))
     _shake_x = screen_shake_offset_x;
     _shake_y = screen_shake_offset_y;
 }
+var _gui_matrix_before_shake = matrix_get(matrix_world);
+if (_shake_x != 0 || _shake_y != 0)
+{
+    var _gui_shake_matrix = matrix_build(_shake_x, _shake_y, 0, 0, 0, 0, 1, 1, 1);
+    matrix_set(matrix_world, matrix_multiply(_gui_matrix_before_shake, _gui_shake_matrix));
+}
 
 // 按钮颜色
 draw_set_color(make_color_rgb(45, 75, 110));
 draw_rectangle(
-    button_x1 + _shake_x,
-    button_y1 + _shake_y,
-    button_x2 + _shake_x,
-    button_y2 + _shake_y,
+    button_x1,
+    button_y1,
+    button_x2,
+    button_y2,
     false
 );
 
@@ -767,11 +773,11 @@ if (shuffle_fx_timer > 0)
     for (var si = 0; si < shuffle_fx_cards; si++)
     {
         var phase = (progress * 1.8 + si / shuffle_fx_cards) mod 1;
-        var wave = sin(phase * pi);
+        var wave = sin(phase * 3.14159265);
         var sx = lerp(discard_pile_x, deck_pile_x, phase);
         var sy = lerp(discard_pile_y - 25, deck_pile_y - 25, phase)
             - wave * (55 + (si mod 3) * 18);
-        var card_angle = sin(phase * pi * 2 + si) * 24;
+        var card_angle = sin(phase * 3.14159265 * 2 + si) * 24;
 
         // 放大卡背并加入内框，避免小碎片般的视觉效果。
         draw_set_alpha(fade * 0.28);
@@ -1215,7 +1221,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 if (volley_t <= 0) continue;
                 var volley_ease = volley_t * volley_t * (3 - 2 * volley_t);
                 var volley_x = lerp(fx.sx - 150 + volley_i * 75, fx.tx, volley_ease);
-                var volley_y = lerp(fx.sy - 70 + volley_i * 35, fx.ty, volley_ease) - sin(volley_t * pi) * 55;
+                var volley_y = lerp(fx.sy - 70 + volley_i * 35, fx.ty, volley_ease) - sin(volley_t * 3.14159265) * 55;
                 draw_set_alpha(alpha);
                 draw_set_color(make_color_rgb(255, 80, 20));
                 draw_circle(volley_x, volley_y, 19, false);
@@ -1266,7 +1272,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             {
                 var feather_t = clamp(t * 1.3 - feather_i * 0.2, 0, 1);
                 var feather_x = lerp(fx.sx, fx.tx, feather_t);
-                var feather_y = lerp(fx.sy, fx.ty, feather_t) + sin(feather_t * pi * 2 + feather_i) * 28;
+                var feather_y = lerp(fx.sy, fx.ty, feather_t) + sin(feather_t * 3.14159265 * 2 + feather_i) * 28;
                 draw_set_alpha(alpha);
                 draw_set_color(make_color_rgb(80, 230, 245));
                 draw_line_width(feather_x, feather_y, feather_x + lengthdir_x(45, feather_dir + 135), feather_y + lengthdir_y(45, feather_dir + 135), 8);
@@ -1390,17 +1396,6 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 // Phase 1: 手牌火球从真实卡牌位置飞出 (0-10帧)
                 if (raw_timer < 10)
                 {
-                    // DEBUG: 在所有找到的火球卡牌位置画红圆确认代码执行
-                    for (var dbg = 0; dbg < array_length(live_fire_cards); dbg++)
-                    {
-                        draw_set_color(c_red);
-                        draw_set_alpha(0.9);
-                        draw_circle(live_fire_cards[dbg].x, live_fire_cards[dbg].y - 50, 20, false);
-                        draw_set_color(c_yellow);
-                        draw_circle(live_fire_cards[dbg].x, live_fire_cards[dbg].y - 50, 8, true);
-                    }
-                    draw_set_alpha(1);
-
                     for (var hi = 0; hi < hand_use_count; hi++)
                     {
                         // 起始位置 = 实时查 hand 数组（不依赖快照）
@@ -1427,7 +1422,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                     // Phase 2+3: 火球飞到环绕位置并旋转 (10-28帧)
                     var total_show = min(inf.total, max_fire_show);
                     var phase_t = raw_timer / 28;
-                    var orbit_speed = 8 * pi * phase_t;
+                    var orbit_speed = 8 * 3.14159265 * phase_t;
                     // 前半段：从卡牌位置飞到环绕轨道
                     if (raw_timer < 14 && hand_alive)
                     {
@@ -1443,9 +1438,9 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                             {
                                 c_sx = gather_x; c_sy = gather_y - 80;
                             }
-                            var c_orbit_a = ci * (2 * pi / total_show) + orbit_speed;
-                            var c_orbit_x = gather_x + lengthdir_x(60, c_orbit_a * 180 / pi);
-                            var c_orbit_y = char_head_y + lengthdir_y(30, c_orbit_a * 180 / pi);
+                            var c_orbit_a = ci * (2 * 3.14159265 / total_show) + orbit_speed;
+                            var c_orbit_x = gather_x + lengthdir_x(60, c_orbit_a * 180 / 3.14159265);
+                            var c_orbit_y = char_head_y + lengthdir_y(30, c_orbit_a * 180 / 3.14159265);
                             var c_fly_t = (raw_timer - 10) / 4;
                             fire_positions[array_length(fire_positions)] = {
                                 x: lerp(c_sx, c_orbit_x, clamp(c_fly_t, 0, 1)),
@@ -1458,11 +1453,11 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                         // 后半段：在环绕轨道上旋转
                         for (var oi = 0; oi < total_show; oi++)
                         {
-                            var orbit_a = oi * (2 * pi / total_show) + orbit_speed;
-                            var orbit_r = 60 + sin(phase_t * pi * 2) * 8;
+                            var orbit_a = oi * (2 * 3.14159265 / total_show) + orbit_speed;
+                            var orbit_r = 60 + sin(phase_t * 3.14159265 * 2) * 8;
                             fire_positions[array_length(fire_positions)] = {
-                                x: gather_x + lengthdir_x(orbit_r, orbit_a * 180 / pi),
-                                y: char_head_y + lengthdir_y(orbit_r * 0.45, orbit_a * 180 / pi)
+                                x: gather_x + lengthdir_x(orbit_r, orbit_a * 180 / 3.14159265),
+                                y: char_head_y + lengthdir_y(orbit_r * 0.45, orbit_a * 180 / 3.14159265)
                             };
                         }
                     }
@@ -1474,9 +1469,9 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                     var fly_t = clamp((raw_timer - 28) / 26, 0, 1);
                     for (var fi = 0; fi < total_show2; fi++)
                     {
-                        var final_a = fi * (2 * pi / total_show2) + 4 * pi * fly_t;
-                        var ox2 = gather_x + lengthdir_x(60, final_a * 180 / pi);
-                        var oy2 = char_head_y + lengthdir_y(30, final_a * 180 / pi);
+                        var final_a = fi * (2 * 3.14159265 / total_show2) + 4 * 3.14159265 * fly_t;
+                        var ox2 = gather_x + lengthdir_x(60, final_a * 180 / 3.14159265);
+                        var oy2 = char_head_y + lengthdir_y(30, final_a * 180 / 3.14159265);
                         var ease_t = 1 - power(1 - fly_t, 2);
                         fire_positions[array_length(fire_positions)] = {
                             x: lerp(ox2, gather_x, ease_t),
@@ -1638,10 +1633,10 @@ if (array_length(vfx_particles) > 0)
         {
             draw_set_alpha(fade_alpha * 0.6);
             draw_set_color(pp.color);
-            draw_circle(pp.x + _shake_x, pp.y + _shake_y, pp.size * 2.5 * fade_alpha, false);
+            draw_circle(pp.x, pp.y, pp.size * 2.5 * fade_alpha, false);
             
             draw_set_alpha(fade_alpha);
-            draw_circle(pp.x + _shake_x, pp.y + _shake_y, pp.size * 1.2 * fade_alpha, false);
+            draw_circle(pp.x, pp.y, pp.size * 1.2 * fade_alpha, false);
         }
     }
     
@@ -1657,8 +1652,8 @@ if (array_length(vfx_particles) > 0)
         
         if (pp2.type == "glow") continue;
         
-        var px = pp2.x + _shake_x;
-        var py = pp2.y + _shake_y;
+        var px = pp2.x;
+        var py = pp2.y;
         var psize = pp2.size * (0.5 + fade_alpha2 * 0.5);
         
         // 火焰粒子：根据 life 变化颜色
@@ -1711,6 +1706,9 @@ if (array_length(vfx_particles) > 0)
         }
     }
 }
+
+// 恢复原始 GUI 矩阵，避免影响其他 Draw GUI 对象
+matrix_set(matrix_world, _gui_matrix_before_shake);
 
 draw_set_alpha(1);
 draw_set_color(c_white);
