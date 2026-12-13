@@ -875,6 +875,7 @@ if (char_is_alive(char_1))
     // 风息庭：每回合开始，将一张风刃置入手牌
     repeat (get_status(char_1, StatusType.WIND_COURT))
     {
+        state_card_vfx_trigger(char_1, 44, 1.15);
         add_card_to_hand_id(2, -1, 0);
     }
 }
@@ -1362,6 +1363,7 @@ if (card_is_starter(released_id) && char_is_alive(card_owner)
     card_double_effects(released_card);
     // 状态持续整个战斗；本回合触发后只关闭本回合的触发资格
     starfire_ready = false;
+    state_card_vfx_trigger(card_owner, 23, 1.5);
 }
 
 // 保存初始牌本身的当前合成等级与效果，供女巫吟唱下一回合原样重放
@@ -1406,6 +1408,7 @@ if (card_is_starter(released_id) && starter_owner_for_turn > 0)
 if (first_hand_starter_this_turn && char_is_alive(card_owner)
 && get_status(card_owner, StatusType.WITCH_CHANT) > 0 && !witch_chant_used)
 {
+    state_card_vfx_trigger(card_owner, 43, 1.35);
     witch_chant_used = true;
     countdown_add(card_get_owner(released_id), 1,
         [ { type: EffectType.REPLAY_STARTER, amount: 1, card_id: released_id, entry: starter_replay_entry } ], "女巫吟唱");
