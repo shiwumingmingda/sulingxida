@@ -3141,6 +3141,42 @@ function card_play_effects(_card, _target, _enemy)
             obj_hand_controller.card_vfx_add("ignite", _enemy);
             break;
 
+        case 22:
+            obj_hand_controller.card_vfx_add("frost_shatter", _enemy);
+            break;
+
+        case 28:
+            obj_hand_controller.card_vfx_add("fireball_volley", _enemy);
+            break;
+
+        case 29:
+        {
+            for (var aoe_vfx_i = 0; aoe_vfx_i < array_length(obj_hand_controller.enemies); aoe_vfx_i++)
+                if (instance_exists(obj_hand_controller.enemies[aoe_vfx_i]))
+                    obj_hand_controller.card_vfx_add("fireball_aoe", obj_hand_controller.enemies[aoe_vfx_i]);
+        }
+        break;
+
+        case 31:
+            obj_hand_controller.card_vfx_add("wind_feather", _enemy);
+            break;
+
+        case 33:
+            obj_hand_controller.card_vfx_add("frost_chain", _enemy);
+            break;
+
+        case 34:
+        {
+            for (var rock_vfx_i = 0; rock_vfx_i < array_length(obj_hand_controller.enemies); rock_vfx_i++)
+                if (instance_exists(obj_hand_controller.enemies[rock_vfx_i]))
+                    obj_hand_controller.card_vfx_add("rock_bind", obj_hand_controller.enemies[rock_vfx_i]);
+        }
+        break;
+
+        case 45:
+            obj_hand_controller.card_vfx_add("super_fireball", _enemy);
+            break;
+
         case 20:
         {
             var cover_combo_active = false;
