@@ -1604,26 +1604,37 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "countdown_magic":
         {
-            // 倒计时法术：环形刻度逆向转动，中央光点逐渐明亮。
+            // 倒计时法术：数道不规则的紫蓝色流光向眉心盘旋，末端化作微小星屑。
             var clock_p = clamp(t, 0, 1);
             var clock_fade = clamp((clock_p - 0.8) / 0.2, 0, 1);
-            draw_set_alpha(alpha * (1 - clock_fade) * 0.55);
-            draw_set_color(make_color_rgb(150, 170, 235));
-            draw_circle(fx.tx, fx.ty - 24, 58 + sin(t * 18) * 3, true);
-            for (var clock_i = 0; clock_i < 12; clock_i++)
+            var clock_cx = fx.tx;
+            var clock_cy = fx.ty - 26;
+            for (var clock_i = 0; clock_i < 4; clock_i++)
             {
-                var clock_a = clock_i * 30 - clock_p * 240;
-                var clock_x1 = fx.tx + lengthdir_x(48, clock_a);
-                var clock_y1 = fx.ty - 24 + lengthdir_y(48, clock_a);
-                var clock_x2 = fx.tx + lengthdir_x(58, clock_a);
-                var clock_y2 = fx.ty - 24 + lengthdir_y(58, clock_a);
-                draw_set_alpha(alpha * (1 - clock_fade) * 0.85);
-                draw_set_color(make_color_rgb(195, 205, 255));
-                draw_line_width(clock_x1, clock_y1, clock_x2, clock_y2, 3);
+                var clock_base = clock_i * 90 + clock_p * 210;
+                var clock_prev_x = clock_cx + lengthdir_x(78, clock_base);
+                var clock_prev_y = clock_cy + lengthdir_y(42, clock_base);
+                for (var clock_j = 1; clock_j <= 9; clock_j++)
+                {
+                    var clock_u = clock_j / 9;
+                    var clock_a = clock_base + clock_u * 82;
+                    var clock_r = lerp(78, 8, clock_u);
+                    var clock_x = clock_cx + lengthdir_x(clock_r, clock_a);
+                    var clock_y = clock_cy + lengthdir_y(clock_r * 0.55, clock_a)
+                        + sin(clock_u * pi) * (clock_i mod 2 == 0 ? -9 : 9);
+                    draw_set_alpha(alpha * (1 - clock_fade) * (0.18 + 0.62 * sin(clock_u * pi)));
+                    draw_set_color(clock_i mod 2 == 0 ? make_color_rgb(135, 155, 245) : make_color_rgb(205, 175, 255));
+                    draw_line_width(clock_prev_x, clock_prev_y, clock_x, clock_y, 5 * (1 - clock_u) + 0.7);
+                    clock_prev_x = clock_x;
+                    clock_prev_y = clock_y;
+                }
+                draw_set_alpha(alpha * (1 - clock_fade) * 0.9);
+                draw_set_color(c_white);
+                draw_circle(clock_prev_x, clock_prev_y, 2.5 + sin(t * 18 + clock_i) * 1.2, false);
             }
-            draw_set_alpha(alpha * (1 - clock_fade));
-            draw_set_color(c_white);
-            draw_circle(fx.tx, fx.ty - 24, 7 + sin(t * 20) * 3, false);
+            draw_set_alpha(alpha * (1 - clock_fade) * 0.75);
+            draw_set_color(make_color_rgb(180, 195, 255));
+            draw_circle(clock_cx, clock_cy, 5 + sin(t * 20) * 2, false);
         }
         break;
 
@@ -1665,28 +1676,37 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "focus_aura":
         {
-            // 专注：细密光环由散乱逐渐归于角色眉心，表现注意力凝聚。
+            // 专注：散落的金白色光丝逐渐收束到眉心，避免机械圆环。
             var focus_p = clamp(t, 0, 1);
             var focus_fade = clamp((focus_p - 0.78) / 0.22, 0, 1);
-            for (var focus_i = 0; focus_i < 3; focus_i++)
+            var focus_cx = fx.tx;
+            var focus_cy = fx.ty - 48;
+            for (var focus_i = 0; focus_i < 7; focus_i++)
             {
-                var focus_r = 78 - focus_i * 19 - focus_p * 34;
-                draw_set_alpha(alpha * (1 - focus_fade) * (0.35 + focus_i * 0.12));
-                draw_set_color(make_color_rgb(145, 205, 255));
-                draw_circle(fx.tx, fx.ty - 28, focus_r + sin(t * 16 + focus_i) * 3, true);
-            }
-            for (var focus_j = 0; focus_j < 9; focus_j++)
-            {
-                var focus_a = focus_j * 40 + focus_p * 95;
-                var focus_x = fx.tx + lengthdir_x(60 - focus_p * 35, focus_a);
-                var focus_y = fx.ty - 32 + lengthdir_y(34 - focus_p * 18, focus_a);
-                draw_set_alpha(alpha * (1 - focus_fade) * 0.8);
+                var focus_a = focus_i * 51 + focus_p * 34;
+                var focus_prev_x = focus_cx + lengthdir_x(82, focus_a);
+                var focus_prev_y = focus_cy + lengthdir_y(48, focus_a);
+                for (var focus_j = 1; focus_j <= 7; focus_j++)
+                {
+                    var focus_u = focus_j / 7;
+                    var focus_r = lerp(82, 5, focus_p * 0.55 + focus_u * 0.45);
+                    var focus_curve_a = focus_a + focus_u * 26;
+                    var focus_x = focus_cx + lengthdir_x(focus_r, focus_curve_a);
+                    var focus_y = focus_cy + lengthdir_y(focus_r * 0.58, focus_curve_a)
+                        + sin(focus_u * pi) * 7;
+                    draw_set_alpha(alpha * (1 - focus_fade) * (0.12 + 0.5 * sin(focus_u * pi)));
+                    draw_set_color(focus_i mod 2 == 0 ? make_color_rgb(255, 220, 145) : make_color_rgb(190, 225, 255));
+                    draw_line_width(focus_prev_x, focus_prev_y, focus_x, focus_y, 3.8 * (1 - focus_u) + 0.6);
+                    focus_prev_x = focus_x;
+                    focus_prev_y = focus_y;
+                }
+                draw_set_alpha(alpha * (1 - focus_fade) * 0.85);
                 draw_set_color(c_white);
-                draw_circle(focus_x, focus_y, 2 + focus_p * 2, false);
+                draw_circle(focus_prev_x, focus_prev_y, 2.2, false);
             }
-            draw_set_alpha(alpha * (1 - focus_fade) * 0.8);
-            draw_set_color(make_color_rgb(185, 225, 255));
-            draw_circle(fx.tx, fx.ty - 54, 5 + sin(t * 22) * 3, false);
+            draw_set_alpha(alpha * (1 - focus_fade) * 0.9);
+            draw_set_color(make_color_rgb(255, 225, 165));
+            draw_circle(focus_cx, focus_cy, 4 + sin(t * 22) * 2, false);
         }
         break;
 
@@ -1777,25 +1797,40 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "element_summon":
         {
-            // 召集元素：四种元素光点绕成环，随后汇聚成一枚元素符印。
+            // 召集元素：火、水、风、土各自拖出弯曲灵流，交汇时绽开元素核心。
             var elem_p = clamp(t, 0, 1);
             var elem_fade = clamp((elem_p - 0.78) / 0.22, 0, 1);
             var elem_cols = [make_color_rgb(255, 135, 65), make_color_rgb(100, 205, 245),
                 make_color_rgb(175, 225, 125), make_color_rgb(205, 170, 255)];
             for (var elem_i = 0; elem_i < 4; elem_i++)
             {
-                var elem_a = elem_i * 90 + elem_p * 300;
-                var elem_r = lerp(76, 22, elem_p);
-                var elem_x = fx.tx + lengthdir_x(elem_r, elem_a);
-                var elem_y = fx.ty - 12 + lengthdir_y(elem_r * 0.72, elem_a);
-                draw_set_alpha(alpha * (1 - elem_fade) * 0.85);
+                var elem_a = elem_i * 90 + elem_p * 42;
+                var elem_prev_x = fx.tx + lengthdir_x(92, elem_a);
+                var elem_prev_y = fx.ty - 18 + lengthdir_y(58, elem_a);
+                for (var elem_j = 1; elem_j <= 10; elem_j++)
+                {
+                    var elem_u = elem_j / 10;
+                    var elem_r = lerp(92, 9, elem_u);
+                    var elem_curve_a = elem_a + elem_u * (elem_i mod 2 == 0 ? 38 : -38);
+                    var elem_x = fx.tx + lengthdir_x(elem_r, elem_curve_a);
+                    var elem_y = fx.ty - 18 + lengthdir_y(elem_r * 0.62, elem_curve_a)
+                        + sin(elem_u * pi) * (elem_i mod 2 == 0 ? -8 : 8);
+                    draw_set_alpha(alpha * (1 - elem_fade) * (0.18 + 0.62 * sin(elem_u * pi)));
+                    draw_set_color(elem_cols[elem_i]);
+                    draw_line_width(elem_prev_x, elem_prev_y, elem_x, elem_y, 7 * (1 - elem_u) + 0.8);
+                    elem_prev_x = elem_x;
+                    elem_prev_y = elem_y;
+                }
+                draw_set_alpha(alpha * (1 - elem_fade) * 0.95);
                 draw_set_color(elem_cols[elem_i]);
-                draw_circle(elem_x, elem_y, 10 + sin(t * 18 + elem_i) * 3, false);
-                draw_line_width(fx.tx, fx.ty - 12, elem_x, elem_y, 2);
+                draw_circle(elem_prev_x, elem_prev_y, 3.5 + sin(t * 17 + elem_i) * 1.5, false);
+                draw_set_alpha(alpha * (1 - elem_fade) * 0.7);
+                draw_set_color(c_white);
+                draw_circle(elem_prev_x, elem_prev_y, 1.8, false);
             }
-            draw_set_alpha(alpha * (1 - elem_fade) * 0.8);
-            draw_set_color(c_white);
-            draw_circle(fx.tx, fx.ty - 12, 22 + sin(t * 20) * 5, true);
+            draw_set_alpha(alpha * (1 - elem_fade) * 0.45);
+            draw_set_color(make_color_rgb(235, 225, 255));
+            draw_circle(fx.tx, fx.ty - 18, 12 + sin(t * 20) * 4, false);
         }
         break;
 
