@@ -3227,7 +3227,7 @@ function card_play_effects(_card, _target, _enemy)
     {
         case 21: case 23: case 26: case 32:
         case 36: case 37: case 38: case 39: case 40: case 41:
-        case 43: case 46: case 47: case 48: case 49: case 50: case 51: case 53: case 57:
+        case 43: case 44: case 46: case 47: case 48: case 49: case 50: case 51: case 53: case 57:
         {
             var extra_owner = obj_hand_controller.char_1;
             if (instance_exists(extra_owner))
@@ -3241,6 +3241,7 @@ function card_play_effects(_card, _target, _enemy)
                     case 36: case 53: case 57: obj_hand_controller.card_vfx_add("card_retain", extra_owner); break;
                     case 37: case 38: case 40: case 41: case 50: obj_hand_controller.card_vfx_add("starter_rush", extra_owner); break;
                     case 39: case 43: case 46: obj_hand_controller.card_vfx_add("countdown_magic", extra_owner); break;
+                    case 44: obj_hand_controller.card_vfx_add("wind_garden", extra_owner); break;
                     case 47: case 48: case 51: obj_hand_controller.card_vfx_add("hearth_light", extra_owner); break;
                 }
             }
