@@ -3732,13 +3732,26 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                         var gather_t = clamp((raw_timer - timing.orbit_end) /
                             max(1, timing.launch_frame - timing.orbit_end), 0, 1);
                         var gather_ease = gather_t * gather_t * (3 - 2 * gather_t);
-                        var final_a = orbit_a + gather_t * 300;
-                        var ring_x = gather_x + lengthdir_x(600 * (1 - gather_ease), final_a);
-                        var ring_y = gather_y - 65 + lengthdir_y(260 * (1 - gather_ease), final_a);
-                        px = lerp(ring_x, gather_x, gather_ease);
-                        py = lerp(ring_y, gather_y, gather_ease);
+                        // 与环绕阶段的末帧严格衔接：起始角度、椭圆半径和中心位置连续，
+                        // 避免卡牌绕完一圈后突然跳位造成明显卡顿感。
+                        var final_a = orbit_a + 230 + gather_t * 300;
+                        var gather_rx = 608 * (1 - gather_ease);
+                        var gather_ry = 270 * (1 - gather_ease);
+                        var gather_cy = gather_y - 88 + 88 * gather_ease;
+                        px = gather_x + lengthdir_x(gather_rx, final_a);
+                        py = gather_cy + lengthdir_y(gather_ry, final_a);
                         pscale = lerp(1.05, 0.035, gather_ease);
-                        prot = point_direction(px, py, gather_x, gather_y) + 90;
+
+                        // 用收束轨迹的下一采样点计算朝向，让切线方向也与上一阶段连续。
+                        var next_gather_t = min(1, gather_t + 0.012);
+                        var next_gather_ease = next_gather_t * next_gather_t * (3 - 2 * next_gather_t);
+                        var next_gather_a = orbit_a + 230 + next_gather_t * 300;
+                        var next_gather_rx = 608 * (1 - next_gather_ease);
+                        var next_gather_ry = 270 * (1 - next_gather_ease);
+                        var next_gather_cy = gather_y - 88 + 88 * next_gather_ease;
+                        var next_gather_x = gather_x + lengthdir_x(next_gather_rx, next_gather_a);
+                        var next_gather_y = next_gather_cy + lengthdir_y(next_gather_ry, next_gather_a);
+                        prot = point_direction(px, py, next_gather_x, next_gather_y) + 90;
                     }
                     else
                     {
