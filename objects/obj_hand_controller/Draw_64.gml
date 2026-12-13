@@ -2467,92 +2467,140 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "rock_shield":
         {
-            // 岩盾：厚重石板从角色脚下升起，围绕身体闭合成护壁。
+            // 岩盾：从地面隆起一圈厚重的天然岩壁，左右包围角色并在头顶形成不规则石脊。
+            // 以宽阔的多边形岩块和层叠断面构成实体感，避免细长矩形板与悬空感。
             var rock_p = clamp(t, 0, 1);
-            var rock_rise = clamp(rock_p / 0.34, 0, 1);
-            var rock_hold = clamp((rock_p - 0.34) / 0.42, 0, 1);
-            var rock_fade = clamp((rock_p - 0.78) / 0.22, 0, 1);
+            var rock_rise = clamp(rock_p / 0.38, 0, 1);
+            var rock_fade = clamp((rock_p - 0.82) / 0.18, 0, 1);
+            var rock_a = alpha * (1 - rock_fade);
             var rock_cx = fx.tx;
-            var rock_cy = fx.ty + 8;
-            var rock_shake = (rock_p < 0.34) ? sin(rock_p * 95) * (1 - rock_rise) * 5 : 0;
+            var rock_ground = fx.ty + 58;
+            var rock_jolt = (rock_p < 0.38) ? sin(rock_p * 82) * (1 - rock_rise) * 4 : 0;
 
-            // 脚下的土黄色法阵与向外扩散的地脉裂纹。
-            draw_set_alpha(alpha * (1 - rock_fade) * 0.55);
-            draw_set_color(make_color_rgb(164, 125, 75));
-            draw_circle(rock_cx, rock_cy + 42, 24 + rock_rise * 72, false);
-            draw_set_alpha(alpha * (1 - rock_fade) * 0.8);
-            draw_set_color(make_color_rgb(220, 183, 112));
-            for (var rune_i = 0; rune_i < 8; rune_i++)
+            // 地面先出现沉重的土尘与碎裂地脉，明确岩石从地面生长而非凭空出现。
+            draw_set_alpha(rock_a * 0.48 * (1 - rock_rise * 0.35));
+            draw_set_color(make_color_rgb(91, 77, 61));
+            draw_ellipse(rock_cx - 92, rock_ground - 7, rock_cx + 92, rock_ground + 13, false);
+            draw_set_alpha(rock_a * 0.8);
+            draw_set_color(make_color_rgb(137, 119, 91));
+            for (var crack_i = 0; crack_i < 9; crack_i++)
             {
-                var rune_a = rune_i * 45 + rock_p * 24;
-                var rune_r = 34 + rock_rise * 48;
-                draw_line_width(rock_cx + lengthdir_x(rune_r, rune_a),
-                    rock_cy + 42 + lengthdir_y(rune_r * 0.34, rune_a),
-                    rock_cx + lengthdir_x(rune_r + 17, rune_a + 8),
-                    rock_cy + 42 + lengthdir_y((rune_r + 17) * 0.34, rune_a + 8), 3);
+                var crack_a = 194 + crack_i * 20;
+                var crack_r = 25 + rock_rise * 62;
+                var crack_x = rock_cx + lengthdir_x(crack_r, crack_a);
+                var crack_y = rock_ground + lengthdir_y(crack_r * 0.22, crack_a);
+                draw_line_width(rock_cx + lengthdir_x(12, crack_a), rock_ground,
+                    crack_x, crack_y, 2 + (crack_i mod 2));
+                draw_line_width(crack_x, crack_y,
+                    crack_x + lengthdir_x(13, crack_a + 24),
+                    crack_y + lengthdir_y(8, crack_a + 24), 1.5);
             }
 
-            // 六块不规则石质护板从地面升起，前后错落，围成半环。
-            for (var slab_i = 0; slab_i < 6; slab_i++)
+            // 七段宽厚岩体沿角色两侧与后方排成弧形；中间留出人物轮廓，视觉上形成包围。
+            for (var rock_i = 0; rock_i < 7; rock_i++)
             {
-                var slab_a = 205 + slab_i * 30;
-                var slab_x = rock_cx + lengthdir_x(64, slab_a);
-                var slab_base_y = rock_cy + 48 + lengthdir_y(18, slab_a);
-                var slab_h = (58 + (slab_i mod 3) * 9) * rock_rise;
-                var slab_w = 17 + (slab_i mod 2) * 4;
-                var slab_y = slab_base_y - slab_h * 0.5 + rock_shake;
+                var rock_side = rock_i - 3;
+                var rock_x = rock_cx + rock_side * 27 + sin(rock_i * 41) * 5;
+                var rock_width = (34 + (rock_i mod 3) * 8) * (rock_i == 3 ? 0.82 : 1);
+                var rock_height = (104 + ((rock_i * 7) mod 4) * 12) * rock_rise;
+                var rock_top = rock_ground - rock_height + rock_jolt;
+                var rock_bottom = rock_ground + (rock_i mod 2) * 3;
+                var rock_left = rock_x - rock_width;
+                var rock_right = rock_x + rock_width;
 
-                var slab_sway = sin(rock_p * 42 + slab_i * 51) * (1 - rock_rise) * 5;
-                var sx0 = slab_x - slab_w + slab_sway;
-                var sx1 = slab_x + slab_w + slab_sway;
-                var sy0 = slab_y - slab_h * 0.5;
-                var sy1 = slab_y + slab_h * 0.5;
+                // 外层暗色体块：不规则顶部、略微外倾的侧面与厚重底座。
+                var top_lx = rock_left + 8;
+                var top_rx = rock_right - 7;
+                var peak_x = rock_x + ((rock_i mod 2 == 0) ? -9 : 11);
+                var peak_y = rock_top - (rock_i mod 3) * 5;
+                draw_set_alpha(rock_a);
+                draw_set_color(make_color_rgb(65 + rock_i * 2, 72 + (rock_i mod 3) * 4, 74 + (rock_i mod 2) * 5));
+                draw_triangle(rock_left, rock_bottom, top_lx, peak_y + 17,
+                    peak_x, peak_y, false);
+                draw_triangle(rock_left, rock_bottom, peak_x, peak_y,
+                    top_rx, peak_y + 11, false);
+                draw_triangle(rock_left, rock_bottom, top_rx, peak_y + 11,
+                    rock_right, rock_bottom - 5, false);
 
-                draw_set_alpha(alpha * (1 - rock_fade));
-                draw_set_color(make_color_rgb(83, 91, 94));
-                draw_triangle(sx0, sy1, sx0 + 5, sy0, sx1, sy0 + 7, false);
-                draw_triangle(sx0, sy1, sx1, sy0 + 7, sx1 - 4, sy1 - 5, false);
-                draw_set_color(make_color_rgb(143, 151, 145));
-                draw_line_width(sx0 + 4, sy1 - 4, sx0 + 8, sy0 + 5, 4);
-                draw_line_width(sx0 + 8, sy0 + 5, sx1 - 3, sy0 + 11, 3);
-                draw_set_color(make_color_rgb(205, 185, 139));
-                draw_line_width(sx0 + 8, sy0 + 14, sx0 + 13, sy0 + 29, 2);
+                // 内部岩层断面：多块不规则切面交叠，避免整块单色灰板。
+                draw_set_color(make_color_rgb(105 + (rock_i mod 3) * 8, 111 + (rock_i mod 2) * 10, 108 + (rock_i mod 4) * 4));
+                draw_triangle(top_lx + 3, peak_y + 18, peak_x - 4, peak_y + 5,
+                    rock_x + 4, rock_bottom - 18, false);
+                draw_set_color(make_color_rgb(133 + (rock_i mod 2) * 8, 137 + (rock_i mod 3) * 5, 127 + (rock_i mod 2) * 7));
+                draw_triangle(peak_x - 4, peak_y + 5, top_rx - 2, peak_y + 13,
+                    rock_x + 4, rock_bottom - 18, false);
+                draw_set_color(make_color_rgb(78, 84, 83));
+                draw_triangle(rock_x + 4, rock_bottom - 18, top_rx - 2, peak_y + 13,
+                    rock_right - 3, rock_bottom - 5, false);
 
-                // 石板上的发光裂隙，强调岩层内部的力量。
-                if (rock_p > 0.2 && rock_p < 0.88)
+                // 碎裂棱线与细小矿物色纹：每块岩石的走向、亮度和颜色略有区别。
+                draw_set_color(make_color_rgb(177 + (rock_i mod 3) * 8, 174 + (rock_i mod 2) * 9, 153 + (rock_i mod 4) * 5));
+                draw_set_alpha(rock_a * 0.9);
+                draw_line_width(top_lx + 4, peak_y + 20, rock_x - 5, rock_bottom - 29, 3);
+                draw_line_width(rock_x - 5, rock_bottom - 29, rock_x + 3, rock_bottom - 18, 2);
+                draw_set_color(make_color_rgb(111, 101, 83));
+                draw_line_width(rock_x + 8, peak_y + 26, rock_x + 17, peak_y + 43, 2);
+                draw_line_width(rock_x + 17, peak_y + 43, rock_x + 10, peak_y + 58, 1.5);
+
+                // 少量暖色矿脉嵌在石缝里，不再用一圈黄色透明光罩包裹。
+                if (rock_p > 0.16 && rock_p < 0.86 && (rock_i mod 2 == 0))
                 {
-                    draw_set_alpha(alpha * (1 - rock_fade) * 0.8);
-                    draw_set_color(make_color_rgb(231, 190, 112));
-                    draw_line_width(slab_x - 2, sy0 + 15, slab_x + 4, sy0 + 28, 2);
-                    draw_line_width(slab_x + 4, sy0 + 28, slab_x - 3, sy0 + 39, 2);
+                    draw_set_alpha(rock_a * 0.62);
+                    draw_set_color(make_color_rgb(193, 151, 91));
+                    draw_line_width(rock_x - 10, peak_y + 39, rock_x - 3, peak_y + 51, 2);
+                    draw_line_width(rock_x - 3, peak_y + 51, rock_x - 8, peak_y + 63, 1.5);
                 }
             }
 
-            // 护壁闭合瞬间的厚重冲击波与碎石。
-            if (rock_p < 0.48)
+            // 两侧更靠前的护肩石块向内倾斜，形成真正包住身体的弧度。
+            for (var wing_i = 0; wing_i < 2; wing_i++)
             {
-                var rock_impact = clamp((rock_p - 0.18) / 0.3, 0, 1);
-                draw_set_alpha(alpha * (1 - rock_impact) * 0.45);
-                draw_set_color(make_color_rgb(191, 157, 103));
-                draw_circle(rock_cx, rock_cy + 30, 24 + rock_impact * 112, false);
-                for (var debris_i = 0; debris_i < 10; debris_i++)
+                var wing_side = (wing_i == 0) ? -1 : 1;
+                var wing_x = rock_cx + wing_side * (82 + sin(rock_p * 24 + wing_i) * 3);
+                var wing_top = rock_ground - 112 * rock_rise;
+                var wing_inner = wing_x - wing_side * 22;
+                draw_set_alpha(rock_a);
+                draw_set_color(make_color_rgb(73, 81, 81));
+                draw_triangle(wing_x - 22, rock_ground, wing_inner, wing_top + 14,
+                    wing_x + 18, wing_top, false);
+                draw_triangle(wing_x - 22, rock_ground, wing_x + 18, wing_top,
+                    wing_x + 31, rock_ground - 8, false);
+                draw_set_color(make_color_rgb(126, 133, 125));
+                draw_triangle(wing_x - 12, rock_ground - 9, wing_inner + 2, wing_top + 22,
+                    wing_x + 7, rock_ground - 34, false);
+                draw_set_color(make_color_rgb(176, 171, 148));
+                draw_line_width(wing_inner + 2, wing_top + 23, wing_x + 4, rock_ground - 34, 3);
+                draw_set_color(make_color_rgb(88, 94, 88));
+                draw_line_width(wing_x + 8, wing_top + 31, wing_x + 17, wing_top + 48, 2);
+            }
+
+            // 升起时的碎石、尘土与落地冲击；碎屑沿地面散开而非围成发光圆环。
+            if (rock_p < 0.52)
+            {
+                var dust_fade = 1 - clamp((rock_p - 0.2) / 0.32, 0, 1);
+                for (var debris_i = 0; debris_i < 16; debris_i++)
                 {
-                    var debris_a = debris_i * 36 + 11;
-                    var debris_d = 26 + rock_impact * 74;
-                    var debris_x = rock_cx + lengthdir_x(debris_d, debris_a);
-                    var debris_y = rock_cy + 34 + lengthdir_y(debris_d * 0.42, debris_a);
-                    draw_set_alpha(alpha * (1 - rock_impact) * 0.9);
-                    draw_set_color(make_color_rgb(153, 143, 124));
-                    draw_circle(debris_x, debris_y, 3 + rock_impact * 2, false);
+                    var debris_a = 188 + debris_i * 11;
+                    var debris_dist = 24 + clamp(rock_p / 0.52, 0, 1) * (48 + (debris_i mod 4) * 9);
+                    var debris_x = rock_cx + lengthdir_x(debris_dist, debris_a);
+                    var debris_y = rock_ground - 4 + lengthdir_y(debris_dist * 0.2, debris_a);
+                    var debris_size = 2 + (debris_i mod 3) * 1.4;
+                    draw_set_alpha(rock_a * dust_fade * 0.85);
+                    draw_set_color(make_color_rgb(119 + (debris_i mod 4) * 7, 111 + (debris_i mod 3) * 6, 94 + (debris_i mod 2) * 8));
+                    draw_triangle(debris_x - debris_size, debris_y + debris_size,
+                        debris_x + 1, debris_y - debris_size,
+                        debris_x + debris_size + 2, debris_y + 1, false);
                 }
             }
 
-            // 稳定阶段保留一层柔和的金褐色护盾轮廓。
-            if (rock_p > 0.3 && rock_p < 0.9)
+            // 护壁稳定后，只有石缝间偶尔透出微弱地脉光，不覆盖整圈黄色光罩。
+            if (rock_p > 0.34 && rock_p < 0.88)
             {
-                draw_set_alpha(alpha * (1 - rock_fade) * 0.28);
-                draw_set_color(make_color_rgb(224, 181, 105));
-                draw_circle(rock_cx, rock_cy - 4, 76 + sin(t * 18) * 4, true);
+                var seam_a = rock_a * (0.28 + 0.12 * sin(t * 19));
+                draw_set_alpha(seam_a);
+                draw_set_color(make_color_rgb(205, 174, 117));
+                draw_line_width(rock_cx - 98, rock_ground - 25, rock_cx - 88, rock_ground - 47, 2);
+                draw_line_width(rock_cx + 89, rock_ground - 39, rock_cx + 101, rock_ground - 17, 2);
             }
         }
         break;
