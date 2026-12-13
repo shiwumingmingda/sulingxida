@@ -78,6 +78,11 @@ function card_info(_id)
 {
     switch (_id)
     {
+        // 苏灵兮：初始牌
+        case 1: return card_make_info(CardType.ATTACK, 1, Rarity.NONE, false, TargetKind.NONE, 0);
+        case 2: return card_make_info(CardType.ATTACK, 0, Rarity.NONE, false, TargetKind.NONE, 0);
+        case 3: return card_make_info(CardType.ATTACK, 1, Rarity.NONE, false, TargetKind.NONE, 0);
+        case 4: return card_make_info(CardType.SKILL, 1, Rarity.NONE, false, TargetKind.NONE, 0);
 
         // 尘：星星的孩子
         case 101: return card_make_info(CardType.ATTACK, 1, Rarity.NONE, false, TargetKind.NONE, 0);
@@ -212,7 +217,8 @@ function card_info(_id)
         case 16: return card_make_info(CardType.SKILL,  1, Rarity.COMMON, true,  TargetKind.NONE, 0);    // 凝聚魔力
         case 17: return card_make_info(CardType.SKILL,  0, Rarity.COMMON, false, TargetKind.NONE, 0);    // 风回
         case 18: return card_make_info(CardType.SKILL,  1, Rarity.COMMON, false, TargetKind.NONE, 0);    // 四象
-        case 19: return card_make_info(CardType.SKILL,  1, Rarity.COMMON, false, TargetKind.ENEMY, 0);   // 引燃
+        case 19: return card_make_info(CardType.ATTACK, 1, Rarity.COMMON, false, TargetKind.ENEMY, 0);   // 引燃
+        case 20: return card_make_info(CardType.ATTACK, 1, Rarity.COMMON, false, TargetKind.NONE, 0);    // 掩护施法
         case 21: return card_make_info(CardType.SKILL,  1, Rarity.COMMON, false, TargetKind.NONE, 0);    // 元素更迭
         case 22: return card_make_info(CardType.ATTACK, 2, Rarity.COMMON, false, TargetKind.NONE, 0);    // 霜碎
         case 23: return card_make_info(CardType.STATUS, 1, Rarity.RARE, false, TargetKind.NONE, 0);       // 星火与燎原
@@ -227,7 +233,7 @@ function card_info(_id)
         case 28: return card_make_info(CardType.ATTACK, 2, Rarity.RARE, false, TargetKind.NONE, 0);       // 火凝·连珠
         case 29: return card_make_info(CardType.ATTACK, 1, Rarity.RARE, false, TargetKind.NONE, 1);       // 火凝·燎原
         case 30: return card_make_info(CardType.ATTACK, 1, Rarity.RARE, false, TargetKind.NONE, 0);       // 狂风·凝盾
-        case 31: return card_make_info(CardType.ATTACK, 0, Rarity.RARE, false, TargetKind.NONE, 2);       // 狂风·流羽
+        case 31: return card_make_info(CardType.SKILL,  0, Rarity.RARE, false, TargetKind.NONE, 2);       // 狂风·流羽
         case 32: return card_make_info(CardType.ATTACK, 1, Rarity.RARE, false, TargetKind.NONE, 0);       // 冰寒·落雨
 
         case 35: return card_make_info(CardType.SKILL,  1, Rarity.RARE, false, TargetKind.NONE, 0);       // 地岳·镇垒
@@ -241,10 +247,20 @@ function card_info(_id)
         // ---- 传说 ----
         case 40: return card_make_info(CardType.SKILL,  3, Rarity.LEGENDARY, true, TargetKind.NONE, 0); // 元素亲和
         case 41: return card_make_info(CardType.SKILL,  3, Rarity.LEGENDARY, true,  TargetKind.NONE, 0); // 唯魔法与美食不可辜负
-        case 42: return card_make_info(CardType.SKILL,  1, Rarity.LEGENDARY, false, TargetKind.NONE, 0); // 平凡即安乐
         case 43: return card_make_info(CardType.STATUS, 1, Rarity.LEGENDARY, false, TargetKind.NONE, 0); // 女巫吟唱
         case 45: return card_make_info(CardType.ATTACK, 2, Rarity.LEGENDARY, true, TargetKind.NONE, 0);  // 吃我火球术哒！
         case 46: return card_make_info(CardType.SKILL,  1, Rarity.LEGENDARY, true, TargetKind.NONE, 0);  // 压缩
+        case 47: return card_make_info(CardType.SKILL, 1, Rarity.COMMON, false, TargetKind.NONE, 0); // 明焰照归途
+        case 48: return card_make_info(CardType.SKILL, 1, Rarity.COMMON, false, TargetKind.NONE, 0); // 烛火
+        case 49: return card_make_info(CardType.SKILL, 1, Rarity.RARE, false, TargetKind.NONE, 0); // 元素余烬
+        case 50: return card_make_info(CardType.SKILL, 2, Rarity.RARE, true, TargetKind.NONE, 0); // 号令元素
+        case 51: return card_make_info(CardType.SKILL, 1, Rarity.RARE, true, TargetKind.NONE, 0); // 星星之火
+        case 52: return card_make_info(CardType.STATUS, 1, Rarity.RARE, false, TargetKind.NONE, 0); // 聚精会神
+        case 53: return card_make_info(CardType.SKILL, 1, Rarity.RARE, true, TargetKind.NONE, 0); // 休闲时光
+        case 54: return card_make_info(CardType.SKILL, 2, Rarity.LEGENDARY, true, TargetKind.NONE, 0); // 星火照彻永夜
+        case 55: return card_make_info(CardType.SKILL, 1, Rarity.LEGENDARY, true, TargetKind.NONE, 0); // 描绘下一场明天
+        case 56: return card_make_info(CardType.STATUS, 0, Rarity.NONE, false, TargetKind.NONE, 0); // 脱力
+        case 57: return card_make_info(CardType.STATUS, 1, Rarity.LEGENDARY, false, TargetKind.NONE, 0); // 友谊
 
         case 44: return card_make_info(CardType.STATUS, 2, Rarity.LEGENDARY, false, TargetKind.NONE, 0); // 风息庭
     }
@@ -309,6 +325,14 @@ function card_requirement(_id)
 function card_is_starter(_id)
 {
     return ((_id >= 1 && _id <= 4) || (_id >= 101 && _id <= 104) || (_id >= 201 && _id <= 204));
+}
+
+function card_record_element_ember(_card_id)
+{
+    if (!card_is_starter(_card_id) || !instance_exists(obj_hand_controller)) return;
+    obj_hand_controller.starter_actions_this_turn++;
+    if (obj_hand_controller.element_embers_active)
+        obj_hand_controller.element_embers_count++;
 }
 
 // 发现、奖励的池子里能不能出现（剑招特殊牌只能靠心羽的天赋发现）
@@ -455,6 +479,23 @@ function character_get_card_range(_num)
     return [];
 }
 
+// 构建指定角色的专属发现卡池。
+function discover_pool_char(_num)
+{
+    var range = character_get_card_range(_num);
+    var pool = [];
+    if (array_length(range) < 2) return pool;
+    for (var discover_id = range[0]; discover_id <= range[1]; discover_id++)
+    {
+        var discover_obj = card_get_object(discover_id);
+        if (discover_obj == -1) continue;
+        if (card_rarity(discover_id) == Rarity.NONE) continue;
+        if (!card_in_pool(discover_id) || card_is_unplayable(discover_id)) continue;
+        pool[array_length(pool)] = discover_obj;
+    }
+    return pool;
+}
+
 
 // 连携效果写在对应牌的效果数组里，并附加 combo_owner：
 // combo_owner: -1 表示上一张牌由其他友方角色使用；1~4 表示上一张牌属于指定角色。
@@ -486,8 +527,8 @@ function card_get_effects(_id)
 		// 4号牌：+5 通用护甲、+4 物理护甲
         case 4:
             return [
-            { type: EffectType.ARMOR, armor: ArmorType.GENERAL,  amount: 5 },
-            { type: EffectType.ARMOR, armor: ArmorType.PHYSICAL, amount: 4 }
+            { type: EffectType.ARMOR, armor: ArmorType.GENERAL,  amount: 4 },
+            { type: EffectType.ARMOR, armor: ArmorType.PHYSICAL, amount: 5 }
             ];
 		case 7:
 			return [
@@ -686,7 +727,7 @@ function card_get_effects(_id)
         // 12 熔岩加护：获得10点护甲，直到下回合开始之前，当你损失护甲后，将一张火球置入抽牌堆
         case 12:
             return [
-                { type: EffectType.ARMOR,  armor: ArmorType.GENERAL, amount: 10, on_char: 1 },
+                { type: EffectType.ARMOR,  armor: ArmorType.GENERAL, amount: 12, on_char: 1 },
                 { type: EffectType.STATUS, status: StatusType.LAVA_WARD, amount: 1, on_char: 1 }
             ];
 
@@ -736,9 +777,7 @@ function card_get_effects(_id)
 
         // 18 四象：选择一张初始牌并将其置入你的手牌
         case 18:
-            return [
-                { type: EffectType.DISCOVER_LIST, amount: 1, card_ids: [1, 2, 3, 4], count: 4 }
-            ];
+            return [ { type: EffectType.CUSTOM, action: "four_starters", amount: 2 } ];
 
         // 19 引燃：对敌方角色造成7点伤害。若击杀目标则将一张0费的火球置入手牌
         case 19:
@@ -746,11 +785,19 @@ function card_get_effects(_id)
                 { type: EffectType.DAMAGE, amount: 7, dtype: DamageType.MAGIC, on_kill_id: 1, on_kill_cost: 0 }
             ];
 
+        // 20 掩护施法：远程魔法伤害；连携时获得魔力并保护连携角色
+        case 20:
+            return [
+                { type: EffectType.DAMAGE, amount: 8, dtype: DamageType.MAGIC },
+                { type: EffectType.CUSTOM, action: "cover_casting_combo", amount: 2,
+                  combo_owner: -1, combo_text: "获得2点魔力，并令连携角色获得4点护甲" }
+            ];
+
         // 21 元素更迭：抽一张牌，获得1点临时魔力。若你本回合使用过两种不同的初始牌，获得1点费用
         case 21:
             return [
                 { type: EffectType.DRAW,        amount: 1 },
-                { type: EffectType.STATUS,      status: StatusType.TEMP_MAGIC, amount: 1, on_char: 1 },
+                { type: EffectType.STATUS,      status: StatusType.TEMP_MAGIC, amount: 3, on_char: 1 },
                 { type: EffectType.GAIN_ENERGY, amount: 1, need_starters: 2 }
             ];
 
@@ -758,20 +805,20 @@ function card_get_effects(_id)
         case 22:
             return [
                 { type: EffectType.DAMAGE, amount: 15, dtype: DamageType.MAGIC },
-                { type: EffectType.DAMAGE, amount: 10, dtype: DamageType.MAGIC, if_frozen: true }
+                { type: EffectType.DAMAGE, amount: 15, dtype: DamageType.MAGIC, if_frozen: true }
             ];
 
         // 24 风助火势：消耗一张风刃，令你手牌中的所有火球造成的伤害+3
         case 24:
             return [
                 { type: EffectType.CONSUME_FROM_HAND, amount: 1, card_id: 2 },
-                { type: EffectType.BUFF_HAND_DAMAGE,  amount: 3, card_id: 1 }
+                { type: EffectType.CUSTOM, action: "buff_fireballs_all", amount: 3 }
             ];
 
         // 25 千风所指：从抽牌堆抽取五张风刃
         case 25:
             return [
-                { type: EffectType.DRAW_CARD_ID, amount: 5, card_id: 2 }
+                { type: EffectType.DRAW_CARD_ID, amount: 999, card_id: 2 }
             ];
 
         // 26 聚能：本角色使用的下一张技能牌额外结算1次
@@ -815,7 +862,7 @@ function card_get_effects(_id)
         case 33:
             return [
                 { type: EffectType.CONSUME_FROM_HAND, amount: 1, card_id: 3 },
-                { type: EffectType.STATUS, status: StatusType.FROZEN, amount: 1 }
+                { type: EffectType.STATUS, status: StatusType.CHILL, amount: 3 }
             ];
 
         // 34 地岳·磐缚：消耗一张岩盾，造成等同于你所有护甲总和的物理伤害
@@ -848,7 +895,8 @@ function card_get_effects(_id)
 
         case 39:
             return [
-                { type: EffectType.COUNTDOWN_SHIFT, amount: 1, on_char: 1 }
+                { type: EffectType.COUNTDOWN_SHIFT, amount: 1, on_char: 1 },
+                { type: EffectType.DRAW, amount: 1 }
             ];
 
         // 41 唯魔法与美食不可辜负：消耗，将本角色的所有初始牌各一张置入手牌并变为0费，然后回复5点体力值
@@ -867,7 +915,6 @@ function card_get_effects(_id)
 
         // 44 风息庭：将十张风刃置入你的手牌。每回合开始时，将一张风刃置入你的手牌
         // 42 平凡即安乐：友方角色倒计时1，若上回合没用攻击牌，获得10护甲
-        case 42:
             return [ { type: EffectType.COUNTDOWN_ALL_FRIENDS, amount: 1, effects: [ { type: EffectType.ARMOR, armor: ArmorType.GENERAL, amount: 10, conditional_no_attack: true } ] } ];
 
         // 43 女巫吟唱：本场战斗中，每回合第一次打出初始牌时，倒计时1重放
@@ -888,6 +935,51 @@ function card_get_effects(_id)
                 { type: EffectType.STATUS,      status: StatusType.WIND_COURT, amount: 1, on_char: 1 }
             ];
 
+        // 新增苏灵兮卡牌
+        case 47:
+            return [
+                { type: EffectType.DRAW, amount: 2 },
+                { type: EffectType.SCRY, amount: 6, combo_owner: 2, combo_name: "尘",
+                  combo_text: "先占卜6，将其中的初始牌本回合变为0费并置入你的手牌", take_starters_free: true }
+            ];
+        case 48:
+            return [
+                { type: EffectType.ARMOR, armor: ArmorType.GENERAL, amount: 6, on_char: 1 },
+                { type: EffectType.STATUS, status: StatusType.TEMP_MAGIC, amount: 4, on_char: 1 },
+                { type: EffectType.CUSTOM, action: "candle_linked_ally", amount: 4,
+                  combo_owner: -1, combo_text: "令连携角色也获得6点护甲和4点临时魔力" }
+            ];
+        case 49: return [ { type: EffectType.CUSTOM, action: "element_embers", amount: 1 } ];
+        case 50: return [ { type: EffectType.CUSTOM, action: "command_elements", amount: 1 } ];
+        case 51: return [
+                { type: EffectType.CUSTOM, action: "campfire_base", amount: 4 },
+                { type: EffectType.CUSTOM, action: "campfire_combo", amount: 1,
+                  combo_owner: 2, combo_name: "尘", combo_text: "在接下来的每个回合结束时重复此效果，并令数字每次减少1" }
+            ];
+        case 52: return [
+                { type: EffectType.STATUS, status: StatusType.MAGIC_POWER, amount: 1, on_char: 1 },
+                { type: EffectType.CUSTOM, action: "focus_guard_active", amount: 5 },
+                { type: EffectType.CUSTOM, action: "focus_guard_blood", amount: 2,
+                  combo_owner: 3, combo_name: "心羽", combo_text: "令心羽获得2层血色" }
+            ];
+        case 53: return [
+                { type: EffectType.CUSTOM, action: "leisure_base", amount: 2 },
+                { type: EffectType.CUSTOM, action: "leisure_combo_draw", amount: 1,
+                  combo_owner: -1, combo_text: "并抽取等量的牌" }
+            ];
+        case 54: return [
+                { type: EffectType.COUNTDOWN, amount: 2, owner: 1,
+                  effects: [ { type: EffectType.CUSTOM, action: "heal_all_friends", amount: 10 } ],
+                  combo_owner: 2, combo_name: "尘", combo_text: "倒计时2：所有友方角色恢复10点体力" }
+            ];
+        case 55: return [
+                { type: EffectType.COUNTDOWN, amount: 1, owner: 1,
+                  effects: [ { type: EffectType.DRAW, amount: 2 }, { type: EffectType.GAIN_ENERGY, amount: 1 } ] },
+                { type: EffectType.CUSTOM, action: "tomorrow_linked_discover", amount: 1,
+                  combo_owner: -1, combo_text: "令自己和连携的角色各发现一张牌，本回合将其变为0费" }
+            ];
+        case 56: return [];
+        case 57: return [ { type: EffectType.CUSTOM, action: "friendship_active", amount: 1 } ];
 
         // 尘：星星的孩子
         case 101: return [ { type: EffectType.DAMAGE, amount: 8, dtype: DamageType.MAGIC } ];
@@ -1582,6 +1674,7 @@ function card_try_consume_from_hand(_card_id)
 
         if (instance_exists(hand_card) && hand_card.card_id == _card_id)
         {
+            card_record_element_ember(hand_card.card_id);
             array_delete(controller.hand, i, 1);
             with (hand_card) instance_destroy();
             return true;
@@ -1756,6 +1849,175 @@ break;
                             { type: EffectType.CUSTOM, action: "sulingxi_talent", amount: 1 }
                         ]);
                     }
+                    break;
+
+                case "cover_casting_combo":
+                {
+                    add_status(obj_hand_controller.char_1, StatusType.MAGIC_POWER, _v);
+                    var cover_friend = card_get_owner_instance(obj_hand_controller.combo_previous_card_id);
+                    if (char_is_alive(cover_friend))
+                        add_armor(cover_friend, ArmorType.GENERAL, 4 + get_status(cover_friend, StatusType.DEXTERITY));
+                }
+                break;
+
+                case "candle_linked_ally":
+                {
+                    var candle_friend = card_get_owner_instance(obj_hand_controller.combo_previous_card_id);
+                    if (char_is_alive(candle_friend))
+                    {
+                        add_armor(candle_friend, ArmorType.GENERAL, 6 + get_status(candle_friend, StatusType.DEXTERITY));
+                        add_status(candle_friend, StatusType.TEMP_MAGIC, _v);
+                    }
+                }
+                break;
+
+                case "four_starters":
+                {
+                    var four_pool = [card_get_object(1), card_get_object(2), card_get_object(3), card_get_object(4)];
+                    obj_hand_controller.request_discover(four_pool, 4);
+                    obj_hand_controller.request_discover(four_pool, 4);
+                }
+                break;
+
+                case "element_embers":
+                    obj_hand_controller.element_embers_active = true;
+                    obj_hand_controller.element_embers_count = obj_hand_controller.starter_actions_this_turn;
+                    break;
+
+                case "command_elements":
+                {
+                    for (var cmd_element_id = 1; cmd_element_id <= 4; cmd_element_id++)
+                    {
+                        var cmd_entry = card_make_entry(card_get_object(cmd_element_id));
+                        if (array_length(obj_hand_controller.hand) >= obj_hand_controller.max_hand_size)
+                        {
+                            obj_hand_controller.discard_pile[array_length(obj_hand_controller.discard_pile)] = cmd_entry;
+                        }
+                        else
+                        {
+                            var cmd_card = card_spawn_from_entry(cmd_entry, room_width * 0.5, room_height - 115);
+                            cmd_card.cost = 0;
+                            cmd_card.cost_temporary = true;
+                            cmd_card.is_dealing = true;
+                            obj_hand_controller.hand[array_length(obj_hand_controller.hand)] = cmd_card;
+                        }
+                    }
+                    obj_hand_controller.shuffle_into_deck(card_get_object(56));
+                    obj_hand_controller.check_merge();
+                }
+                break;
+
+                case "campfire_base":
+                    obj_hand_controller.campfire_active = true;
+                    obj_hand_controller.campfire_heal_amount = _v;
+                    obj_hand_controller.campfire_repeat_left = 0;
+                    break;
+
+                case "campfire_combo":
+                    if (obj_hand_controller.campfire_active)
+                        obj_hand_controller.campfire_repeat_left = 3;
+                    break;
+
+                case "focus_guard_active":
+                    if (!obj_hand_controller.focus_guard_active)
+                    {
+                        obj_hand_controller.focus_guard_active = true;
+                        obj_hand_controller.countdown_add(1, 1, [
+                            { type: EffectType.CUSTOM, action: "focus_guard_tick", amount: _v }
+                        ]);
+                    }
+                    break;
+
+                case "focus_guard_tick":
+                    if (obj_hand_controller.focus_guard_active && char_is_alive(obj_hand_controller.char_1))
+                    {
+                        add_armor(obj_hand_controller.char_1, ArmorType.GENERAL,
+                            _v + get_status(obj_hand_controller.char_1, StatusType.DEXTERITY));
+                        obj_hand_controller.countdown_add(1, 1, [
+                            { type: EffectType.CUSTOM, action: "focus_guard_tick", amount: _v }
+                        ]);
+                    }
+                    break;
+
+                case "focus_guard_blood":
+                    if (char_is_alive(obj_hand_controller.char_3))
+                        add_status(obj_hand_controller.char_3, StatusType.BLOOD, _v);
+                    break;
+
+                case "leisure_base":
+                {
+                    var leisure_cards = copy_array(obj_hand_controller.hand);
+                    var leisure_discarded = 0;
+                    for (var leisure_i = 0; leisure_i < array_length(leisure_cards); leisure_i++)
+                    {
+                        var leisure_card = leisure_cards[leisure_i];
+                        if (!instance_exists(leisure_card) || card_get_owner(leisure_card.card_id) != 1) continue;
+                        obj_hand_controller.discard_pile[array_length(obj_hand_controller.discard_pile)] =
+                            card_entry_from_instance(leisure_card);
+                        obj_hand_controller.remove_card_from_hand(leisure_card);
+                        leisure_discarded++;
+                    }
+                    obj_hand_controller.relax_discard_count = leisure_discarded;
+                    obj_hand_controller.energy += _v;
+                }
+                break;
+
+                case "leisure_combo_draw":
+                    obj_hand_controller.draw_cards(obj_hand_controller.relax_discard_count);
+                    break;
+
+                case "heal_all_friends":
+                    for (var heal_i = 0; heal_i < array_length(obj_hand_controller.party_insts); heal_i++)
+                    {
+                        var heal_friend = obj_hand_controller.party_insts[heal_i];
+                        if (char_is_alive(heal_friend)) heal_hp(heal_friend, _v);
+                    }
+                    break;
+
+                case "tomorrow_linked_discover":
+                {
+                    var linked_owner_id = card_get_owner(obj_hand_controller.combo_previous_card_id);
+                    obj_hand_controller.request_discover(discover_pool_char(1), 3, "tomorrow_free");
+                    if (linked_owner_id > 0 && linked_owner_id != 1)
+                    {
+                        var linked_owner_inst = variable_instance_get(obj_hand_controller, "char_" + string(linked_owner_id));
+                        if (char_is_alive(linked_owner_inst))
+                            obj_hand_controller.request_discover(discover_pool_char(linked_owner_id), 3, "tomorrow_free");
+                    }
+                }
+                break;
+
+                case "buff_fireballs_all":
+                {
+                    for (var buff_hand_i = 0; buff_hand_i < array_length(obj_hand_controller.hand); buff_hand_i++)
+                    {
+                        var buff_hand_card = obj_hand_controller.hand[buff_hand_i];
+                        if (instance_exists(buff_hand_card) && buff_hand_card.card_id == 1)
+                            buff_hand_card.effects = effects_add_damage(card_current_effects(buff_hand_card), _v);
+                    }
+                    for (var buff_deck_i = obj_hand_controller.deck_index; buff_deck_i < array_length(obj_hand_controller.deck); buff_deck_i++)
+                    {
+                        var buff_deck_entry = obj_hand_controller.deck[buff_deck_i];
+                        if (buff_deck_entry.obj != card_get_object(1)) continue;
+                        var buff_deck_card = card_spawn_from_entry(buff_deck_entry, -1000, -1000);
+                        buff_deck_card.effects = effects_add_damage(card_current_effects(buff_deck_card), _v);
+                        obj_hand_controller.deck[buff_deck_i] = card_entry_from_instance(buff_deck_card);
+                        with (buff_deck_card) instance_destroy();
+                    }
+                    for (var buff_discard_i = 0; buff_discard_i < array_length(obj_hand_controller.discard_pile); buff_discard_i++)
+                    {
+                        var buff_discard_entry = obj_hand_controller.discard_pile[buff_discard_i];
+                        if (buff_discard_entry.obj != card_get_object(1)) continue;
+                        var buff_discard_card = card_spawn_from_entry(buff_discard_entry, -1000, -1000);
+                        buff_discard_card.effects = effects_add_damage(card_current_effects(buff_discard_card), _v);
+                        obj_hand_controller.discard_pile[buff_discard_i] = card_entry_from_instance(buff_discard_card);
+                        with (buff_discard_card) instance_destroy();
+                    }
+                }
+                break;
+
+                case "friendship_active":
+                    obj_hand_controller.char_1.friendship_active = true;
                     break;
 
                 case "discard_choose":
@@ -2582,7 +2844,7 @@ case EffectType.RANDOM_STARTER:
         var extra_targets = copy_array(obj_hand_controller.enemies);
         for (var ei = 0; ei < array_length(extra_targets); ei++)
         {
-            if (extra_targets[ei] != random_enemy && instance_exists(extra_targets[ei]))
+            if (instance_exists(extra_targets[ei]))
             {
                 card_play_effects(random_inst, random_owner, extra_targets[ei]);
             }
@@ -2765,6 +3027,7 @@ case EffectType.MERGE_ALL_FIREBALLS:
             obj_hand_controller.starfire_ready = false;
         }
 
+        repeat (max(fire_count - 1, 0)) card_record_element_ember(1);
         var merged_target = (array_length(obj_hand_controller.enemies) > 0) ? obj_hand_controller.enemies[0] : noone;
         card_play_effects(merged_inst, _target, merged_target);
         if (array_length(obj_hand_controller.turn_played_ids) > 0)
@@ -2834,7 +3097,7 @@ case EffectType.REPLAY_STARTER:
         var replay_targets = copy_array(obj_hand_controller.enemies);
         for (var ri = 0; ri < array_length(replay_targets); ri++)
         {
-            if (replay_targets[ri] != replay_enemy && instance_exists(replay_targets[ri]))
+            if (instance_exists(replay_targets[ri]))
             {
                 card_play_effects(replay_inst, replay_owner, replay_targets[ri]);
             }
@@ -2855,6 +3118,11 @@ break;
 // _target：我方角色（指定的，或前场角色）；_enemy：被打的敌人
 function card_play_effects(_card, _target, _enemy)
 {
+    if (card_is_starter(_card.card_id) && !variable_instance_exists(_card, "element_ember_counted"))
+    {
+        _card.element_ember_counted = true;
+        card_record_element_ember(_card.card_id);
+    }
     var effects = card_current_effects(_card);
 
     for (var i = 0; i < array_length(effects); i++)
@@ -2894,6 +3162,8 @@ function card_play_effects(_card, _target, _enemy)
                 var qv = card_effect_final(qe, _card, effect_target_char(qe, _target));
                 followups[array_length(followups)] = { effect: qe, value: qv, target: _target, enemy: _enemy };
             }
+            if (variable_struct_exists(e, "take_starters_free") && e.take_starters_free)
+                obj_hand_controller.scry_starters_to_hand_free = true;
             with (obj_hand_controller)
             {
                 scry_followups = followups;
@@ -2989,7 +3259,6 @@ function card_get_object(_n)
         case 39: return obj_card_0039;
         case 41: return obj_card_0041;
         case 40: return obj_card_0040;
-        case 42: return obj_card_0042;
         case 43: return obj_card_0043;
         case 44: return obj_card_0044;
         case 45: return obj_card_0045;
@@ -3408,6 +3677,12 @@ function card_spawn_from_entry(_entry, _x, _y)
 function card_on_draw(_inst)
 {
     if (!instance_exists(_inst)) return;
+    if (_inst.card_id == 56)
+    {
+        obj_hand_controller.energy = max(obj_hand_controller.energy - 1, 0);
+        obj_hand_controller.remove_card_from_hand(_inst);
+        return;
+    }
     var dust = obj_hand_controller.char_2;
     var heart = obj_hand_controller.char_3;
 
@@ -3530,7 +3805,7 @@ function card_has_exhaust_keyword(_id)
 // 虚无：若回合结束时仍在手牌中，则消耗。
 function card_is_ethereal(_id)
 {
-    return (_id == 121 || _id == 128 || _id == 154);
+    return (_id == 23 || _id == 121 || _id == 128 || _id == 154);
 }
 
 // 打出后是否移出游戏：状态牌，或者带消耗词条的牌
@@ -3624,6 +3899,10 @@ function card_owner_dead(_id)
 
 function card_has_retain(_id)
 {
+    if (_id >= 1 && _id <= 4 && instance_exists(obj_hand_controller)
+    && instance_exists(obj_hand_controller.char_1)
+    && variable_instance_exists(obj_hand_controller.char_1, "friendship_active")
+    && obj_hand_controller.char_1.friendship_active) return true;
     if (_id == 303 || _id == 212) return true;
     if (_id == 401 && instance_exists(obj_hand_controller)
     && instance_exists(obj_hand_controller.char_3))
