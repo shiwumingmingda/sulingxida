@@ -198,7 +198,7 @@ pile_view_row_height = 132;
 // 纯代码绘制的苏灵兮卡牌特效队列，不依赖新增 Sprite。
 card_vfx = [];
 wind_feather_active = false;
-card_vfx_add = function(_kind, _target, _ally = noone, _complex = false)
+card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_level = 0, _card_id = -1)
 {
     var caster = char_1;
     var sx = instance_exists(caster) ? caster.x : room_width * 0.36;
@@ -250,6 +250,7 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false)
     if (_kind == "hearth_light" || _kind == "spell_echo") duration = 44;
     if (_kind == "element_command") duration = 76;
     if (_kind == "element_affinity") duration = 108;
+    if (_kind == "starter_upgrade") duration = 44 + clamp(_merge_level, 1, 3) * 12;
     if (_kind == "wind_garden") duration = 64;
     if (_kind == "cover_casting" && _complex) duration = 50;
 
@@ -262,6 +263,8 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false)
         ally: _ally,
         ally_x: ally_x, ally_y: ally_y,
         complex: _complex,
+        merge_level: _merge_level,
+        card_id: _card_id,
         timer: 0,
         duration: duration
     };
