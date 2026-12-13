@@ -1348,81 +1348,47 @@ check_merge = function()
 {
     var merged_any = true;
 
-    // 合成后可能又凑成新的三张，所以循环到没有可合成的为止
+    // 每次合成后重新扫描；同名初始牌不限制原有强化等级。
     while (merged_any)
     {
         merged_any = false;
 
-        for (var cid = 1; cid <= 30; cid++)
+        for (var cid = 1; cid <= 4; cid++)
         {
-            if (!card_can_merge(cid)) continue;
-
-            // 找出手牌里这个编号的所有牌（正在拖动的不算），记下最高合成等级
             var same = [];
-            var max_lvl = 0;
-
             for (var i = 0; i < array_length(hand); i++)
             {
                 var c = hand[i];
-
                 if (instance_exists(c) && c != drag_card && c.card_id == cid)
-                {
                     same[array_length(same)] = c;
-                    max_lvl = max(max_lvl, card_merge_level(c));
-                }
             }
 
-            // 按合成等级分组：只有等级相同的三张才能合成
-            for (var lvl = 0; lvl <= max_lvl; lvl++)
+            if (array_length(same) < 3) continue;
+
+            // 保留当前数值最高的一张，再强化一次；费用不参与翻倍。
+            var best = same[0];
+            var reading_bonus_in_group = false;
+
+            for (var t = 0; t < 3; t++)
             {
-                var group = [];
+                if (variable_instance_exists(same[t], "reading_bonus") && same[t].reading_bonus)
+                    reading_bonus_in_group = true;
 
-                for (var g = 0; g < array_length(same); g++)
-                {
-                    if (card_merge_level(same[g]) == lvl)
-                    {
-                        group[array_length(group)] = same[g];
-                    }
-                }
-
-                if (array_length(group) < 3) continue;
-
-                // 取前三张，其中数值最大的一张翻倍
-                var best = group[0];
-                var reading_bonus_in_group = false;
-
-                for (var t = 0; t < 3; t++)
-                {
-                    if (variable_instance_exists(group[t], "reading_bonus") && group[t].reading_bonus)
-                    {
-                        reading_bonus_in_group = true;
-                    }
-
-                    if (t > 0 && card_power(group[t]) > card_power(best))
-                    {
-                        best = group[t];
-                    }
-                }
-
-                // 另外两张移除
-                for (var t2 = 0; t2 < 3; t2++)
-                {
-                    if (group[t2] != best)
-                    {
-                        remove_card_from_hand(group[t2]);
-                    }
-                }
-
-                // 合成等级 +1；如果三张里有阅读发现牌，合成后仍保留本回合的加费资格
-                card_double_effects(best);
-                if (reading_bonus_in_group) best.reading_bonus = true;
-
-                merged_any = true;
-                break;
+                if (t > 0 && card_power(same[t]) > card_power(best))
+                    best = same[t];
             }
 
-            // 手牌变了，重新检查一遍
-            if (merged_any) break;
+            for (var t2 = 0; t2 < 3; t2++)
+            {
+                if (same[t2] != best)
+                    remove_card_from_hand(same[t2]);
+            }
+
+            card_double_effects(best);
+            if (reading_bonus_in_group) best.reading_bonus = true;
+
+            merged_any = true;
+            break;
         }
     }
 };
@@ -1597,6 +1563,7 @@ for (var p2 = 0; p2 < array_length(party_insts); p2++)
 // ---------- 倒计时 ----------
 countdowns = [];          // { owner: 角色编号, turns: 剩余回合, effects: [效果] }
 turn_played_ids = [];     // 本回合打出过的牌编号
+combo_previous_card_id = -1; // 最近一次使用的牌，用于下一张牌的连携判定
 attack_used_this_turn = array_create(5, false);
 attack_used_last_turn = array_create(5, false);
 witch_chant_used = false;
@@ -1981,13 +1948,10 @@ finish_reward = function(_chosen)
     room_goto(rm_map);
 };
 
-// 开局第一回合也触发苏灵兮天赋；后续回合由 Step 中的回合开始逻辑触发。
+// 苏灵兮天赋：战斗开始后倒计时2，发现一张初始牌；触发后会自动安排下一次倒计时。
 if (char_is_alive(char_1))
 {
-    request_discover([
-        card_get_object(1),
-        card_get_object(2),
-        card_get_object(3),
-        card_get_object(4)
-    ], 4, "sulingxi_talent");
+    countdown_add(1, 2, [
+        { type: EffectType.CUSTOM, action: "sulingxi_talent", amount: 1 }
+    ]);
 }
