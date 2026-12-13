@@ -3794,7 +3794,7 @@ function card_has_tag(_id, _tag)
                 || _id == 226 || _id == 243);
 
         case CardTag.RANGED:
-            return (_id == 243);
+            return (_id == 243 || _id == 20);
     }
 
     return false;
