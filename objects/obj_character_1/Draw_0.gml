@@ -17,11 +17,11 @@ if (instance_exists(obj_hand_controller) && is_array(obj_hand_controller.state_c
     }
 }
 var _friendship_clock = current_time * 0.001;
-var _friendship_draw_half = function(_front)
+var _friendship_draw_half = function(_front, _active, _clock, _origin_x, _origin_y)
 {
-    if (!_friendship_on) return;
-    var _cx = x;
-    var _cy = y + 24;
+    if (!_active) return;
+    var _cx = _origin_x;
+    var _cy = _origin_y + 24;
     var _rx = 132;
     var _ry = 29;
     var _colors = [make_color_rgb(241,132,166),make_color_rgb(235,190,112),
@@ -32,7 +32,7 @@ var _friendship_draw_half = function(_front)
     // 三道横向椭圆光带，各自反向/错速旋转；按深度拆分前后半圈。
     for (var _layer = 0; _layer < 3; _layer++)
     {
-        var _rot = _friendship_clock * (58 + _layer * 9) * (_layer == 1 ? -1 : 1) + _layer * 47;
+        var _rot = _clock * (58 + _layer * 9) * (_layer == 1 ? -1 : 1) + _layer * 47;
         var _valid = false;
         var _px = 0, _py = 0;
         for (var _n = 0; _n <= 120; _n++)
@@ -61,11 +61,11 @@ var _friendship_draw_half = function(_front)
     // 四枚不同元素印记持续绕行，轨迹与光带保持同一前后遮挡规则。
     for (var _i = 0; _i < 4; _i++)
     {
-        var _a2 = _friendship_clock * (72 + _i * 7) * (_i mod 2 == 0 ? 1 : -1) + _i * 90;
+        var _a2 = _clock * (72 + _i * 7) * (_i mod 2 == 0 ? 1 : -1) + _i * 90;
         if ((sin(degtorad(_a2)) >= 0) != _front) continue;
         var _sx = _cx + lengthdir_x(_rx, _a2);
         var _sy = _cy + lengthdir_y(_ry, _a2);
-        var _size = 4.8 + sin(_friendship_clock * 2.1 + _i * 1.4) * 0.9;
+        var _size = 4.8 + sin(_clock * 2.1 + _i * 1.4) * 0.9;
         draw_set_alpha(_front ? 0.96 : 0.58);
         draw_set_color(_colors[_i]);
         draw_circle(_sx,_sy,_size * 1.9,false);
@@ -101,11 +101,11 @@ var _friendship_draw_half = function(_front)
 };
 
 // 背半圈在人物之前绘制，角色精灵会自然遮挡它。
-_friendship_draw_half(false);
+_friendship_draw_half(false, _friendship_on, _friendship_clock, x, y);
 // 绘制角色本身
 draw_self();
 // 前半圈最后绘制，呈现在衣服前方。
-_friendship_draw_half(true);
+_friendship_draw_half(true, _friendship_on, _friendship_clock, x, y);
 
 // 血条的位置
 var bar_x = x - hp_bar_width * 0.5;
