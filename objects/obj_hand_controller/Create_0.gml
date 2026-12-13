@@ -94,10 +94,12 @@ vfx_burst_glow = function(_x, _y, _count, _color)
 
 // 屏幕震动
 screen_shake_timer = 0;
+screen_shake_duration = 0;
 screen_shake_intensity = 0;
 vfx_do_screen_shake = function(_intensity = 8, _duration = 12)
 {
     screen_shake_timer = _duration;
+    screen_shake_duration = _duration;
     screen_shake_intensity = _intensity;
 };
 
