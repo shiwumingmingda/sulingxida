@@ -448,5 +448,83 @@ function card_draw_merge_frame(_inst, _spr, _x, _y, _xs, _ys, _a)
     draw_circle(p3[0], p3[1], lw * 0.5, false);
     draw_circle(p4[0], p4[1], lw * 0.5, false);
 
+    // 强化等级徽记：放在卡牌右上偏下，避开费用数字；随卡牌旋转与缩放。
+    var badge_pos = card_local_to_world(_spr, _x, _y, _xs, _ys, _a, 0.91, 0.205);
+    var badge_size = max(7, min(
+        sprite_get_width(_spr) * abs(_xs),
+        sprite_get_height(_spr) * abs(_ys)
+    ) * 0.045);
+
+    var badge_label = (lvl >= 4) ? "3+" : string(lvl);
+    var badge_col = make_color_rgb(210, 165, 80);
+    if (lvl == 2) badge_col = make_color_rgb(240, 195, 85);
+    if (lvl >= 3) badge_col = make_color_rgb(255, 225, 135);
+
+    // 底色与外圈。
+    draw_set_alpha(0.94);
+    draw_set_color(make_color_rgb(35, 28, 20));
+    draw_circle(badge_pos[0], badge_pos[1], badge_size, false);
+    draw_set_color(badge_col);
+    draw_circle(badge_pos[0], badge_pos[1], badge_size, true);
+
+    // 1 次：单圈与单个顶部宝石。
+    if (lvl == 1)
+    {
+        draw_circle(badge_pos[0], badge_pos[1], badge_size * 0.72, true);
+        draw_circle(
+            badge_pos[0],
+            badge_pos[1] - badge_size * 0.72,
+            max(1.5, badge_size * 0.12),
+            false
+        );
+    }
+    // 2 次：双层内圈与左右双星点。
+    else if (lvl == 2)
+    {
+        draw_circle(badge_pos[0], badge_pos[1], badge_size * 0.70, true);
+        draw_circle(badge_pos[0], badge_pos[1], badge_size * 0.48, true);
+        draw_circle(badge_pos[0] - badge_size * 0.72, badge_pos[1],
+            max(1.2, badge_size * 0.10), false);
+        draw_circle(badge_pos[0] + badge_size * 0.72, badge_pos[1],
+            max(1.2, badge_size * 0.10), false);
+    }
+    // 3 次：放射星芒与亮核。
+    else if (lvl == 3)
+    {
+        for (var badge_ray = 0; badge_ray < 8; badge_ray++)
+        {
+            var badge_angle = badge_ray * 45;
+            draw_line_width(
+                badge_pos[0] + lengthdir_x(badge_size * 0.78, badge_angle),
+                badge_pos[1] + lengthdir_y(badge_size * 0.78, badge_angle),
+                badge_pos[0] + lengthdir_x(badge_size * 1.16, badge_angle),
+                badge_pos[1] + lengthdir_y(badge_size * 1.16, badge_angle),
+                max(1, badge_size * 0.10)
+            );
+        }
+        draw_circle(badge_pos[0], badge_pos[1], badge_size * 0.24, false);
+    }
+    // 4 次及以上：保留简化星芒标记。
+    else if (lvl >= 4)
+    {
+        draw_circle(badge_pos[0], badge_pos[1], badge_size * 0.70, true);
+        draw_circle(badge_pos[0], badge_pos[1], badge_size * 0.22, false);
+    }
+
+    // 数字始终清晰可读；3 次以上显示为 3+。
+    draw_set_font(global.chinese_font);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
     draw_set_color(c_white);
+    var badge_text_scale = max(0.32, badge_size / 19);
+    draw_text_transformed(
+        badge_pos[0], badge_pos[1],
+        badge_label,
+        badge_text_scale, badge_text_scale, _a
+    );
+
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
 }
