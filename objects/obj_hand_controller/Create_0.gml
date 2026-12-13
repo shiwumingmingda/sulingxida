@@ -2,6 +2,105 @@
 /// obj_hand_controller - Create Event
 if (!variable_global_exists("chinese_font"))
     global.chinese_font = font_add("QingNiaoHuaGuangJianMeiHei-2.ttf", 24, false, false, 32, 65535);
+
+// ============================================================
+// 纯 GML 粒子系统 - 不需要新资源文件
+// ============================================================
+// 粒子数组格式: { x, y, vx, vy, life, max_life, size, type, color, gravity }
+vfx_particles = [];
+
+// 发射单个粒子的通用函数
+vfx_spawn_particle = function(_x, _y, _vx, _vy, _life, _size, _type, _color, _gravity = 0)
+{
+    var p = {
+        x: _x, y: _y,
+        vx: _vx, vy: _vy,
+        life: _life, max_life: _life,
+        size: _size, type: _type,
+        color: _color, gravity: _gravity
+    };
+    vfx_particles[array_length(vfx_particles)] = p;
+};
+
+// 批量发射：火焰粒子（有上升力和拖尾）
+vfx_burst_fire = function(_x, _y, _count, _intensity = 1)
+{
+    for (var i = 0; i < _count; i++)
+    {
+        var ang = random_range(30, 150); // 向上扇形
+        var spd = random_range(1, 4) * _intensity;
+        vfx_spawn_particle(_x + random_range(-6, 6), _y + random_range(-3, 3),
+            lengthdir_x(spd, ang), lengthdir_y(spd, ang) - random_range(0, 1),
+            random_range(18, 40), random_range(3, 7), "fire",
+            random(3), -0.05); // 负重力 = 向上飘
+    }
+};
+
+// 批量发射：风刃粒子（沿方向飞出）
+vfx_burst_wind = function(_x, _y, _count, _ang, _speed = 4)
+{
+    for (var i = 0; i < _count; i++)
+    {
+        var spread = random_range(-25, 25);
+        var s = random_range(2, _speed + 2);
+        vfx_spawn_particle(_x + random_range(-5, 5), _y + random_range(-5, 5),
+            lengthdir_x(s, _ang + spread), lengthdir_y(s, _ang + spread),
+            random_range(10, 22), random_range(2, 5), "wind",
+            c_white, 0);
+    }
+};
+
+// 批量发射：冰碎片（爆裂扩散）
+vfx_burst_ice = function(_x, _y, _count)
+{
+    for (var i = 0; i < _count; i++)
+    {
+        var ang = random(360);
+        var spd = random_range(1, 5);
+        vfx_spawn_particle(_x, _y,
+            lengthdir_x(spd, ang), lengthdir_y(spd, ang),
+            random_range(22, 45), random_range(2, 6), "ice",
+            c_white, 0);
+    }
+};
+
+// 批量发射：命中爆炸（火球/炸弹类）
+vfx_burst_explosion = function(_x, _y, _count, _type = "fire")
+{
+    for (var i = 0; i < _count; i++)
+    {
+        var ang = random(360);
+        var spd = random_range(2, 8);
+        vfx_spawn_particle(_x, _y,
+            lengthdir_x(spd, ang), lengthdir_y(spd, ang),
+            random_range(15, 45), random_range(3, 8), _type,
+            c_white, -0.02);
+    }
+};
+
+// 发光粒子（加法混合时使用，点光源效果）
+vfx_burst_glow = function(_x, _y, _count, _color)
+{
+    for (var i = 0; i < _count; i++)
+    {
+        var ang = random(360);
+        var spd = random_range(0.3, 2.5);
+        vfx_spawn_particle(_x, _y,
+            lengthdir_x(spd, ang), lengthdir_y(spd, ang),
+            random_range(12, 28), random_range(3, 9), "glow",
+            _color, 0);
+    }
+};
+
+// 屏幕震动
+screen_shake_timer = 0;
+screen_shake_intensity = 0;
+vfx_do_screen_shake = function(_intensity = 8, _duration = 12)
+{
+    screen_shake_timer = _duration;
+    screen_shake_intensity = _intensity;
+};
+
 // 测试用临时按钮：左上角
 test_x1 = 20;
 test_x2 = 190;
@@ -118,8 +217,9 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false)
     }
     if (_kind == "super_fireball")
     {
-        sx = tx - 520;
-        sy = ty + 220;
+        // 超级火球的"聚集+发射"起始点 = 苏灵兮身前（胸口位置）
+        sx = instance_exists(caster) ? caster.x + 40 : room_width * 0.42;
+        sy = instance_exists(caster) ? caster.y - 10 : room_height * 0.5;
     }
 
     var ally_x = instance_exists(_ally) ? _ally.x : sx;
@@ -561,6 +661,9 @@ for (var i = 0; i < 5 && deck_index < array_length(deck); i++)
 }
 // 延迟触发的效果队列
 pending_effects = [];
+
+// 合成火球分步演出的临时信息
+merge_fire_info = noone;
 
 // 下回合额外获得的费用（抽牌效果之外的加费）
 next_turn_energy_bonus = 0;

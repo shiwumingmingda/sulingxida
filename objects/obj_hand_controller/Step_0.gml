@@ -6,6 +6,49 @@ var my = device_mouse_y_to_gui(0);
 
 if (shuffle_fx_timer > 0) shuffle_fx_timer = max(0, shuffle_fx_timer - 1);
 
+// ============================================================
+// 屏幕震动更新
+// ============================================================
+if (screen_shake_timer > 0)
+{
+    screen_shake_timer = max(0, screen_shake_timer - 1);
+    // 强度随时间衰减
+    var shake_decay = (screen_shake_timer > 0) ? (screen_shake_timer / max(1, screen_shake_intensity)) : 0;
+    screen_shake_offset_x = (random(2) - 1) * screen_shake_intensity * shake_decay;
+    screen_shake_offset_y = (random(2) - 1) * screen_shake_intensity * shake_decay;
+}
+else
+{
+    screen_shake_offset_x = 0;
+    screen_shake_offset_y = 0;
+}
+
+// ============================================================
+// 粒子系统更新
+// ============================================================
+for (var vi = array_length(vfx_particles) - 1; vi >= 0; vi--)
+{
+    var pp = vfx_particles[vi];
+    pp.x += pp.vx;
+    pp.y += pp.vy;
+    
+    // 应用重力/空气阻力
+    if (pp.gravity != 0) pp.vy += pp.gravity;
+    pp.vx *= 0.96; // 空气阻力
+    pp.vy *= 0.96;
+    
+    pp.life -= 1;
+    
+    if (pp.life <= 0)
+    {
+        array_delete(vfx_particles, vi, 1);
+    }
+    else
+    {
+        vfx_particles[vi] = pp;
+    }
+}
+
 // 卡牌特效独立计时，即使发现或查看牌堆界面打开也能自然播放完毕。
 for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; vfx_update_index--)
 {
@@ -17,6 +60,253 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
         var shake_fade = (active_vfx.timer < 42) ? 1 : max(0, 1 - (active_vfx.timer - 42) / 16);
         active_vfx.target.image_angle = active_vfx.target_angle
             + sin(active_vfx.timer * 2.9) * 4.5 * shake_fade;
+    }
+
+    // ============================================================
+    // 特效关键时机：发射粒子（加强版！）
+    // ============================================================
+    var fx_t = clamp(active_vfx.timer / active_vfx.duration, 0, 1);
+    
+    // 火球特效：持续发射拖尾粒子，命中时大爆炸 + 连续脉冲
+    if (active_vfx.kind == "fireball")
+    {
+        if (active_vfx.timer mod 2 == 0 && fx_t < 0.68)
+        {
+            var p_x = lerp(active_vfx.sx, active_vfx.tx, fx_t / 0.68);
+            var p_y = lerp(active_vfx.sy, active_vfx.ty, fx_t / 0.68);
+            vfx_burst_fire(p_x, p_y, 4, 0.8);
+        }
+        // 命中瞬间 + 连续脉冲
+        var hit_frame = floor(active_vfx.duration * 0.68);
+        if (active_vfx.timer == hit_frame)
+        {
+            vfx_burst_explosion(active_vfx.tx, active_vfx.ty, 40, "fire");
+            vfx_burst_glow(active_vfx.tx, active_vfx.ty, 20, c_orange);
+            vfx_do_screen_shake(14, 18);
+        }
+        // 命中后 4 帧再来一波
+        if (active_vfx.timer == hit_frame + 4)
+        {
+            vfx_burst_explosion(active_vfx.tx, active_vfx.ty, 18, "fire");
+        }
+    }
+    
+    // 风刃特效：沿路径发射风粒子
+    if (active_vfx.kind == "wind_blade")
+    {
+        if (fx_t < 0.5 && active_vfx.timer mod 2 == 0)
+        {
+            var w_x = lerp(active_vfx.sx, active_vfx.tx, fx_t * 2);
+            var w_y = lerp(active_vfx.sy, active_vfx.ty, fx_t * 2);
+            var w_ang = point_direction(active_vfx.sx, active_vfx.sy, active_vfx.tx, active_vfx.ty);
+            vfx_burst_wind(w_x, w_y, 4, w_ang, 3);
+        }
+        if (active_vfx.timer == floor(active_vfx.duration * 0.5))
+        {
+            vfx_burst_wind(active_vfx.tx, active_vfx.ty, 28, 0, 6);
+            vfx_burst_glow(active_vfx.tx, active_vfx.ty, 14, make_color_rgb(135, 250, 255));
+        }
+    }
+    
+    // 霜落：冰枪尾迹 + 命中爆炸（加大加强！）
+    if (active_vfx.kind == "frost_fall")
+    {
+        if (active_vfx.timer mod 2 == 0 && fx_t < 0.72)
+        {
+            var f_x = lerp(active_vfx.sx, active_vfx.tx, fx_t / 0.72);
+            var f_y = lerp(active_vfx.sy, active_vfx.ty, fx_t / 0.72);
+            vfx_burst_ice(f_x, f_y, 2);
+        }
+        var frost_hit_frame = floor(active_vfx.duration * 0.74);
+        if (active_vfx.timer == frost_hit_frame)
+        {
+            vfx_burst_explosion(active_vfx.tx, active_vfx.ty, 35, "ice");
+            vfx_burst_glow(active_vfx.tx, active_vfx.ty, 18, make_color_rgb(100, 210, 255));
+            vfx_do_screen_shake(10, 16);
+        }
+        // 冰爆脉冲 2
+        if (active_vfx.timer == frost_hit_frame + 5)
+        {
+            vfx_burst_explosion(active_vfx.tx, active_vfx.ty, 16, "ice");
+        }
+    }
+    
+    // 引燃（小火球）
+    if (active_vfx.kind == "ignite")
+    {
+        if (fx_t < 0.6 && active_vfx.timer mod 2 == 0)
+        {
+            var i_x = lerp(active_vfx.sx, active_vfx.tx, fx_t / 0.6);
+            var i_y = lerp(active_vfx.sy, active_vfx.ty, fx_t / 0.6);
+            vfx_burst_fire(i_x, i_y, 2, 0.5);
+        }
+        if (active_vfx.timer == floor(active_vfx.duration * 0.62))
+        {
+            vfx_burst_explosion(active_vfx.tx, active_vfx.ty, 22, "fire");
+            vfx_do_screen_shake(9, 12);
+        }
+    }
+    
+    // 火凝·连珠：每颗小球命中时爆炸
+    if (active_vfx.kind == "fireball_volley")
+    {
+        if (active_vfx.timer mod 4 == 0 && fx_t > 0.6)
+        {
+            vfx_burst_explosion(active_vfx.tx, active_vfx.ty, 10, "fire");
+        }
+    }
+    
+    // 超级火球（终极加强！+ 合成火球分步演出）
+    if (active_vfx.kind == "super_fireball")
+    {
+        var sf_duration = active_vfx.duration;
+        var sf_t = active_vfx.timer;
+
+        // ===== 合成火球的分步演出 =====
+        // Phase 1 (0-10帧): 手牌火球从手牌区域飞出
+        // Phase 2 (8-16帧): 抽/弃牌堆火球飞来
+        // Phase 3 (16-28帧): 所有火球在苏灵兮头顶环绕旋转
+        // Phase 4 (28-42帧): 火球飞向聚点（苏灵兮身前）燃烧
+        // Phase 5 (42-54帧): 聚点剧烈燃烧膨胀
+        // Phase 6 (54+帧): 超级火球飞向敌人
+        if (merge_fire_info != noone && variable_struct_exists(merge_fire_info, "active") && merge_fire_info.active)
+        {
+            var inf = merge_fire_info;
+            var gather_x = active_vfx.sx;
+            var gather_y = active_vfx.sy;
+            var char_head_y = gather_y - 70;
+            var max_fire_show = 6;
+
+            // ★★★ 每帧动态查 hand 数组找火球 ★★★
+            var live_fire_cards_step = [];
+            for (var lfcs = 0; lfcs < array_length(obj_hand_controller.hand); lfcs++)
+            {
+                var lcs = obj_hand_controller.hand[lfcs];
+                if (instance_exists(lcs) && lcs.card_id == 1)
+                    live_fire_cards_step[array_length(live_fire_cards_step)] = lcs;
+            }
+            var hand_alive_step = !variable_struct_exists(inf, "hand_removed") || !inf.hand_removed;
+            hand_alive_step = hand_alive_step && array_length(live_fire_cards_step) > 0;
+
+            // Phase 1: 手牌火球从真实卡牌位置飞出 (0-10帧)
+            if (sf_t < 10)
+            {
+                var hand_show = min(inf.hand_count, max_fire_show);
+                for (var hi = 0; hi < hand_show; hi++)
+                {
+                    var h_sx, h_sy;
+                    if (hand_alive_step && hi < array_length(live_fire_cards_step))
+                    {
+                        h_sx = live_fire_cards_step[hi].x;
+                        h_sy = live_fire_cards_step[hi].y;
+                    }
+                    else
+                    {
+                        h_sx = gather_x; h_sy = gather_y - 120;
+                    }
+                    var h_u = sf_t / 10;
+                    var h_x = lerp(h_sx, h_sx + 20, h_u);
+                    var h_y = lerp(h_sy, h_sy - 50, h_u);
+                    if (sf_t mod 2 == 0) vfx_burst_fire(h_x, h_y, 2, 0.6);
+                }
+            }
+
+            // Phase 2: 抽/弃牌堆火球飞来 (8-16帧)
+            if (sf_t >= 8 && sf_t < 16)
+            {
+                var deck_show = min(inf.deck_count, max_fire_show);
+                for (var di = 0; di < deck_show; di++)
+                {
+                    var d_start_x = 100 + di * 24;
+                    var d_start_y = 200;
+                    var d_u = clamp((sf_t - 8) / 8, 0, 1);
+                    var d_x = lerp(d_start_x, d_start_x + 40, d_u);
+                    var d_y = lerp(d_start_y, d_start_y + 30, d_u);
+                    if (sf_t mod 2 == 0) vfx_burst_fire(d_x, d_y, 1, 0.5);
+                }
+                var dc_show = min(inf.discard_count, max_fire_show);
+                for (var dci = 0; dci < dc_show; dci++)
+                {
+                    var dc_start_x = room_width - 100 - dci * 24;
+                    var dc_start_y = 200;
+                    var dc_u = clamp((sf_t - 9) / 7, 0, 1);
+                    var dc_x = lerp(dc_start_x, dc_start_x - 40, dc_u);
+                    var dc_y = lerp(dc_start_y, dc_start_y + 30, dc_u);
+                    if (sf_t mod 2 == 1) vfx_burst_fire(dc_x, dc_y, 1, 0.5);
+                }
+            }
+
+            // Phase 3: 所有火球在苏灵兮头顶环绕旋转 (16-28帧)
+            if (sf_t >= 16 && sf_t < 28)
+            {
+                var total_show = min(inf.total, max_fire_show);
+                var orbit_t = (sf_t - 16) / 12;  // 0→1
+                var orbit_speed = 8 * pi;  // 转 4 圈
+                var orbit_radius = 60 + sin(orbit_t * pi) * 10;  // 椭圆变化
+                for (var oi = 0; oi < total_show; oi++)
+                {
+                    var orbit_a = oi * (2 * pi / total_show) + orbit_speed * orbit_t;
+                    var ox = gather_x + lengthdir_x(orbit_radius, orbit_a * 180 / pi);
+                    var oy = char_head_y + lengthdir_y(orbit_radius * 0.45, orbit_a * 180 / pi);
+                    if (sf_t mod 2 == oi mod 2) vfx_burst_fire(ox, oy, 2, 0.6);
+                    if (sf_t mod 3 == 0) vfx_burst_glow(ox, oy, 1, c_orange);
+                }
+            }
+
+            // Phase 4: 火球从环绕位置飞向聚点，一边飞一边燃烧 (28-42帧)
+            if (sf_t >= 28 && sf_t < 42)
+            {
+                var total_show2 = min(inf.total, max_fire_show);
+                var fly_t = (sf_t - 28) / 14;  // 0→1
+                // 所有火球先环绕最后一点然后一起飞向聚点
+                var fly_speed = 4 * pi;
+                for (var fi = 0; fi < total_show2; fi++)
+                {
+                    var final_a = fi * (2 * pi / total_show2) + fly_speed * fly_t;
+                    // 位置：环绕点 → 聚点
+                    var orbit_x = gather_x + lengthdir_x(60, final_a * 180 / pi);
+                    var orbit_y = char_head_y + lengthdir_y(30, final_a * 180 / pi);
+                    var fx2 = lerp(orbit_x, gather_x, 1 - power(1 - fly_t, 2));
+                    var fy2 = lerp(orbit_y, gather_y, 1 - power(1 - fly_t, 2));
+                    if (sf_t mod 2 == 0) vfx_burst_fire(fx2, fy2, 2, 0.7);
+                }
+                // 聚点也开始喷火焰引导它们
+                vfx_burst_fire(gather_x + random_range(-10, 10), gather_y + random_range(-10, 10), 2, 1.2);
+            }
+
+            // Phase 5: 聚点剧烈燃烧膨胀 (42-54帧)
+            if (sf_t >= 42 && sf_t < 54)
+            {
+                vfx_burst_fire(gather_x + random_range(-25, 25), gather_y + random_range(-15, 15),
+                    4 + inf.total / 2, 1.8);
+                vfx_burst_glow(gather_x, gather_y, 3 + inf.total / 3, c_orange);
+            }
+        }
+
+        // ===== 超级火球发射后：原有的飞行 + 命中逻辑 =====
+        if (sf_t >= 54 && fx_t < 0.7)
+        {
+            var sf_x = lerp(active_vfx.sx, active_vfx.tx, (sf_t - 54) / (sf_duration * 0.7 - 54));
+            var sf_y = lerp(active_vfx.sy, active_vfx.ty, (sf_t - 54) / (sf_duration * 0.7 - 54));
+            vfx_burst_fire(sf_x, sf_y, 8, 2);
+        }
+        // 命中爆炸（要确保不早于 54 帧之后才会触发）
+        var sf_hit_frame = max(floor(sf_duration * 0.7), 56);
+        if (sf_t == sf_hit_frame)
+        {
+            vfx_burst_explosion(active_vfx.tx, active_vfx.ty, 70, "fire");
+            vfx_burst_glow(active_vfx.tx, active_vfx.ty, 30, c_yellow);
+            vfx_do_screen_shake(22, 28);
+        }
+        if (sf_t == sf_hit_frame + 4)
+        {
+            vfx_burst_explosion(active_vfx.tx, active_vfx.ty, 30, "fire");
+            vfx_burst_glow(active_vfx.tx, active_vfx.ty, 12, c_orange);
+        }
+        if (sf_t == sf_hit_frame + 8)
+        {
+            vfx_burst_explosion(active_vfx.tx, active_vfx.ty, 18, "fire");
+        }
     }
 
     if (active_vfx.timer >= active_vfx.duration)

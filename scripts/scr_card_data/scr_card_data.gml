@@ -1906,6 +1906,43 @@ break;
                     obj_hand_controller.element_embers_count = obj_hand_controller.starter_actions_this_turn;
                     break;
 
+                case "merge_remove_hand_fire":
+                {
+                    // 聚点燃烧阶段：此时移除手牌火球卡牌
+                    var hfi = variable_struct_exists(_e, "hand_fire_instances") ? _e.hand_fire_instances : [];
+                    for (var rmi = 0; rmi < array_length(hfi); rmi++)
+                    {
+                        var rm_card = hfi[rmi];
+                        if (instance_exists(rm_card))
+                        {
+                            with (obj_hand_controller) remove_card_from_hand(rm_card);
+                        }
+                    }
+                    // 标记 merge_fire_info 的卡牌已移除
+                    if (obj_hand_controller.merge_fire_info != noone)
+                        obj_hand_controller.merge_fire_info.hand_removed = true;
+                }
+                break;
+
+                case "super_fireball_damage":
+                {
+                    // 超级火球特效快结束时才结算伤害
+                    var mi = variable_struct_exists(_e, "merged_inst") ? _e.merged_inst : noone;
+                    if (instance_exists(mi) && array_length(obj_hand_controller.enemies) > 0)
+                    {
+                        var sf_target = obj_hand_controller.enemies[0];
+                        card_play_effects(mi, _target, sf_target);
+                        // 更新 combo 前一张牌（与原 card_play_effects 后逻辑一致）
+                        if (array_length(obj_hand_controller.turn_played_ids) > 0)
+                            obj_hand_controller.combo_previous_card_id =
+                                obj_hand_controller.turn_played_ids[array_length(obj_hand_controller.turn_played_ids) - 1];
+                    }
+                    if (instance_exists(mi)) with (mi) instance_destroy();
+                    // 清除合成信息
+                    obj_hand_controller.merge_fire_info = noone;
+                }
+                break;
+
                 case "command_elements":
                 {
                     for (var cmd_element_id = 1; cmd_element_id <= 4; cmd_element_id++)
@@ -2932,20 +2969,36 @@ case EffectType.MERGE_ALL_FIREBALLS:
     var best_fire_power = -1;
     var best_fire_entry = card_make_entry(fire_obj);
 
-    // 消耗手牌中的火球，同时保留其中强化程度最高的一张作为合成底牌
-    for (var hi = array_length(obj_hand_controller.hand) - 1; hi >= 0; hi--)
+    // 先统计各区域火球数量 + 记录手牌火球实例（延迟移除，让卡牌先飞）
+    var hand_fire_count = 0;
+    var deck_fire_count = 0;
+    var discard_fire_count = 0;
+    var hand_fire_instances = [];
+    for (var hc = 0; hc < array_length(obj_hand_controller.hand); hc++)
     {
-        var hcard = obj_hand_controller.hand[hi];
-        if (instance_exists(hcard) && hcard.card_id == 1)
+        var hc_inst = obj_hand_controller.hand[hc];
+        if (instance_exists(hc_inst) && hc_inst.card_id == 1)
         {
-            fire_count++;
-            var hand_power = card_power(hcard);
-            if (hand_power > best_fire_power)
-            {
-                best_fire_power = hand_power;
-                best_fire_entry = card_entry_from_instance(hcard);
-            }
-            with (obj_hand_controller) remove_card_from_hand(hcard);
+            hand_fire_count++;
+            hand_fire_instances[array_length(hand_fire_instances)] = hc_inst;
+        }
+    }
+    for (var dc = obj_hand_controller.deck_index; dc < array_length(obj_hand_controller.deck); dc++)
+        if (obj_hand_controller.deck[dc].obj == fire_obj) deck_fire_count++;
+    for (var dc2 = 0; dc2 < array_length(obj_hand_controller.discard_pile); dc2++)
+        if (obj_hand_controller.discard_pile[dc2].obj == fire_obj) discard_fire_count++;
+
+    // 手牌火球：不立刻 remove！保留卡牌实例，让 Draw GUI 从真实位置飞出
+    // 先只收集合成需要的数据
+    for (var hi = array_length(hand_fire_instances) - 1; hi >= 0; hi--)
+    {
+        var hcard = hand_fire_instances[hi];
+        fire_count++;
+        var hand_power = card_power(hcard);
+        if (hand_power > best_fire_power)
+        {
+            best_fire_power = hand_power;
+            best_fire_entry = card_entry_from_instance(hcard);
         }
     }
 
@@ -3019,11 +3072,55 @@ case EffectType.MERGE_ALL_FIREBALLS:
 
         repeat (max(fire_count - 1, 0)) card_record_element_ember(1);
         var merged_target = (array_length(obj_hand_controller.enemies) > 0) ? obj_hand_controller.enemies[0] : noone;
-        card_play_effects(merged_inst, _target, merged_target);
-        if (array_length(obj_hand_controller.turn_played_ids) > 0)
-            obj_hand_controller.combo_previous_card_id =
-                obj_hand_controller.turn_played_ids[array_length(obj_hand_controller.turn_played_ids) - 1];
-        with (merged_inst) instance_destroy();
+
+        // ============= 关键改动 =============
+        // 不立即结算伤害！延迟执行：
+        // timer 40: 移除手牌火球（融入聚点时消失）
+        // timer 54: 真正结算伤害（超级火球飞出去时）
+        obj_hand_controller.pending_effects[array_length(obj_hand_controller.pending_effects)] = {
+            timer: 40,
+            effect:  { type: EffectType.CUSTOM, action: "merge_remove_hand_fire",
+                       hand_fire_instances: hand_fire_instances },
+            value: 0,
+            target: _target,
+            enemy: noone
+        };
+        obj_hand_controller.pending_effects[array_length(obj_hand_controller.pending_effects)] = {
+            timer: 54,
+            effect:  { type: EffectType.CUSTOM, action: "super_fireball_damage",
+                       merged_inst: merged_inst },
+            value: fire_count,
+            target: _target,
+            enemy: merged_target
+        };
+
+        // 存储火球分布信息 + 手牌火球实例，供 Draw GUI 从真实卡牌位置飞出
+        obj_hand_controller.merge_fire_info = {
+            hand_count: hand_fire_count,
+            deck_count: deck_fire_count,
+            discard_count: discard_fire_count,
+            total: fire_count,
+            target: merged_target,
+            timer: 0,
+            active: true,
+            hand_fire_instances: hand_fire_instances  // 卡牌实例，用真实坐标
+        };
+        
+        // DEBUG: 打印此时手牌里还有多少张卡 1
+        var debug_hand_fire = 0;
+        for (var dih = 0; dih < array_length(obj_hand_controller.hand); dih++)
+        {
+            if (instance_exists(obj_hand_controller.hand[dih]) && obj_hand_controller.hand[dih].card_id == 1)
+            {
+                debug_hand_fire++;
+                var fc = obj_hand_controller.hand[dih];
+                show_debug_message("FIRE_CARD alive: x=" + string(fc.x) + " y=" + string(fc.y)
+                    + " visible=" + string(fc.visible) + " depth=" + string(fc.depth));
+            }
+        }
+        show_debug_message("MERGE_ALL_FIREBALLS: hand_fire_instances=" + string(array_length(hand_fire_instances))
+            + " hand_still_has_card1=" + string(debug_hand_fire)
+            + " all_hfi_exist=" + string(array_length(hand_fire_instances) > 0 && instance_exists(hand_fire_instances[0])));
     }
 }
 break;

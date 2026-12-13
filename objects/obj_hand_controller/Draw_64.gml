@@ -1,13 +1,24 @@
 draw_set_font(global.chinese_font);
 /// obj_hand_controller - Draw GUI Event
 
+// ============================================================
+// 屏幕震动 - 将整个 GUI 偏移渲染
+// ============================================================
+var _shake_x = 0;
+var _shake_y = 0;
+if (variable_instance_exists(id, "screen_shake_offset_x"))
+{
+    _shake_x = screen_shake_offset_x;
+    _shake_y = screen_shake_offset_y;
+}
+
 // 按钮颜色
 draw_set_color(make_color_rgb(45, 75, 110));
 draw_rectangle(
-    button_x1,
-    button_y1,
-    button_x2,
-    button_y2,
+    button_x1 + _shake_x,
+    button_y1 + _shake_y,
+    button_x2 + _shake_x,
+    button_y2 + _shake_y,
     false
 );
 
@@ -801,6 +812,7 @@ if (wind_feather_active && instance_exists(char_1))
     }
     draw_set_alpha(1);
 }
+
 for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_index++)
 {
     var fx = card_vfx[vfx_draw_index];
@@ -817,6 +829,9 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
     {
         case "fireball":
         {
+            // 加法混合模式 = 真正发光（多层火焰叠加会变得非常亮）
+            gpu_set_blendmode(1);
+
             var fire_dir = point_direction(fx.sx, fx.sy, fx.tx, fx.ty);
             var fire_side = fire_dir + 90;
             var fire_pulse = 0.88 + 0.12 * sin(t * 28);
@@ -897,12 +912,16 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                         fx.tx + lengthdir_x(ray_len * 0.72, ray_dir), fx.ty + lengthdir_y(ray_len * 0.72, ray_dir), 2);
                 }
             }
+            // 火球结束，恢复正常混合模式
+            gpu_set_blendmode(0);
         }
         break;
 
 
         case "wind_blade":
         {
+            // 风刃也用加法混合，让风的能量感更强
+            gpu_set_blendmode(1);
             var slash_dir = point_direction(fx.sx, fx.sy, fx.tx, fx.ty);
             var first_phase = clamp((t - 0.08) / 0.36, 0, 1);
             if (first_phase > 0 && first_phase < 1)
@@ -984,6 +1003,8 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                     second_prev_y = second_arc_y;
                 }
             }
+            // 风刃结束，恢复正常混合模式
+            gpu_set_blendmode(0);
         }
         break;
 
@@ -1071,44 +1092,57 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             else
             {
                 var frost_hit = clamp((t - 0.76) / 0.24, 0, 1);
-                // 落地闪光、双层扩散环和冰晶放射。
-                draw_set_alpha(alpha * (1 - frost_hit * 0.2));
-                draw_set_color(make_color_rgb(65, 170, 255));
-                draw_circle(fx.tx, fx.ty, 34 + frost_hit * 102, true);
-                draw_set_color(make_color_rgb(155, 225, 255));
-                draw_circle(fx.tx, fx.ty, 22 + frost_hit * 62, true);
+                // 落地闪光、三层超大扩散环
+                draw_set_alpha(alpha * (1 - frost_hit * 0.3));
+                draw_set_color(make_color_rgb(40, 140, 255));
+                draw_circle(fx.tx, fx.ty, 18 + frost_hit * 160, true);
+                draw_set_color(make_color_rgb(85, 195, 255));
+                draw_circle(fx.tx, fx.ty, 12 + frost_hit * 110, true);
+                draw_set_color(make_color_rgb(180, 235, 255));
+                draw_circle(fx.tx, fx.ty, 6 + frost_hit * 62, true);
                 draw_set_color(c_white);
-                draw_circle(fx.tx, fx.ty, 11 + frost_hit * 26, true);
+                draw_circle(fx.tx, fx.ty, 4 + frost_hit * 32, true);
 
-                for (var ice_ray = 0; ice_ray < 12; ice_ray++)
+                // 18 条冰射线（从 12 加到 18，更密更长）
+                for (var ice_ray = 0; ice_ray < 18; ice_ray++)
                 {
-                    var ice_dir = ice_ray * 30 + 15;
-                    var ice_ray_len = 52 + frost_hit * 82 + 12 * sin(t * 25 + ice_ray);
-                    draw_set_color(make_color_rgb(100, 210, 255));
+                    var ice_dir = ice_ray * 20;
+                    var ice_ray_len = 55 + frost_hit * 140 + 14 * sin(t * 25 + ice_ray);
+                    draw_set_alpha(alpha * (1 - frost_hit * 0.5));
+                    draw_set_color(make_color_rgb(80, 200, 255));
+                    draw_line_width(
+                        fx.tx + lengthdir_x(16, ice_dir), fx.ty + lengthdir_y(16, ice_dir),
+                        fx.tx + lengthdir_x(ice_ray_len, ice_dir), fx.ty + lengthdir_y(ice_ray_len, ice_dir), 7);
+                    draw_set_color(make_color_rgb(200, 240, 255));
                     draw_line_width(
                         fx.tx + lengthdir_x(20, ice_dir), fx.ty + lengthdir_y(20, ice_dir),
-                        fx.tx + lengthdir_x(ice_ray_len, ice_dir), fx.ty + lengthdir_y(ice_ray_len, ice_dir), 6);
+                        fx.tx + lengthdir_x(ice_ray_len * 0.7, ice_dir), fx.ty + lengthdir_y(ice_ray_len * 0.7, ice_dir), 3);
                     draw_set_color(c_white);
                     draw_line_width(
                         fx.tx + lengthdir_x(24, ice_dir), fx.ty + lengthdir_y(24, ice_dir),
-                        fx.tx + lengthdir_x(ice_ray_len * 0.65, ice_dir), fx.ty + lengthdir_y(ice_ray_len * 0.65, ice_dir), 2);
+                        fx.tx + lengthdir_x(ice_ray_len * 0.4, ice_dir), fx.ty + lengthdir_y(ice_ray_len * 0.4, ice_dir), 1);
                 }
 
-                // 地面冰纹：三道断续六边形边线。
-                for (var frost_ring = 0; frost_ring < 3; frost_ring++)
+                // 地面冰纹：三道断续六边形边线（加大半径）
+                for (var frost_ring = 0; frost_ring < 4; frost_ring++)
                 {
-                    var ring_r = 42 + frost_ring * 28 + frost_hit * 20;
+                    var ring_r = 52 + frost_ring * 36 + frost_hit * 30;
                     for (var ring_seg = 0; ring_seg < 6; ring_seg++)
                     {
-                        var ring_a1 = ring_seg * 60 + 8 + t * 25;
-                        var ring_a2 = ring_a1 + 48;
-                        draw_set_alpha(alpha * 0.72);
-                        draw_set_color(make_color_rgb(145, 225, 255));
+                        var ring_a1 = ring_seg * 60 + 8 + t * 25 + frost_hit * 20;
+                        var ring_a2 = ring_a1 + 50;
+                        draw_set_alpha(alpha * (0.75 - frost_hit * 0.3));
+                        draw_set_color(make_color_rgb(135, 220, 255));
                         draw_line_width(
                             fx.tx + lengthdir_x(ring_r, ring_a1), fx.ty + lengthdir_y(ring_r, ring_a1),
-                            fx.tx + lengthdir_x(ring_r, ring_a2), fx.ty + lengthdir_y(ring_r, ring_a2), 3);
+                            fx.tx + lengthdir_x(ring_r, ring_a2), fx.ty + lengthdir_y(ring_r, ring_a2), 4);
                     }
                 }
+                
+                // 最外圈冲击波淡光（超大范围）
+                draw_set_alpha(alpha * 0.12 * (1 - frost_hit * 0.8));
+                draw_set_color(make_color_rgb(160, 230, 255));
+                draw_circle(fx.tx, fx.ty, frost_hit * 220, false);
             }
         }
         break;
@@ -1317,22 +1351,205 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "super_fireball":
         {
-            var super_p = clamp(t / 0.78, 0, 1);
-            var super_x = lerp(fx.sx, fx.tx, super_p);
-            var super_y = lerp(fx.sy, fx.ty, super_p);
-            draw_set_alpha(alpha * 0.5);
-            draw_set_color(make_color_rgb(255, 55, 10));
-            draw_circle(super_x, super_y, 62 + sin(t * 20) * 9, false);
-            draw_set_alpha(alpha);
-            draw_set_color(make_color_rgb(255, 100, 20));
-            draw_circle(super_x, super_y, 48, false);
-            draw_set_color(make_color_rgb(255, 195, 65));
-            draw_circle(super_x, super_y, 31, false);
-            draw_set_color(c_white);
-            draw_circle(super_x - 9, super_y - 9, 13, false);
-            if (t > 0.68)
+            // ===== 合成火球分步可视化演出 =====
+            // Phase 1 (t=0~0.16): 手牌火球从下方飞出
+            // Phase 2 (t=0.12~0.25): 抽/弃牌堆火球飞来
+            // Phase 3 (t=0.25~0.44): 火球在苏灵兮头顶环绕旋转
+            // Phase 4 (t=0.44~0.66): 火球飞向聚点燃烧
+            // Phase 5 (t=0.66~0.84): 聚点剧烈燃烧膨胀
+            // Phase 6 (t=0.84~): 超级火球飞出 + 命中爆炸
+            
+            var gather_x = fx.sx;
+            var gather_y = fx.sy;
+            var char_head_y = gather_y - 70;
+            var max_fire_show = 6;
+
+            // ========== 火球本体绘制（Phase 1-4） ==========
+            var mfi = obj_hand_controller.merge_fire_info;
+            if (mfi != noone && variable_struct_exists(mfi, "active") && mfi.active)
             {
-                var super_hit = clamp((t - 0.68) / 0.32, 0, 1);
+                var inf = mfi;
+                var duration = fx.duration;
+                var raw_timer = floor(t * duration);
+
+                // 计算每张火球的当前位置
+                var fire_positions = [];
+
+                // ★★★ 最可靠：每帧直接从 hand 数组动态找 card_id==1 的位置 ★★★
+                var live_fire_cards = [];
+                for (var lfc = 0; lfc < array_length(obj_hand_controller.hand); lfc++)
+                {
+                    var lc = obj_hand_controller.hand[lfc];
+                    if (instance_exists(lc) && lc.card_id == 1)
+                        live_fire_cards[array_length(live_fire_cards)] = lc;
+                }
+                var hand_removed_now = variable_struct_exists(inf, "hand_removed") && inf.hand_removed;
+                var hand_alive = !hand_removed_now && array_length(live_fire_cards) > 0;
+                var hand_use_count = min(inf.hand_count, max_fire_show);
+
+                // Phase 1: 手牌火球从真实卡牌位置飞出 (0-10帧)
+                if (raw_timer < 10)
+                {
+                    // DEBUG: 在所有找到的火球卡牌位置画红圆确认代码执行
+                    for (var dbg = 0; dbg < array_length(live_fire_cards); dbg++)
+                    {
+                        draw_set_color(c_red);
+                        draw_set_alpha(0.9);
+                        draw_circle(live_fire_cards[dbg].x, live_fire_cards[dbg].y - 50, 20, false);
+                        draw_set_color(c_yellow);
+                        draw_circle(live_fire_cards[dbg].x, live_fire_cards[dbg].y - 50, 8, true);
+                    }
+                    draw_set_alpha(1);
+
+                    for (var hi = 0; hi < hand_use_count; hi++)
+                    {
+                        // 起始位置 = 实时查 hand 数组（不依赖快照）
+                        var h_sx, h_sy;
+                        if (hand_alive && hi < array_length(live_fire_cards))
+                        {
+                            h_sx = live_fire_cards[hi].x;
+                            h_sy = live_fire_cards[hi].y;
+                        }
+                        else
+                        {
+                            h_sx = room_width * (0.2 + 0.6 * (hi + 1) / max(1, hand_use_count + 1));
+                            h_sy = room_height - 100;
+                        }
+                        var h_u = raw_timer / 10;
+                        fire_positions[array_length(fire_positions)] = {
+                            x: lerp(h_sx, h_sx + 20, h_u),
+                            y: lerp(h_sy, h_sy - 50, h_u)
+                        };
+                    }
+                }
+                else if (raw_timer < 28)
+                {
+                    // Phase 2+3: 火球飞到环绕位置并旋转 (10-28帧)
+                    var total_show = min(inf.total, max_fire_show);
+                    var phase_t = raw_timer / 28;
+                    var orbit_speed = 8 * pi * phase_t;
+                    // 前半段：从卡牌位置飞到环绕轨道
+                    if (raw_timer < 14 && hand_alive)
+                    {
+                        for (var ci = 0; ci < hand_use_count; ci++)
+                        {
+                            var c_sx, c_sy;
+                            if (ci < array_length(live_fire_cards))
+                            {
+                                c_sx = live_fire_cards[ci].x;
+                                c_sy = live_fire_cards[ci].y;
+                            }
+                            else
+                            {
+                                c_sx = gather_x; c_sy = gather_y - 80;
+                            }
+                            var c_orbit_a = ci * (2 * pi / total_show) + orbit_speed;
+                            var c_orbit_x = gather_x + lengthdir_x(60, c_orbit_a * 180 / pi);
+                            var c_orbit_y = char_head_y + lengthdir_y(30, c_orbit_a * 180 / pi);
+                            var c_fly_t = (raw_timer - 10) / 4;
+                            fire_positions[array_length(fire_positions)] = {
+                                x: lerp(c_sx, c_orbit_x, clamp(c_fly_t, 0, 1)),
+                                y: lerp(c_sy - 50, c_orbit_y, clamp(c_fly_t, 0, 1))
+                            };
+                        }
+                    }
+                    else
+                    {
+                        // 后半段：在环绕轨道上旋转
+                        for (var oi = 0; oi < total_show; oi++)
+                        {
+                            var orbit_a = oi * (2 * pi / total_show) + orbit_speed;
+                            var orbit_r = 60 + sin(phase_t * pi * 2) * 8;
+                            fire_positions[array_length(fire_positions)] = {
+                                x: gather_x + lengthdir_x(orbit_r, orbit_a * 180 / pi),
+                                y: char_head_y + lengthdir_y(orbit_r * 0.45, orbit_a * 180 / pi)
+                            };
+                        }
+                    }
+                }
+                else if (raw_timer < 54)
+                {
+                    // Phase 4+5: 火球从环绕飞向聚点 (28-54帧)
+                    var total_show2 = min(inf.total, max_fire_show);
+                    var fly_t = clamp((raw_timer - 28) / 26, 0, 1);
+                    for (var fi = 0; fi < total_show2; fi++)
+                    {
+                        var final_a = fi * (2 * pi / total_show2) + 4 * pi * fly_t;
+                        var ox2 = gather_x + lengthdir_x(60, final_a * 180 / pi);
+                        var oy2 = char_head_y + lengthdir_y(30, final_a * 180 / pi);
+                        var ease_t = 1 - power(1 - fly_t, 2);
+                        fire_positions[array_length(fire_positions)] = {
+                            x: lerp(ox2, gather_x, ease_t),
+                            y: lerp(oy2, gather_y, ease_t),
+                            scale: 1 - fly_t * 0.5
+                        };
+                    }
+                }
+
+                // 绘制每张火球（彩色圆 + 发光核心）
+                gpu_set_blendmode(1);
+                for (var fp_i = 0; fp_i < array_length(fire_positions); fp_i++)
+                {
+                    var fp = fire_positions[fp_i];
+                    var fscale = variable_struct_exists(fp, "scale") ? fp.scale : 1;
+                    var f_r = 16 * fscale;
+                    
+                    draw_set_alpha(alpha * 0.7);
+                    draw_set_color(make_color_rgb(255, 80, 20));
+                    draw_circle(fp.x, fp.y, f_r + 4, false);
+                    draw_set_alpha(alpha);
+                    draw_set_color(make_color_rgb(255, 150, 40));
+                    draw_circle(fp.x, fp.y, f_r, false);
+                    draw_set_color(make_color_rgb(255, 230, 100));
+                    draw_circle(fp.x - 3, fp.y - 3, f_r * 0.45, false);
+                    draw_set_color(c_white);
+                    draw_circle(fp.x - 5, fp.y - 5, f_r * 0.2, false);
+                }
+                gpu_set_blendmode(0);
+            }
+
+            // ========== 聚点燃烧 + 超级火球飞出 ==========
+            gpu_set_blendmode(1);
+            var gather_end_t = 0.84;
+            if (t < gather_end_t)
+            {
+                // Phase 5: 聚点核心剧烈燃烧膨胀 (t=0.66~0.84)
+                var gather_p = t / gather_end_t;
+                var core_grow = 20 + gather_p * 55 + sin(t * 28) * 8;
+                
+                draw_set_alpha(alpha * 0.35 * gather_p);
+                draw_set_color(make_color_rgb(255, 60, 15));
+                draw_circle(gather_x, gather_y, core_grow + 35 + sin(t * 18) * 10, false);
+                draw_set_alpha(alpha * 0.6 * gather_p);
+                draw_set_color(make_color_rgb(255, 100, 20));
+                draw_circle(gather_x, gather_y, core_grow, false);
+                draw_set_alpha(alpha * gather_p);
+                draw_set_color(make_color_rgb(255, 200, 70));
+                draw_circle(gather_x, gather_y, core_grow * 0.6, false);
+                draw_set_color(c_white);
+                draw_circle(gather_x - 8, gather_y - 8, core_grow * 0.28, false);
+            }
+            else
+            {
+                // Phase 6: 超级火球飞向敌人
+                var super_p = clamp((t - gather_end_t) / (0.78 - gather_end_t), 0, 1);
+                var super_x = lerp(fx.sx, fx.tx, super_p);
+                var super_y = lerp(fx.sy, fx.ty, super_p);
+                draw_set_alpha(alpha * 0.5);
+                draw_set_color(make_color_rgb(255, 55, 10));
+                draw_circle(super_x, super_y, 62 + sin(t * 20) * 9, false);
+                draw_set_alpha(alpha);
+                draw_set_color(make_color_rgb(255, 100, 20));
+                draw_circle(super_x, super_y, 48, false);
+                draw_set_color(make_color_rgb(255, 195, 65));
+                draw_circle(super_x, super_y, 31, false);
+                draw_set_color(c_white);
+                draw_circle(super_x - 9, super_y - 9, 13, false);
+            }
+            // 命中爆炸
+            if (t > 0.85)
+            {
+                var super_hit = clamp((t - 0.85) / 0.15, 0, 1);
                 draw_set_color(make_color_rgb(255, 95, 15));
                 draw_circle(fx.tx, fx.ty, 55 + super_hit * 140, true);
                 for (var super_ray = 0; super_ray < 12; super_ray++)
@@ -1342,6 +1559,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                         fx.tx + lengthdir_x(50 + super_hit * 115, super_a), fx.ty + lengthdir_y(50 + super_hit * 115, super_a), 11);
                 }
             }
+            gpu_set_blendmode(0);
         }
         break;
 
@@ -1398,6 +1616,99 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             }
         }
         break;
+    }
+}
+
+// ============================================================
+// 粒子系统绘制（在 card_vfx 之后）
+// 使用加法混合模式实现真正的发光效果
+// ============================================================
+if (array_length(vfx_particles) > 0)
+{
+    // 先绘制发光类型的粒子（加法混合模式）
+    gpu_set_blendmode(1);
+    for (var pdi = 0; pdi < array_length(vfx_particles); pdi++)
+    {
+        var pp = vfx_particles[pdi];
+        var life_ratio = pp.life / pp.max_life;
+        var fade_alpha = clamp(life_ratio, 0, 1);
+        
+        // 发光粒子：加法混合，点光源
+        if (pp.type == "glow")
+        {
+            draw_set_alpha(fade_alpha * 0.6);
+            draw_set_color(pp.color);
+            draw_circle(pp.x + _shake_x, pp.y + _shake_y, pp.size * 2.5 * fade_alpha, false);
+            
+            draw_set_alpha(fade_alpha);
+            draw_circle(pp.x + _shake_x, pp.y + _shake_y, pp.size * 1.2 * fade_alpha, false);
+        }
+    }
+    
+    // 恢复正常混合模式
+    gpu_set_blendmode(0);
+    
+    // 再绘制常规粒子（火焰、风、冰等）
+    for (var pdi2 = 0; pdi2 < array_length(vfx_particles); pdi2++)
+    {
+        var pp2 = vfx_particles[pdi2];
+        var life_ratio2 = pp2.life / pp2.max_life;
+        var fade_alpha2 = clamp(life_ratio2, 0, 1);
+        
+        if (pp2.type == "glow") continue;
+        
+        var px = pp2.x + _shake_x;
+        var py = pp2.y + _shake_y;
+        var psize = pp2.size * (0.5 + fade_alpha2 * 0.5);
+        
+        // 火焰粒子：根据 life 变化颜色
+        if (pp2.type == "fire")
+        {
+            if (life_ratio2 > 0.6)
+            {
+                draw_set_alpha(fade_alpha2);
+                draw_set_color(make_color_rgb(255, 180, 40));
+                draw_circle(px, py, psize, false);
+                draw_set_alpha(fade_alpha2 * 0.5);
+                draw_set_color(make_color_rgb(255, 235, 120));
+                draw_circle(px, py, psize * 0.5, false);
+            }
+            else
+            {
+                draw_set_alpha(fade_alpha2 * 0.9);
+                draw_set_color(make_color_rgb(255, 100, 25));
+                draw_circle(px, py, psize * 1.2, false);
+                draw_set_alpha(fade_alpha2);
+                draw_set_color(make_color_rgb(255, 180, 50));
+                draw_circle(px, py, psize * 0.8, false);
+            }
+        }
+        // 风刃粒子：青色/白色
+        else if (pp2.type == "wind")
+        {
+            draw_set_alpha(fade_alpha2 * 0.7);
+            draw_set_color(make_color_rgb(130, 230, 255));
+            draw_circle(px, py, psize, false);
+            draw_set_alpha(fade_alpha2);
+            draw_set_color(c_white);
+            draw_circle(px, py, psize * 0.5, false);
+        }
+        // 冰粒子：蓝色/白色
+        else if (pp2.type == "ice")
+        {
+            draw_set_alpha(fade_alpha2 * 0.8);
+            draw_set_color(make_color_rgb(120, 200, 255));
+            draw_circle(px, py, psize, false);
+            draw_set_alpha(fade_alpha2);
+            draw_set_color(c_white);
+            draw_circle(px, py, psize * 0.4, false);
+        }
+        else
+        {
+            draw_set_alpha(fade_alpha2);
+            draw_set_color(c_white);
+            draw_circle(px, py, psize, false);
+        }
     }
 }
 
