@@ -186,6 +186,15 @@ if (variable_global_exists("party_hp") && p < array_length(global.party_hp))
     inst.max_hp = global.party_max_hp[p];
     inst.hp = global.party_hp[p];
 }
+
+// 苏灵兮生命上限调整；同步修正旧存档携带的旧上限，当前生命不因此被强制回复。
+if (global.party[p] == obj_character_1)
+{
+    inst.max_hp = 40;
+    inst.hp = min(inst.hp, inst.max_hp);
+    if (variable_global_exists("party_max_hp") && p < array_length(global.party_max_hp))
+        global.party_max_hp[p] = 40;
+}
 party_insts[p] = inst;
     if (p == 0)
     {
@@ -807,6 +816,7 @@ reset_cards_to_battle_start = function()
 {
 	countdowns = [];
 turn_played_ids = [];
+combo_previous_card_id = -1;
 discover_queue = [];
 attack_used_this_turn = array_create(5, false);
 attack_used_last_turn = array_create(5, false);
@@ -1626,6 +1636,7 @@ countdown_fire = function(_cd)
         if (counts_as_heart_attack && instance_exists(char_3))
         {
             turn_played_ids[array_length(turn_played_ids)] = 256;
+            combo_previous_card_id = 256;
             attack_used_this_turn[3] = true;
             bring_to_front(char_3);
 
