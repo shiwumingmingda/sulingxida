@@ -38,7 +38,7 @@ var _friendship_draw_half = function(_front, _active, _clock, _origin_x, _origin
         for (var _n = 0; _n <= 120; _n++)
         {
             var _a = _rot + _n * 3;
-            var _is_front = sin(degtorad(_a)) >= 0;
+            var _is_front = sin(degtorad(_a)) < 0;
             var _nx = _cx + lengthdir_x(_rx + _layer * 8, _a);
             var _ny = _cy + lengthdir_y(_ry + _layer * 4, _a);
             if (_is_front == _front)
@@ -62,7 +62,7 @@ var _friendship_draw_half = function(_front, _active, _clock, _origin_x, _origin
     for (var _i = 0; _i < 4; _i++)
     {
         var _a2 = _clock * (72 + _i * 7) * (_i mod 2 == 0 ? 1 : -1) + _i * 90;
-        if ((sin(degtorad(_a2)) >= 0) != _front) continue;
+        if ((sin(degtorad(_a2)) < 0) != _front) continue;
         var _sx = _cx + lengthdir_x(_rx, _a2);
         var _sy = _cy + lengthdir_y(_ry, _a2);
         var _size = 4.8 + sin(_clock * 2.1 + _i * 1.4) * 0.9;
