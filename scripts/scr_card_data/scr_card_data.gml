@@ -3238,6 +3238,7 @@ function card_get_object(_n)
         case 17: return obj_card_0017;
         case 18: return obj_card_0018;
         case 19: return obj_card_0019;
+        case 20: return obj_card_0020;
         case 21: return obj_card_0021;
         case 22: return obj_card_0022;
         case 23: return obj_card_0023;
@@ -3263,6 +3264,17 @@ function card_get_object(_n)
         case 44: return obj_card_0044;
         case 45: return obj_card_0045;
         case 46: return obj_card_0046;
+        case 47: return obj_card_0047;
+        case 48: return obj_card_0048;
+        case 49: return obj_card_0049;
+        case 50: return obj_card_0050;
+        case 51: return obj_card_0051;
+        case 52: return obj_card_0052;
+        case 53: return obj_card_0053;
+        case 54: return obj_card_0054;
+        case 55: return obj_card_0055;
+        case 56: return obj_card_0056;
+        case 57: return obj_card_0057;
 
         // 尘
         case 101: return obj_card_0101;
