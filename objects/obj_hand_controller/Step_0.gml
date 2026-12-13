@@ -286,8 +286,8 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
         // ===== 超级火球发射后：原有的飞行 + 命中逻辑 =====
         if (sf_t >= merge_fire_timing.launch_frame && fx_t < merge_fire_timing.hit_ratio)
         {
-            var sf_x = lerp(active_vfx.sx, active_vfx.tx, (sf_t - merge_fire_timing.launch_frame) / (sf_duration * merge_fire_timing.hit_ratio - merge_fire_timing.launch_frame));
-            var sf_y = lerp(active_vfx.sy, active_vfx.ty, (sf_t - 54) / (sf_duration * 0.7 - 54));
+            var sf_x = lerp(active_vfx.sx, active_vfx.tx, (sf_t - merge_fire_timing.launch_frame) / max(1, (sf_duration * merge_fire_timing.hit_ratio - merge_fire_timing.launch_frame)));
+            var sf_y = lerp(active_vfx.sy, active_vfx.ty, (sf_t - merge_fire_timing.launch_frame) / max(1, (sf_duration * merge_fire_timing.hit_ratio - merge_fire_timing.launch_frame)));
             vfx_burst_fire(sf_x, sf_y, 8, 2);
         }
         // 命中爆炸（要确保不早于 54 帧之后才会触发）
