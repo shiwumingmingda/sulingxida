@@ -3246,7 +3246,8 @@ function card_play_effects(_card, _target, _enemy)
                     case 41: obj_hand_controller.card_vfx_add("feast_of_magic", extra_owner); break;
                     case 40: obj_hand_controller.card_vfx_add("element_affinity", extra_owner); break;
                     case 50: obj_hand_controller.card_vfx_add("element_command", extra_owner); break;
-                    case 39: case 43: case 46: obj_hand_controller.card_vfx_add("countdown_magic", extra_owner); break;
+                    case 39: case 43: obj_hand_controller.card_vfx_add("countdown_magic", extra_owner); break;
+                    case 46: obj_hand_controller.card_vfx_add("compress_card", extra_owner); break;
                     case 44: obj_hand_controller.card_vfx_add("wind_garden", extra_owner); break;
                     case 47: case 48: case 51: obj_hand_controller.card_vfx_add("hearth_light", extra_owner); break;
                 }
