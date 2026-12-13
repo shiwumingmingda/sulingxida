@@ -1357,195 +1357,150 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "super_fireball":
         {
-            // ===== 合成火球分步可视化演出 =====
-            // Phase 1 (t=0~0.16): 手牌火球从下方飞出
-            // Phase 2 (t=0.12~0.25): 抽/弃牌堆火球飞来
-            // Phase 3 (t=0.25~0.44): 火球在苏灵兮头顶环绕旋转
-            // Phase 4 (t=0.44~0.66): 火球飞向聚点燃烧
-            // Phase 5 (t=0.66~0.84): 聚点剧烈燃烧膨胀
-            // Phase 6 (t=0.84~): 超级火球飞出 + 命中爆炸
-            
+            // 卡牌本体沿着可见弧线汇入苏灵兮身前；全程使用真实卡牌贴图。
             var gather_x = fx.sx;
             var gather_y = fx.sy;
-            var char_head_y = gather_y - 70;
-            var max_fire_show = 6;
-
-            // ========== 火球本体绘制（Phase 1-4） ==========
             var mfi = obj_hand_controller.merge_fire_info;
+            var duration = max(1, fx.duration);
+            var raw_timer = floor(t * duration);
+            var timing = obj_hand_controller.merge_fire_timing;
+
             if (mfi != noone && variable_struct_exists(mfi, "active") && mfi.active)
             {
-                var inf = mfi;
-                var duration = fx.duration;
-                var raw_timer = floor(t * duration);
-
-                // 计算每张火球的当前位置
-                var fire_positions = [];
-
-                // ★★★ 最可靠：每帧直接从 hand 数组动态找 card_id==1 的位置 ★★★
-                var live_fire_cards = [];
-                for (var lfc = 0; lfc < array_length(obj_hand_controller.hand); lfc++)
+                var cards = [];
+                var hand_cards = variable_struct_exists(mfi, "hand_cards") ? mfi.hand_cards : [];
+                for (var hci = 0; hci < array_length(hand_cards); hci++)
                 {
-                    var lc = obj_hand_controller.hand[lfc];
-                    if (instance_exists(lc) && lc.card_id == 1)
-                        live_fire_cards[array_length(live_fire_cards)] = lc;
+                    var hc = hand_cards[hci];
+                    cards[array_length(cards)] = {
+                        sx: hc.x, sy: hc.y, spr: hc.sprite, inst: hc.inst,
+                        group: 0, order: hci
+                    };
                 }
-                var hand_removed_now = variable_struct_exists(inf, "hand_removed") && inf.hand_removed;
-                var hand_alive = !hand_removed_now && array_length(live_fire_cards) > 0;
-                var hand_use_count = min(inf.hand_count, max_fire_show);
 
-                // Phase 1: 手牌火球从真实卡牌位置飞出 (0-10帧)
-                if (raw_timer < obj_hand_controller.merge_fire_timing.hand_end)
+                var deck_n = min(mfi.deck_count, 6);
+                for (var di = 0; di < deck_n; di++)
+                    cards[array_length(cards)] = {
+                        sx: room_width * 0.115 + di * 13,
+                        sy: room_height * 0.89 - di * 2,
+                        spr: mfi.card_sprite, inst: mfi.text_template,
+                        group: 1, order: di
+                    };
+
+                var discard_n = min(mfi.discard_count, 6);
+                for (var dci = 0; dci < discard_n; dci++)
+                    cards[array_length(cards)] = {
+                        sx: room_width * 0.945 - dci * 13,
+                        sy: room_height * 0.89 - dci * 2,
+                        spr: mfi.card_sprite, inst: mfi.text_template,
+                        group: 2, order: dci
+                    };
+
+                var visible_n = array_length(cards);
+                for (var ci = 0; ci < visible_n; ci++)
                 {
-                    for (var hi = 0; hi < hand_use_count; hi++)
+                    var cd = cards[ci];
+                    var start_x = cd.sx;
+                    var start_y = cd.sy;
+                    var orbit_a = ci * (360 / max(1, visible_n)) - 90;
+                    var orbit_x = gather_x + lengthdir_x(178, orbit_a);
+                    var orbit_y = gather_y - 88 + lengthdir_y(76, orbit_a);
+
+                    var px = start_x;
+                    var py = start_y;
+                    var pscale = 0.42;
+                    var prot = 0;
+
+                    if (raw_timer < timing.orbit_start)
                     {
-                        // 起始位置 = 实时查 hand 数组（不依赖快照）
-                        var h_sx, h_sy;
-                        if (hand_alive && hi < array_length(live_fire_cards))
-                        {
-                            h_sx = live_fire_cards[hi].x;
-                            h_sy = live_fire_cards[hi].y;
-                        }
-                        else
-                        {
-                            h_sx = room_width * (0.2 + 0.6 * (hi + 1) / max(1, hand_use_count + 1));
-                            h_sy = room_height - 100;
-                        }
-                        var h_u = raw_timer / 10;
-                        fire_positions[array_length(fire_positions)] = {
-                            x: lerp(h_sx, h_sx + 20, h_u),
-                            y: lerp(h_sy, h_sy - 50, h_u)
-                        };
+                        // 从真实起点飞到苏灵兮上方的弧形轨道。
+                        var phase_a = clamp(raw_timer / max(1, timing.orbit_start), 0, 1);
+                        var ease_a = phase_a * phase_a * (3 - 2 * phase_a);
+                        px = lerp(start_x, orbit_x, ease_a);
+                        py = lerp(start_y, orbit_y, ease_a) - sin(phase_a * 180) * 42;
+                        prot = lerp(0, (ci mod 2 == 0) ? -12 : 12, ease_a);
                     }
-                }
-                else if (raw_timer < obj_hand_controller.merge_fire_timing.orbit_end)
-                {
-                    // Phase 2+3: 火球飞到环绕位置并旋转 (10-28帧)
-                    var total_show = min(inf.total, max_fire_show);
-                    var phase_t = raw_timer / 28;
-                    var orbit_speed = 8 * 3.14159265 * phase_t;
-                    // 前半段：从卡牌位置飞到环绕轨道
-                    if (raw_timer < 14 && hand_alive)
+                    else if (raw_timer < timing.gather_burst_start)
                     {
-                        for (var ci = 0; ci < hand_use_count; ci++)
-                        {
-                            var c_sx, c_sy;
-                            if (ci < array_length(live_fire_cards))
-                            {
-                                c_sx = live_fire_cards[ci].x;
-                                c_sy = live_fire_cards[ci].y;
-                            }
-                            else
-                            {
-                                c_sx = gather_x; c_sy = gather_y - 80;
-                            }
-                            var c_orbit_a = ci * (2 * 3.14159265 / total_show) + orbit_speed;
-                            var c_orbit_x = gather_x + lengthdir_x(60, c_orbit_a * 180 / 3.14159265);
-                            var c_orbit_y = char_head_y + lengthdir_y(30, c_orbit_a * 180 / 3.14159265);
-                            var c_fly_t = (raw_timer - 10) / 4;
-                            fire_positions[array_length(fire_positions)] = {
-                                x: lerp(c_sx, c_orbit_x, clamp(c_fly_t, 0, 1)),
-                                y: lerp(c_sy - 50, c_orbit_y, clamp(c_fly_t, 0, 1))
-                            };
-                        }
+                        // 在头顶环绕，卡牌保持完整可辨认。
+                        var orbit_t = (raw_timer - timing.orbit_start) / max(1, timing.gather_burst_start - timing.orbit_start);
+                        var spin_a = orbit_a + orbit_t * 230;
+                        px = gather_x + lengthdir_x(178 - orbit_t * 28, spin_a);
+                        py = gather_y - 88 + lengthdir_y(76 - orbit_t * 10, spin_a);
+                        prot = sin(orbit_t * 360 + ci * 35) * 8;
+                    }
+                    else if (raw_timer < timing.launch_frame)
+                    {
+                        // 最后收束：卡牌向火光聚点汇入，持续缩小。
+                        var gather_t = clamp((raw_timer - timing.gather_burst_start) /
+                            max(1, timing.launch_frame - timing.gather_burst_start), 0, 1);
+                        var gather_ease = gather_t * gather_t * (3 - 2 * gather_t);
+                        var final_a = orbit_a + gather_t * 300;
+                        var ring_x = gather_x + lengthdir_x(150 * (1 - gather_ease), final_a);
+                        var ring_y = gather_y - 65 + lengthdir_y(65 * (1 - gather_ease), final_a);
+                        px = lerp(ring_x, gather_x, gather_ease);
+                        py = lerp(ring_y, gather_y, gather_ease);
+                        pscale = lerp(0.42, 0.035, gather_ease);
+                        prot = lerp(prot, 0, gather_ease);
                     }
                     else
                     {
-                        // 后半段：在环绕轨道上旋转
-                        for (var oi = 0; oi < total_show; oi++)
-                        {
-                            var orbit_a = oi * (2 * 3.14159265 / total_show) + orbit_speed;
-                            var orbit_r = 60 + sin(phase_t * 3.14159265 * 2) * 8;
-                            fire_positions[array_length(fire_positions)] = {
-                                x: gather_x + lengthdir_x(orbit_r, orbit_a * 180 / 3.14159265),
-                                y: char_head_y + lengthdir_y(orbit_r * 0.45, orbit_a * 180 / 3.14159265)
-                            };
-                        }
+                        // 卡牌已完全进入火光，不再绘制。
+                        continue;
                     }
-                }
-                else if (raw_timer < obj_hand_controller.merge_fire_timing.launch_frame)
-                {
-                    // Phase 4+5: 火球从环绕飞向聚点 (28-54帧)
-                    var total_show2 = min(inf.total, max_fire_show);
-                    var fly_t = clamp((raw_timer - 28) / 26, 0, 1);
-                    for (var fi = 0; fi < total_show2; fi++)
-                    {
-                        var final_a = fi * (2 * 3.14159265 / total_show2) + 4 * 3.14159265 * fly_t;
-                        var ox2 = gather_x + lengthdir_x(60, final_a * 180 / 3.14159265);
-                        var oy2 = char_head_y + lengthdir_y(30, final_a * 180 / 3.14159265);
-                        var ease_t = 1 - power(1 - fly_t, 2);
-                        fire_positions[array_length(fire_positions)] = {
-                            x: lerp(ox2, gather_x, ease_t),
-                            y: lerp(oy2, gather_y, ease_t),
-                            scale: 1 - fly_t * 0.5
-                        };
-                    }
-                }
 
-                // 绘制每张火球（彩色圆 + 发光核心）
-                gpu_set_blendmode(1);
-                for (var fp_i = 0; fp_i < array_length(fire_positions); fp_i++)
-                {
-                    var fp = fire_positions[fp_i];
-                    var fscale = variable_struct_exists(fp, "scale") ? fp.scale : 1;
-                    var f_r = 16 * fscale;
-                    
-                    draw_set_alpha(alpha * 0.7);
-                    draw_set_color(make_color_rgb(255, 80, 20));
-                    draw_circle(fp.x, fp.y, f_r + 4, false);
-                    draw_set_alpha(alpha);
-                    draw_set_color(make_color_rgb(255, 150, 40));
-                    draw_circle(fp.x, fp.y, f_r, false);
-                    draw_set_color(make_color_rgb(255, 230, 100));
-                    draw_circle(fp.x - 3, fp.y - 3, f_r * 0.45, false);
-                    draw_set_color(c_white);
-                    draw_circle(fp.x - 5, fp.y - 5, f_r * 0.2, false);
+                    var card_alpha = (raw_timer >= timing.launch_frame - 5)
+                        ? clamp((timing.launch_frame - raw_timer) / 5, 0, 1) : 1;
+                    if (sprite_exists(cd.spr))
+                    {
+                        draw_sprite_ext(cd.spr, 0, px, py, pscale, pscale, prot,
+                            c_white, card_alpha);
+                        if (instance_exists(cd.inst) && pscale > 0.15)
+                            card_draw_text(cd.inst, cd.spr, px, py, pscale, pscale, prot);
+                    }
                 }
-                gpu_set_blendmode(0);
             }
 
-            // ========== 聚点燃烧 + 超级火球飞出 ==========
+            // 聚点火焰：卡牌进入火光后才消失，随后火焰膨胀并发射。
             gpu_set_blendmode(1);
-            var gather_end_t = obj_hand_controller.merge_fire_timing.launch_frame / max(1, duration);
+            var gather_end_t = timing.launch_frame / duration;
             if (t < gather_end_t)
             {
-                // Phase 5: 聚点核心剧烈燃烧膨胀 (t=0.66~0.84)
-                var gather_p = t / gather_end_t;
-                var core_grow = 20 + gather_p * 55 + sin(t * 28) * 8;
-                
-                draw_set_alpha(alpha * 0.35 * gather_p);
-                draw_set_color(make_color_rgb(255, 60, 15));
-                draw_circle(gather_x, gather_y, core_grow + 35 + sin(t * 18) * 10, false);
-                draw_set_alpha(alpha * 0.6 * gather_p);
-                draw_set_color(make_color_rgb(255, 100, 20));
+                var gather_p = clamp(t / max(0.001, gather_end_t), 0, 1);
+                var core_grow = 18 + gather_p * 72 + sin(t * 24) * 9;
+                draw_set_alpha(alpha * 0.32 * gather_p);
+                draw_set_color(make_color_rgb(255, 55, 12));
+                draw_circle(gather_x, gather_y, core_grow + 42, false);
+                draw_set_alpha(alpha * 0.65 * gather_p);
+                draw_set_color(make_color_rgb(255, 105, 20));
                 draw_circle(gather_x, gather_y, core_grow, false);
                 draw_set_alpha(alpha * gather_p);
-                draw_set_color(make_color_rgb(255, 200, 70));
-                draw_circle(gather_x, gather_y, core_grow * 0.6, false);
+                draw_set_color(make_color_rgb(255, 205, 75));
+                draw_circle(gather_x, gather_y, core_grow * 0.58, false);
                 draw_set_color(c_white);
-                draw_circle(gather_x - 8, gather_y - 8, core_grow * 0.28, false);
+                draw_circle(gather_x - 8, gather_y - 8, core_grow * 0.25, false);
             }
             else
             {
-                // Phase 6: 超级火球飞向敌人
-                var hit_t = max(obj_hand_controller.merge_fire_timing.hit_ratio, obj_hand_controller.merge_fire_timing.hit_min_frame / max(1, duration));
+                var hit_t = max(timing.hit_ratio, timing.hit_min_frame / duration);
                 var super_p = clamp((t - gather_end_t) / max(0.001, hit_t - gather_end_t), 0, 1);
                 var super_x = lerp(fx.sx, fx.tx, super_p);
                 var super_y = lerp(fx.sy, fx.ty, super_p);
-                draw_set_alpha(alpha * 0.5);
+                draw_set_alpha(alpha * 0.48);
                 draw_set_color(make_color_rgb(255, 55, 10));
                 draw_circle(super_x, super_y, 62 + sin(t * 20) * 9, false);
                 draw_set_alpha(alpha);
-                draw_set_color(make_color_rgb(255, 100, 20));
+                draw_set_color(make_color_rgb(255, 105, 20));
                 draw_circle(super_x, super_y, 48, false);
                 draw_set_color(make_color_rgb(255, 195, 65));
                 draw_circle(super_x, super_y, 31, false);
                 draw_set_color(c_white);
                 draw_circle(super_x - 9, super_y - 9, 13, false);
             }
-            // 命中爆炸
-            if (t > max(obj_hand_controller.merge_fire_timing.hit_ratio, obj_hand_controller.merge_fire_timing.hit_min_frame / max(1, duration)))
+
+            if (t > max(timing.hit_ratio, timing.hit_min_frame / duration))
             {
-                var super_hit = clamp((t - 0.85) / 0.15, 0, 1);
+                var super_hit = clamp((t - max(timing.hit_ratio, timing.hit_min_frame / duration)) / 0.1, 0, 1);
                 draw_set_color(make_color_rgb(255, 95, 15));
                 draw_circle(fx.tx, fx.ty, 55 + super_hit * 140, true);
                 for (var super_ray = 0; super_ray < 12; super_ray++)
