@@ -109,7 +109,7 @@ function card_get_description(_inst)
         case 5:  return "抽" + string(card_current_draw(_inst)) + "张牌。倒计时1：获得2费";
         case 7:  return "每回合开始时，倒计时1：将一张随机的元素牌洗入你的抽牌堆";
         case 11: return "获得" + string(card_current_armor_of(_inst, ArmorType.GENERAL)) + "点护甲和"
-                      + string(card_current_armor_of(_inst, ArmorType.MAGIC)) + "点魔法护甲";
+                      + string(card_current_armor_of(_inst, ArmorType.MAGIC)) + "点法术护甲";
         case 12: return "获得" + string(card_current_armor_of(_inst, ArmorType.GENERAL))
                       + "点护甲，直到下回合开始之前，当你损失护甲后，将一张【火球】置入抽牌堆";
         case 13: return "获得" + string(card_current_armor_of(_inst, ArmorType.GENERAL))
@@ -118,35 +118,46 @@ function card_get_description(_inst)
         case 15: return "获得1费。倒计时1：获得1费";
         case 16: return "消耗，获得1点魔力，倒计时1：获得1点魔力。倒计时2：获得1点魔力";
         case 17: return "移动，获得" + string(card_current_armor_of(_inst, ArmorType.GENERAL)) + "点护甲。若你本回合使用过【风刃】，抽一张牌";
-        case 18: return "选择一张初始牌并将其置入你的手牌";
+        case 18: return "选择并获得两张初始牌";
         case 19: return "对敌方角色造成" + string(card_current_damage(_inst)) + "点伤害。若击杀目标则将一张0费的【火球】置入手牌";
         case 21: return "抽" + string(card_current_draw(_inst)) + "张牌，获得" + string(card_current_status(_inst, StatusType.TEMP_MAGIC)) + "点临时魔力。若你本回合使用过两种不同的初始牌，获得" + string(card_current_value(_inst, EffectType.GAIN_ENERGY)) + "点费用";
         case 22: return "造成" + string(card_effect_at(_inst, 0)) + "点魔法伤害。若目标被冻结，则额外造成"
                       + string(card_effect_at(_inst, 1)) + "点魔法伤害";
-        case 24: return "消耗一张【风刃】，令你手牌中的所有【火球】造成的伤害+3";
-        case 25: return "从抽牌堆抽取五张【风刃】";
+        case 24: return "消耗一张【风刃】，令你手牌、抽牌堆和弃牌堆中的所有【火球】伤害+3";
+        case 25: return "从抽牌堆抽取所有【风刃】";
         case 26: return "本角色使用的下一张技能牌额外结算1次";
         case 27: return "倒计时2：将三张【火球】置入手牌，并令其均变为0费和伤害+2";
-        case 23: return "你每回合打出的第一张初始牌视为进行一次合成强化";
+        case 23: return "虚无。每回合打出的第一张初始牌中的数字翻倍";
         case 28: return "获得五张伤害-2的【火球】，并将其依次打出";
-        case 29: return "消耗一张【火球】，对所有敌人造成等同于该【火球】的伤害";
+        case 29: return "消耗一张【火球】，对所有敌人造成等同于该【火球】伤害+4的魔法伤害";
         case 30: return "消耗任意张【风刃】，获得等同于其伤害总和两倍的护甲";
         case 31: return "消耗一张【风刃】，令敌方前排移动。本回合【风刃】伤害+2";
-        case 32: return "你使用的下一张【霜落】会对其他敌方角色各重复一次";
-        case 33: return "消耗一张【霜落】，令一名敌人获得冻结";
+        case 32: return "你使用的下一张【霜落】会对所有敌方角色各重复一次";
+        case 33: return "消耗一张【霜落】，令一名敌人获得3层寒冷";
         case 34: return "消耗一张【岩盾】，造成等同于你所有护甲总和的物理伤害";
         case 36: return "令你手中的所有牌获得保留一回合";
         case 35: return "将你的一张手牌变为【岩盾】。本回合【岩盾】还会令角色移动至前场，且获得的所有护甲翻倍";
         case 37: return "回合开始时，发现一张本角色的牌，若你在本回合使用，获得1费";
-        case 39: return "令本角色所有的倒计时-1";
+        case 39: return "令本角色所有的倒计时-1，抽一张牌";
         case 38: return "随机视为使用一张本角色的初始牌，并将该初始牌的复制置入手牌";
         case 41: return "消耗，将本角色的所有初始牌各一张置入你的手牌，将其变为0费。然后回复" + string(card_current_value(_inst, EffectType.HEAL)) + "点体力值";
         case 40: return "消耗。令你手牌、抽牌堆、弃牌堆中的所有苏灵兮初始牌各进行一次合成强化";
-        case 42: return "所有友方角色获得倒计时1：若本角色上回合没有使用过攻击牌，获得10点护甲（实际护甲还会受到各角色敏捷影响）";
         case 43: return "在本局对战剩余时间内，每回合当本角色第一次从手牌中打出初始牌时，倒计时1：视为使用该初始牌";
         case 45: return "将你手牌、抽牌堆和弃牌堆中的所有【火球】合成为一张，然后使用并消耗";
         case 46: return "消耗。选择手牌中的一张初始牌，将其消耗。倒计时2：将一张其合成强化后的置入手牌";
         case 44: return "将十张【风刃】置入你的手牌。每回合开始时，将一张【风刃】置入你的手牌";
+        case 20: return "掩护施法\n远程。造成" + string(card_current_damage(_inst)) + "点魔法伤害";
+        case 47: return "明焰照归途\n抽2张牌";
+        case 48: return "烛火\n获得6点护甲和4点临时魔力";
+        case 49: return "元素余烬\n本回合每使用或消耗一张初始牌，下回合额外获得1费";
+        case 50: return "号令元素\n消耗。将四张初始牌置入你的手牌，本回合变为0费，并将一张【脱力】洗入抽牌堆";
+        case 51: return "星星之火\n消耗。在回合结束时，恢复4点体力";
+        case 52: return "聚精会神\n获得1点魔力。每回合开始时，倒计时1：获得5点护甲";
+        case 53: return "休闲时光\n消耗。将所有本角色手牌置入弃牌堆，获得2费";
+        case 54: return "星火照彻永夜\n消耗";
+        case 55: return "描绘下一场明天\n消耗。倒计时1：抽2张牌，获得1费";
+        case 56: return "脱力\n抽到时消耗，失去1费";
+        case 57: return "友谊\n在本局对战剩余时间内，你的初始牌具有保留";
 
 
         
