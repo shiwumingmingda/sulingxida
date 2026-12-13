@@ -287,18 +287,41 @@ state_card_vfx = [];
 reading_flip_active = false;
 reading_flip_timer = 0;
 reading_flip_owner = noone;
-reading_flip_queue = [];
+reading_flip_pending = false;
+reading_flip_pool = [];
+reading_flip_count = 3;
+reading_flip_tag = "";
+
+// 每场战斗每张永久状态牌只登记一次，避免能力重复叠加。
+battle_permanent_cards = [];
+battle_permanent_card_seen = function(_card_id)
+{
+    for (var pci = 0; pci < array_length(battle_permanent_cards); pci++)
+        if (battle_permanent_cards[pci] == _card_id) return true;
+
+    battle_permanent_cards[array_length(battle_permanent_cards)] = _card_id;
+    return false;
+};
 
 state_card_vfx_set = function(_owner, _card_id)
 {
     if (!instance_exists(_owner)) return;
 
-    // 普通状态牌互相覆盖；标记为整场战斗持续的状态，其能力和特效都独立保留。
+    // 同一张永久状态只保留一套特效；不同永久状态可以共存。
+    // 普通状态牌仍然只有一张：新普通状态会替换旧普通状态，但不会清除永久状态。
     for (var svi = array_length(state_card_vfx) - 1; svi >= 0; svi--)
     {
-        if (state_card_vfx[svi].owner == _owner
-        && !card_state_is_permanent(state_card_vfx[svi].card_id)
-        && !card_state_is_permanent(_card_id))
+        if (state_card_vfx[svi].owner != _owner) continue;
+
+        if (state_card_vfx[svi].card_id == _card_id)
+        {
+            if (card_state_is_permanent(_card_id)) return;
+            array_delete(state_card_vfx, svi, 1);
+            continue;
+        }
+
+        if (!card_state_is_permanent(_card_id)
+        && !card_state_is_permanent(state_card_vfx[svi].card_id))
             array_delete(state_card_vfx, svi, 1);
     }
 
@@ -1191,10 +1214,12 @@ focus_guard_active = false;
 relax_discard_count = 0;
 if (instance_exists(char_1)) char_1.friendship_active = false;
 discover_queue = [];
-reading_flip_queue = [];
+reading_flip_pending = false;
+reading_flip_pool = [];
 reading_flip_active = false;
 reading_flip_timer = 0;
 reading_flip_owner = noone;
+battle_permanent_cards = [];
 attack_used_this_turn = array_create(5, false);
 attack_used_last_turn = array_create(5, false);
 team_echo_used = array_create(5, false);
