@@ -780,3 +780,233 @@ if (shuffle_fx_timer > 0)
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
 }
+ 
+// ---------------------------------
+// 苏灵兮卡牌动态特效（纯 GML 绘制，无新增 Sprite）
+// ---------------------------------
+for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_index++)
+{
+    var fx = card_vfx[vfx_draw_index];
+    var t = clamp(fx.timer / fx.duration, 0, 1);
+    var fade_in = clamp(t * 7, 0, 1);
+    var fade_out = clamp((1 - t) * 6, 0, 1);
+    var alpha = min(fade_in, fade_out);
+    var travel = clamp(t / 0.72, 0, 1);
+    var travel_ease = travel * travel * (3 - 2 * travel);
+    var px = lerp(fx.sx, fx.tx, travel_ease);
+    var py = lerp(fx.sy, fx.ty, travel_ease);
+
+    switch (fx.kind)
+    {
+        case "fireball":
+        {
+            var tail_dir = point_direction(fx.sx, fx.sy, fx.tx, fx.ty) + 180;
+            for (var flame_i = 3; flame_i >= 1; flame_i--)
+            {
+                var tail_dist = flame_i * 13 * travel_ease;
+                var tail_x = px + lengthdir_x(tail_dist, tail_dir);
+                var tail_y = py + lengthdir_y(tail_dist, tail_dir);
+                draw_set_alpha(alpha * (0.18 + 0.13 * (4 - flame_i)));
+                draw_set_color(make_color_rgb(255, 65, 18));
+                draw_circle(tail_x, tail_y, 5 + (4 - flame_i) * 1.5, false);
+            }
+
+            draw_set_alpha(alpha);
+            draw_set_color(make_color_rgb(255, 65, 20));
+            draw_circle(px, py, 13 + sin(t * 18) * 2, false);
+            draw_set_color(make_color_rgb(255, 185, 45));
+            draw_circle(px, py, 8, false);
+            draw_set_color(make_color_rgb(255, 245, 190));
+            draw_circle(px - 2, py - 2, 3, false);
+
+            if (t > 0.68)
+            {
+                var hit = clamp((t - 0.68) / 0.32, 0, 1);
+                draw_set_alpha(alpha * (1 - hit * 0.35));
+                draw_set_color(make_color_rgb(255, 105, 25));
+                draw_circle(fx.tx, fx.ty, 12 + hit * 34, true);
+                draw_set_color(make_color_rgb(255, 215, 100));
+                draw_circle(fx.tx, fx.ty, 6 + hit * 20, true);
+                for (var fire_ray = 0; fire_ray < 8; fire_ray++)
+                {
+                    var ray_dir = fire_ray * 45 + t * 90;
+                    var ray_len = 12 + hit * 22;
+                    draw_line_width(
+                        fx.tx + lengthdir_x(7, ray_dir), fx.ty + lengthdir_y(7, ray_dir),
+                        fx.tx + lengthdir_x(ray_len, ray_dir), fx.ty + lengthdir_y(ray_len, ray_dir), 2);
+                }
+            }
+        }
+        break;
+
+        case "wind_blade":
+        {
+            var slash_dir = point_direction(fx.sx, fx.sy, fx.tx, fx.ty);
+            var first_phase = clamp((t - 0.08) / 0.36, 0, 1);
+            if (first_phase > 0 && first_phase < 1)
+            {
+                var slash_x = lerp(fx.sx, fx.tx, first_phase);
+                var slash_y = lerp(fx.sy, fx.ty, first_phase);
+                var slash_angle = slash_dir + 28;
+                draw_set_alpha(alpha * (1 - first_phase * 0.25));
+                draw_set_color(make_color_rgb(70, 235, 245));
+                draw_line_width(
+                    slash_x + lengthdir_x(25, slash_angle + 155), slash_y + lengthdir_y(25, slash_angle + 155),
+                    slash_x + lengthdir_x(25, slash_angle - 25), slash_y + lengthdir_y(25, slash_angle - 25), 5);
+                draw_set_color(c_white);
+                draw_line_width(
+                    slash_x + lengthdir_x(19, slash_angle + 155), slash_y + lengthdir_y(19, slash_angle + 155),
+                    slash_x + lengthdir_x(19, slash_angle - 25), slash_y + lengthdir_y(19, slash_angle - 25), 2);
+            }
+
+            var second_phase = clamp((t - 0.54) / 0.38, 0, 1);
+            if (second_phase > 0)
+            {
+                var second_x = lerp(fx.sx, fx.tx, second_phase);
+                var second_y = lerp(fx.sy, fx.ty, second_phase);
+                var second_angle = slash_dir - 24;
+                draw_set_alpha(alpha * (1 - second_phase * 0.2));
+                draw_set_color(make_color_rgb(170, 250, 255));
+                draw_line_width(
+                    second_x + lengthdir_x(34, second_angle + 145), second_y + lengthdir_y(34, second_angle + 145),
+                    second_x + lengthdir_x(34, second_angle - 35), second_y + lengthdir_y(34, second_angle - 35), 4);
+                draw_set_color(c_white);
+                draw_line_width(
+                    second_x + lengthdir_x(26, second_angle + 145), second_y + lengthdir_y(26, second_angle + 145),
+                    second_x + lengthdir_x(26, second_angle - 35), second_y + lengthdir_y(26, second_angle - 35), 2);
+            }
+        }
+        break;
+
+        case "frost_fall":
+        {
+            if (t < 0.72)
+            {
+                var shard_angle = point_direction(fx.sx, fx.sy, fx.tx, fx.ty) + 90;
+                var shard_size = 17;
+                var tip_x = px + lengthdir_x(shard_size, shard_angle);
+                var tip_y = py + lengthdir_y(shard_size, shard_angle);
+                var left_x = px + lengthdir_x(shard_size * 0.55, shard_angle + 145);
+                var left_y = py + lengthdir_y(shard_size * 0.55, shard_angle + 145);
+                var right_x = px + lengthdir_x(shard_size * 0.55, shard_angle - 145);
+                var right_y = py + lengthdir_y(shard_size * 0.55, shard_angle - 145);
+
+                draw_set_alpha(alpha);
+                draw_set_color(make_color_rgb(70, 190, 255));
+                draw_triangle(tip_x, tip_y, left_x, left_y, right_x, right_y, false);
+                draw_set_color(c_white);
+                draw_line_width(px, py, tip_x, tip_y, 2);
+            }
+            else
+            {
+                var frost_hit = clamp((t - 0.72) / 0.28, 0, 1);
+                draw_set_alpha(alpha * (1 - frost_hit * 0.25));
+                draw_set_color(make_color_rgb(90, 210, 255));
+                draw_circle(fx.tx, fx.ty, 8 + frost_hit * 35, true);
+                draw_set_color(make_color_rgb(205, 245, 255));
+                draw_circle(fx.tx, fx.ty, 4 + frost_hit * 20, true);
+                for (var ice_ray = 0; ice_ray < 6; ice_ray++)
+                {
+                    var ice_dir = ice_ray * 60 + 30;
+                    draw_line_width(
+                        fx.tx + lengthdir_x(8, ice_dir), fx.ty + lengthdir_y(8, ice_dir),
+                        fx.tx + lengthdir_x(18 + frost_hit * 24, ice_dir),
+                        fx.ty + lengthdir_y(18 + frost_hit * 24, ice_dir), 3);
+                }
+            }
+        }
+        break;
+
+        case "ignite":
+        {
+            var ignite_width = 4 + sin(t * 20) * 2;
+            draw_set_alpha(alpha * 0.5);
+            draw_set_color(make_color_rgb(255, 75, 15));
+            draw_line_width(fx.sx, fx.sy, px, py, ignite_width + 7);
+            draw_set_alpha(alpha);
+            draw_set_color(make_color_rgb(255, 145, 35));
+            draw_line_width(fx.sx, fx.sy, px, py, ignite_width);
+            draw_set_color(make_color_rgb(255, 235, 160));
+            draw_line_width(fx.sx, fx.sy, px, py, 2);
+
+            if (t > 0.62)
+            {
+                var ignite_hit = clamp((t - 0.62) / 0.38, 0, 1);
+                var ignite_dir = point_direction(fx.sx, fx.sy, fx.tx, fx.ty);
+                draw_set_alpha(alpha);
+                draw_set_color(make_color_rgb(255, 85, 20));
+                draw_circle(fx.tx, fx.ty, 9 + ignite_hit * 28, true);
+                draw_set_color(make_color_rgb(255, 205, 80));
+                draw_circle(fx.tx, fx.ty, 4 + ignite_hit * 14, true);
+                for (var ignite_ray = 0; ignite_ray < 10; ignite_ray++)
+                {
+                    var flame_dir = ignite_ray * 36 + ignite_dir * 0.15;
+                    draw_line_width(
+                        fx.tx + lengthdir_x(7, flame_dir), fx.ty + lengthdir_y(7, flame_dir),
+                        fx.tx + lengthdir_x(14 + ignite_hit * 25, flame_dir),
+                        fx.ty + lengthdir_y(14 + ignite_hit * 25, flame_dir), 3);
+                }
+            }
+        }
+        break;
+
+        case "cover_casting":
+        {
+            var cover_dir = point_direction(fx.sx, fx.sy, fx.tx, fx.ty);
+            var cover_x = lerp(fx.sx, fx.tx, travel_ease);
+            var cover_y = lerp(fx.sy, fx.ty, travel_ease);
+
+            draw_set_alpha(alpha * 0.45);
+            draw_set_color(make_color_rgb(70, 155, 255));
+            draw_circle(cover_x, cover_y, 16 + sin(t * 16) * 3, true);
+            draw_set_alpha(alpha);
+            draw_set_color(make_color_rgb(115, 195, 255));
+            draw_circle(cover_x, cover_y, 9, true);
+            draw_set_color(make_color_rgb(235, 250, 255));
+            draw_circle(cover_x, cover_y, 4, true);
+            draw_line_width(
+                cover_x + lengthdir_x(15, cover_dir + 145), cover_y + lengthdir_y(15, cover_dir + 145),
+                cover_x + lengthdir_x(15, cover_dir - 145), cover_y + lengthdir_y(15, cover_dir - 145), 2);
+
+            if (fx.complex)
+            {
+                var ally_x_now = instance_exists(fx.ally) ? fx.ally.x : fx.ally_x;
+                var ally_y_now = instance_exists(fx.ally) ? fx.ally.y : fx.ally_y;
+                var pulse_t = (t * 2.4) mod 1;
+                var pulse_x = lerp(ally_x_now, fx.sx, pulse_t);
+                var pulse_y = lerp(ally_y_now, fx.sy, pulse_t);
+
+                draw_set_alpha(alpha * 0.55);
+                draw_set_color(make_color_rgb(90, 190, 255));
+                draw_line_width(ally_x_now, ally_y_now, fx.sx, fx.sy, 3);
+                draw_set_alpha(alpha);
+                draw_set_color(make_color_rgb(200, 240, 255));
+                draw_circle(pulse_x, pulse_y, 5 + sin(t * 22) * 2, true);
+
+                var shield_radius = 25 + sin(t * 20) * 4;
+                draw_set_color(make_color_rgb(105, 205, 255));
+                draw_circle(ally_x_now, ally_y_now, shield_radius, true);
+                draw_set_color(make_color_rgb(225, 250, 255));
+                for (var shield_side = 0; shield_side < 6; shield_side++)
+                {
+                    var shield_a1 = shield_side * 60;
+                    var shield_a2 = (shield_side + 1) * 60;
+                    draw_line_width(
+                        ally_x_now + lengthdir_x(shield_radius, shield_a1),
+                        ally_y_now + lengthdir_y(shield_radius, shield_a1),
+                        ally_x_now + lengthdir_x(shield_radius, shield_a2),
+                        ally_y_now + lengthdir_y(shield_radius, shield_a2), 2);
+                }
+                draw_set_alpha(alpha * 0.7);
+                draw_set_color(make_color_rgb(135, 220, 255));
+                draw_circle(ally_x_now, ally_y_now, 38 + sin(t * 16) * 5, true);
+            }
+        }
+        break;
+    }
+}
+
+draw_set_alpha(1);
+draw_set_color(c_white);
+draw_set_halign(fa_left);
+draw_set_valign(fa_top);
