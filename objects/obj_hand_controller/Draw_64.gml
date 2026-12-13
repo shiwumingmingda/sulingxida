@@ -698,17 +698,11 @@ if (pile_view_active)
         sample_h = sprite_get_height(pile_view_cards[0].sprite_index) * pile_view_card_scale;
     }
 
-    // 卡牌横向铺满屏幕，不再挤在正中央。
-    // 卡牌按实际宽度紧凑排列，整个卡牌网格居中，两侧保留更宽的空白。
-    var gap_x = 24;
-    var grid_width = cols * sample_w + max(0, cols - 1) * gap_x;
-    if (grid_width > room_width - 80)
-    {
-        gap_x = max(8, (room_width - 80 - cols * sample_w) / max(1, cols - 1));
-        grid_width = cols * sample_w + max(0, cols - 1) * gap_x;
-    }
-    var first_x = (room_width - grid_width) * 0.5 + sample_w * 0.5;
-    var gap_y = pile_view_row_height;
+    // 固定三列：卡牌之间保留适度空隙，整组严格居中。
+    var gap_x = 28;
+    var column_step = sample_w + gap_x;
+    var first_x = room_width * 0.5 - (cols - 1) * column_step * 0.5;
+    var gap_y = max(pile_view_row_height, sample_h + 28);
     var start_y = 230;
     var bottom_limit = room_height * 0.84;
     var visible_rows = max(1, floor((bottom_limit - start_y - sample_h * 0.5) / gap_y) + 1);
@@ -768,12 +762,19 @@ if (shuffle_fx_timer > 0)
             - wave * (55 + (si mod 3) * 18);
         var card_angle = sin(phase * pi * 2 + si) * 24;
 
-        draw_set_color(make_color_rgb(55, 85, 135));
-        draw_rectangle(sx - 12, sy - 18, sx + 12, sy + 18, false);
-        draw_set_color(make_color_rgb(165, 205, 245));
-        draw_rectangle(sx - 12, sy - 18, sx + 12, sy + 18, true);
+        // 放大卡背并加入内框，避免小碎片般的视觉效果。
+        draw_set_alpha(fade * 0.28);
+        draw_set_color(c_black);
+        draw_rectangle(sx - 27 + 5, sy - 39 + 6, sx + 27 + 5, sy + 39 + 6, false);
+        draw_set_alpha(fade);
+        draw_set_color(make_color_rgb(35, 58, 105));
+        draw_rectangle(sx - 27, sy - 39, sx + 27, sy + 39, false);
+        draw_set_color(make_color_rgb(150, 195, 245));
+        draw_rectangle(sx - 27, sy - 39, sx + 27, sy + 39, true);
+        draw_set_color(make_color_rgb(105, 155, 220));
+        draw_rectangle(sx - 20, sy - 32, sx + 20, sy + 32, true);
         draw_set_color(c_white);
-        draw_text_transformed(sx, sy, "✦", 0.7, 0.7, card_angle);
+        draw_text_transformed(sx, sy, "✦", 1.15, 1.15, card_angle);
     }
     draw_set_alpha(1);
     draw_set_halign(fa_left);
