@@ -1355,6 +1355,98 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         }
         break;
 
+        case "rock_shield":
+        {
+            // 岩盾：厚重石板从角色脚下升起，围绕身体闭合成护壁。
+            var rock_p = clamp(t, 0, 1);
+            var rock_rise = clamp(rock_p / 0.34, 0, 1);
+            var rock_hold = clamp((rock_p - 0.34) / 0.42, 0, 1);
+            var rock_fade = clamp((rock_p - 0.78) / 0.22, 0, 1);
+            var rock_cx = fx.tx;
+            var rock_cy = fx.ty + 8;
+            var rock_shake = (rock_p < 0.34) ? sin(rock_p * 95) * (1 - rock_rise) * 5 : 0;
+
+            // 脚下的土黄色法阵与向外扩散的地脉裂纹。
+            draw_set_alpha(alpha * (1 - rock_fade) * 0.55);
+            draw_set_color(make_color_rgb(164, 125, 75));
+            draw_circle(rock_cx, rock_cy + 42, 24 + rock_rise * 72, false);
+            draw_set_alpha(alpha * (1 - rock_fade) * 0.8);
+            draw_set_color(make_color_rgb(220, 183, 112));
+            for (var rune_i = 0; rune_i < 8; rune_i++)
+            {
+                var rune_a = rune_i * 45 + rock_p * 24;
+                var rune_r = 34 + rock_rise * 48;
+                draw_line_width(rock_cx + lengthdir_x(rune_r, rune_a),
+                    rock_cy + 42 + lengthdir_y(rune_r * 0.34, rune_a),
+                    rock_cx + lengthdir_x(rune_r + 17, rune_a + 8),
+                    rock_cy + 42 + lengthdir_y((rune_r + 17) * 0.34, rune_a + 8), 3);
+            }
+
+            // 六块不规则石质护板从地面升起，前后错落，围成半环。
+            for (var slab_i = 0; slab_i < 6; slab_i++)
+            {
+                var slab_a = 205 + slab_i * 30;
+                var slab_x = rock_cx + lengthdir_x(64, slab_a);
+                var slab_base_y = rock_cy + 48 + lengthdir_y(18, slab_a);
+                var slab_h = (58 + (slab_i mod 3) * 9) * rock_rise;
+                var slab_w = 17 + (slab_i mod 2) * 4;
+                var slab_y = slab_base_y - slab_h * 0.5 + rock_shake;
+
+                var slab_sway = sin(rock_p * 42 + slab_i * 51) * (1 - rock_rise) * 5;
+                var sx0 = slab_x - slab_w + slab_sway;
+                var sx1 = slab_x + slab_w + slab_sway;
+                var sy0 = slab_y - slab_h * 0.5;
+                var sy1 = slab_y + slab_h * 0.5;
+
+                draw_set_alpha(alpha * (1 - rock_fade));
+                draw_set_color(make_color_rgb(83, 91, 94));
+                draw_triangle(sx0, sy1, sx0 + 5, sy0, sx1, sy0 + 7, false);
+                draw_triangle(sx0, sy1, sx1, sy0 + 7, sx1 - 4, sy1 - 5, false);
+                draw_set_color(make_color_rgb(143, 151, 145));
+                draw_line_width(sx0 + 4, sy1 - 4, sx0 + 8, sy0 + 5, 4);
+                draw_line_width(sx0 + 8, sy0 + 5, sx1 - 3, sy0 + 11, 3);
+                draw_set_color(make_color_rgb(205, 185, 139));
+                draw_line_width(sx0 + 8, sy0 + 14, sx0 + 13, sy0 + 29, 2);
+
+                // 石板上的发光裂隙，强调岩层内部的力量。
+                if (rock_p > 0.2 && rock_p < 0.88)
+                {
+                    draw_set_alpha(alpha * (1 - rock_fade) * 0.8);
+                    draw_set_color(make_color_rgb(231, 190, 112));
+                    draw_line_width(slab_x - 2, sy0 + 15, slab_x + 4, sy0 + 28, 2);
+                    draw_line_width(slab_x + 4, sy0 + 28, slab_x - 3, sy0 + 39, 2);
+                }
+            }
+
+            // 护壁闭合瞬间的厚重冲击波与碎石。
+            if (rock_p < 0.48)
+            {
+                var rock_impact = clamp((rock_p - 0.18) / 0.3, 0, 1);
+                draw_set_alpha(alpha * (1 - rock_impact) * 0.45);
+                draw_set_color(make_color_rgb(191, 157, 103));
+                draw_circle(rock_cx, rock_cy + 30, 24 + rock_impact * 112, false);
+                for (var debris_i = 0; debris_i < 10; debris_i++)
+                {
+                    var debris_a = debris_i * 36 + 11;
+                    var debris_d = 26 + rock_impact * 74;
+                    var debris_x = rock_cx + lengthdir_x(debris_d, debris_a);
+                    var debris_y = rock_cy + 34 + lengthdir_y(debris_d * 0.42, debris_a);
+                    draw_set_alpha(alpha * (1 - rock_impact) * 0.9);
+                    draw_set_color(make_color_rgb(153, 143, 124));
+                    draw_circle(debris_x, debris_y, 3 + rock_impact * 2, false);
+                }
+            }
+
+            // 稳定阶段保留一层柔和的金褐色护盾轮廓。
+            if (rock_p > 0.3 && rock_p < 0.9)
+            {
+                draw_set_alpha(alpha * (1 - rock_fade) * 0.28);
+                draw_set_color(make_color_rgb(224, 181, 105));
+                draw_circle(rock_cx, rock_cy - 4, 76 + sin(t * 18) * 4, true);
+            }
+        }
+        break;
+
         case "super_fireball":
         {
             // 卡牌本体沿着可见弧线汇入苏灵兮身前；全程使用真实卡牌贴图。
