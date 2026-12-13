@@ -368,6 +368,7 @@ next_turn_energy_bonus = 0;
 // 本回合打出的牌记录清零
 turn_played_ids = [];
 combo_previous_card_id = -1;
+starter_actions_this_turn = 0;
 wind_blade_bonus = 0;
 witch_chant_used = false;
 starter_played_this_turn = array_create(5, false);
@@ -989,7 +990,7 @@ if (released_id == 3 && char_is_alive(card_owner)
     var frost_targets = copy_array(enemies);
     for (var fi = 0; fi < array_length(frost_targets); fi++)
     {
-        if (frost_targets[fi] != hit_enemy && instance_exists(frost_targets[fi]))
+        if (instance_exists(frost_targets[fi]))
         {
             card_play_effects(released_card, effect_target, frost_targets[fi]);
         }
