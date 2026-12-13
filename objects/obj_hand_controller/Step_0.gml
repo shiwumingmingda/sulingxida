@@ -367,6 +367,7 @@ next_turn_energy_bonus = 0;
 
 // 本回合打出的牌记录清零
 turn_played_ids = [];
+combo_previous_card_id = -1;
 wind_blade_bonus = 0;
 witch_chant_used = false;
 starter_played_this_turn = array_create(5, false);
@@ -495,14 +496,6 @@ countdown_tick();
 
 if (char_is_alive(char_1))
 {
-    // 苏灵兮天赋：每回合开始，从四张初始牌中选择一张加入手牌。
-    request_discover([
-        card_get_object(1),
-        card_get_object(2),
-        card_get_object(3),
-        card_get_object(4)
-    ], 4, "sulingxi_talent");
-
     // 元素共鸣：每回合开始，倒计时1：将一张随机的元素牌洗入抽牌堆（每层一个）
     repeat (get_status(char_1, StatusType.RESONANCE))
     {
@@ -855,6 +848,8 @@ else
     if (total_star_pay > 0) char_2.starlight -= total_star_pay;
     if (star_conversion > 0 && !char_2.starlight_unlimited) char_2.starlight_used = true;
 	first_cost_up = 0;   // 本回合使用的第一张牌已经用掉了这个费用加成
+    combo_previous_card_id = (array_length(turn_played_ids) > 0)
+        ? turn_played_ids[array_length(turn_played_ids) - 1] : -1;
 	turn_played_ids[array_length(turn_played_ids)] = released_id;   // 记录本回合打出的牌
 
 // 阅读：打出本回合发现的牌时获得1费（一次性）
@@ -1089,6 +1084,9 @@ if (ctype == CardType.ATTACK && released_id >= 101 && released_id <= 200
 // 星灭：使用后自身费用提高1点，并保存在弃牌堆记录中。
 if (released_id == 134 && !card_is_exhaust(released_id) && array_length(discard_pile) > 0)
     discard_pile[array_length(discard_pile) - 1].cost = card_current_cost(released_card) + 1;
+
+// 当前牌结算完毕后，成为下一张牌的连携判定基准。
+combo_previous_card_id = released_id;
 
 // 销毁打出的卡牌实例
 with (released_card)
