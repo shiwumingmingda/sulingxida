@@ -49,26 +49,25 @@ for (var vi = array_length(vfx_particles) - 1; vi >= 0; vi--)
     }
 }
 
+// 持续状态使用独立时钟：不依赖 card_vfx 数组是否有临时特效，始终连续运动。
+for (var state_vfx_i = array_length(state_card_vfx) - 1; state_vfx_i >= 0; state_vfx_i--)
+{
+    var state_fx = state_card_vfx[state_vfx_i];
+    if (!instance_exists(state_fx.owner))
+    {
+        array_delete(state_card_vfx, state_vfx_i, 1);
+        continue;
+    }
+    state_fx.timer += 1;
+    if (state_fx.pulse > 0) state_fx.pulse -= 1;
+    state_card_vfx[state_vfx_i] = state_fx;
+}
+
 // 卡牌特效独立计时，即使发现或查看牌堆界面打开也能自然播放完毕。
 for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; vfx_update_index--)
 {
     var active_vfx = card_vfx[vfx_update_index];
     active_vfx.timer += 1;
-
-    // 状态光环独立循环；触发脉冲短暂增强后自动回落。
-    for (var state_vfx_i = array_length(state_card_vfx) - 1; state_vfx_i >= 0; state_vfx_i--)
-    {
-        var state_fx = state_card_vfx[state_vfx_i];
-        if (!instance_exists(state_fx.owner))
-        {
-            array_delete(state_card_vfx, state_vfx_i, 1);
-            continue;
-        }
-        state_fx.timer += 1;
-        if (state_fx.pulse > 0) state_fx.pulse -= 1;
-        state_card_vfx[state_vfx_i] = state_fx;
-    }
-
 
     if (active_vfx.kind == "frost_chain" && instance_exists(active_vfx.target))
     {
