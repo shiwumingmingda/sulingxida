@@ -4057,7 +4057,7 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
     var state_owner = state_fx_draw.owner;
     var state_x = state_owner.x;
     var state_y = state_owner.y + 76;
-    var state_t = state_fx_draw.timer;
+    var state_t = state_fx_draw.timer * 0.4; // 所有持续状态整体放慢约 2.5 倍，避免高频颤动。
     var state_pulse = (state_fx_draw.pulse > 0)
         ? (state_fx_draw.pulse / 18) * state_fx_draw.pulse_strength : 0;
     var state_breathe = 0.5 + 0.5 * sin(state_t * 1.7);
@@ -4119,6 +4119,7 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
             // 把持续光效抬到胸口与肩部附近，避免贴在裙摆/脚边。
             var elem_cx = state_x;
             var elem_cy = state_y - 62;
+            var elem_scale = 2.0;
             var elem_cols = [make_color_rgb(255,145,85), make_color_rgb(105,205,255),
                              make_color_rgb(125,225,170), make_color_rgb(205,155,255)];
             var elem_highs = [make_color_rgb(255,225,175), make_color_rgb(225,248,255),
@@ -4129,15 +4130,15 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
             {
                 var elem_phase = state_t * (1.05 + elem_i * 0.075) + elem_i * 90;
                 var elem_ang = elem_phase + sin(state_t * 0.7 + elem_i * 2.1) * 12;
-                var elem_rx = 53 + sin(state_t * 0.9 + elem_i * 1.8) * 7;
-                var elem_ry = 34 + cos(state_t * 0.8 + elem_i * 1.4) * 7;
+                var elem_rx = (53 + sin(state_t * 0.36 + elem_i * 1.8) * 3) * elem_scale;
+                var elem_ry = (34 + cos(state_t * 0.32 + elem_i * 1.4) * 3) * elem_scale;
                 var elem_x = elem_cx + lengthdir_x(elem_rx, elem_ang);
                 var elem_y = elem_cy + lengthdir_y(elem_ry, elem_ang)
-                    + sin(state_t * 1.65 + elem_i * 2.3) * 10;
+                    + sin(state_t * 0.66 + elem_i * 2.3) * 20;
                 var elem_col = elem_cols[elem_i];
                 var elem_hi = elem_highs[elem_i];
                 var elem_dir = elem_ang + 68 + sin(state_t * 1.3 + elem_i) * 16;
-                var elem_len = 30 + (elem_i mod 3) * 9;
+                var elem_len = (30 + (elem_i mod 3) * 9) * elem_scale;
 
                 // 每种元素都有独立的外层柔光、主形体和亮色内纹。
                 _state_paint_stroke(elem_x, elem_y, elem_dir - 8, elem_len + 10,
@@ -4151,16 +4152,16 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
                 if (elem_i == 0)
                 {
                     _state_paint_stroke(elem_x + 5, elem_y - 5, elem_dir - 32,
-                        16, 18, 1.8, elem_hi, 0.9, 0.4);
+                        32, 36, 2.2, elem_hi, 0.9, 0.4);
                     _state_paint_stroke(elem_x - 4, elem_y + 3, elem_dir + 42,
-                        12, -14, 1.3, elem_col, 0.82, -0.5);
+                        24, -28, 1.6, elem_col, 0.82, -0.5);
                 }
                 else if (elem_i == 1)
                 {
                     _state_paint_stroke(elem_x + 3, elem_y - 4, elem_dir + 90,
-                        17, 7, 1.5, elem_hi, 0.92, 0.2);
+                        34, 14, 1.8, elem_hi, 0.92, 0.2);
                     _state_paint_stroke(elem_x - 5, elem_y + 2, elem_dir - 55,
-                        11, -8, 1.1, elem_col, 0.78, -0.4);
+                        22, -16, 1.4, elem_col, 0.78, -0.4);
                 }
                 else if (elem_i == 2)
                 {
@@ -4169,15 +4170,15 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
                         var elem_bx = elem_x + lengthdir_x(7 + elem_b * 5, elem_dir);
                         var elem_by = elem_y + lengthdir_y(5 + elem_b * 3, elem_dir);
                         _state_paint_stroke(elem_bx, elem_by, elem_dir + 90 + elem_b * 13,
-                            10 + elem_b * 2, 5, 1.0, elem_hi, 0.78, elem_b * 0.3);
+                            (10 + elem_b * 2) * elem_scale, 10, 1.3, elem_hi, 0.78, elem_b * 0.3);
                     }
                 }
                 else
                 {
                     _state_paint_stroke(elem_x + 4, elem_y + 2, elem_dir + 118,
-                        14, 12, 1.7, elem_hi, 0.86, 0.3);
+                        28, 24, 2.0, elem_hi, 0.86, 0.3);
                     _state_paint_stroke(elem_x - 3, elem_y - 3, elem_dir - 28,
-                        10, -16, 1.2, elem_col, 0.8, -0.3);
+                        20, -32, 1.5, elem_col, 0.8, -0.3);
                 }
 
                 // 明确的元素核心与两颗不等距碎光，让每枚灵光在画面中可辨认。
@@ -4186,8 +4187,8 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
                 draw_circle(elem_x, elem_y, 2.8 + (elem_i mod 2) * 0.8, false);
                 draw_set_alpha(0.58);
                 draw_set_color(elem_col);
-                draw_circle(elem_x + lengthdir_x(9, elem_ang + 48),
-                    elem_y + lengthdir_y(6, elem_ang + 48), 1.5, false);
+                draw_circle(elem_x + lengthdir_x(18, elem_ang + 48),
+                    elem_y + lengthdir_y(12, elem_ang + 48), 1.5, false);
             }
 
             // 四股颜色不同的细流在角色肩部上方交错穿行，运动方向与灵光不同步。
@@ -4195,27 +4196,27 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
             {
                 var elem_flow_a = state_t * (0.62 + elem_flow * 0.09) * (elem_flow mod 2 == 0 ? 1 : -1)
                     + elem_flow * 91;
-                var elem_flow_x = elem_cx + lengthdir_x(25 + elem_flow * 4, elem_flow_a);
-                var elem_flow_y = elem_cy + lengthdir_y(17, elem_flow_a)
-                    + sin(state_t * 1.2 + elem_flow * 2) * 8;
+                var elem_flow_x = elem_cx + lengthdir_x((25 + elem_flow * 4) * elem_scale, elem_flow_a);
+                var elem_flow_y = elem_cy + lengthdir_y(34, elem_flow_a)
+                    + sin(state_t * 0.48 + elem_flow * 2) * 16;
                 _state_paint_stroke(elem_flow_x, elem_flow_y, elem_flow_a + 72,
-                    43 + (elem_flow mod 2) * 12, 46, 1.25,
+                    (43 + (elem_flow mod 2) * 12) * elem_scale, 46, 1.8,
                     elem_cols[(elem_flow + 1) mod 4], 0.52, elem_flow * 0.4);
             }
 
             // 中央只留一枚小型交汇光核，不画大圆环。
             draw_set_alpha(0.18 + state_breathe * 0.12 + state_pulse * 0.18);
             draw_set_color(make_color_rgb(180,220,255));
-            draw_circle(elem_cx, elem_cy, 12 + state_breathe * 3, false);
+            draw_circle(elem_cx, elem_cy, (12 + state_breathe * 3) * elem_scale, false);
             draw_set_alpha(0.72);
             draw_set_color(c_white);
-            draw_circle(elem_cx, elem_cy, 2.0 + state_pulse, false);
+            draw_circle(elem_cx, elem_cy, (2.0 + state_pulse) * elem_scale, false);
         }
         break;
 
         case 37: // 阅读：摊开的纸页由柔软的淡紫色笔触构成
         {
-            var book_y = state_y - 15 + sin(state_t * 1.15) * 1.8;
+            var book_y = state_y - 15; // 阅读状态保持稳定悬浮，不再上下抖动。
             _state_paint_stroke(state_x - 9, book_y, 195, 23, -18, 3.0, state_color, 0.9, 0.25);
             _state_paint_stroke(state_x + 9, book_y, 345, 23, 18, 3.0, state_color, 0.9, -0.25);
             _state_paint_stroke(state_x - 8, book_y - 1, 190, 15, 8, 0.8, state_high, 0.75, 0.2);
@@ -4232,92 +4233,46 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
         }
         break;
 
-        case 43: // 女巫吟唱：虚空承接咒语；咒文在头顶与肩侧自行书写、循环传递
+        case 43: // 女巫吟唱：虚空在我方空间各处短暂显现咒文，不出现法阵或环形轨道
         {
-            // 不再贴在裙摆上：咒语的中心位于头部上方，仿佛不需要开口也会继续生成。
-            var chant_cx = state_x;
-            var chant_cy = state_owner.y - 74 + sin(state_t * 0.65) * 3;
-            var chant_rot = state_t * 0.72;
-            var chant_cols = [make_color_rgb(117,76,190), make_color_rgb(174,119,235),
-                make_color_rgb(111,174,226), make_color_rgb(235,207,255)];
-            var chant_glow = make_color_rgb(220,194,255);
+            var chant_cols = [make_color_rgb(132,91,198), make_color_rgb(183,145,225),
+                make_color_rgb(112,166,218), make_color_rgb(231,215,250)];
+            var chant_glow = make_color_rgb(235,221,255);
 
-            // 三层不闭合的咒文轨道，速度与方向不同；并非电弧，而是缓慢书写的空间轨迹。
-            for (var chant_ring = 0; chant_ring < 3; chant_ring++)
-            {
-                var chant_rx = 72 + chant_ring * 13;
-                var chant_ry = 25 + chant_ring * 8;
-                var chant_start = chant_rot * (chant_ring == 1 ? -0.62 : 0.48)
-                    + chant_ring * 83;
-                var chant_span = 238 + chant_ring * 21;
-                var chant_prev_x = chant_cx + lengthdir_x(chant_rx, chant_start);
-                var chant_prev_y = chant_cy + lengthdir_y(chant_ry, chant_start);
-                for (var chant_seg = 1; chant_seg <= 32; chant_seg++)
-                {
-                    var chant_a = chant_start + chant_span * chant_seg / 32;
-                    var chant_px = chant_cx + lengthdir_x(chant_rx, chant_a);
-                    var chant_py = chant_cy + lengthdir_y(chant_ry, chant_a);
-                    draw_set_alpha(0.22 + 0.10 * sin(state_t * 1.3 + chant_ring));
-                    draw_set_color(chant_cols[chant_ring]);
-                    draw_line_width(chant_prev_x, chant_prev_y, chant_px, chant_py, 3.2 - chant_ring * 0.55);
-                    if (chant_seg mod 4 == 0)
-                    {
-                        draw_set_alpha(0.68);
-                        draw_set_color(chant_glow);
-                        draw_circle(chant_px, chant_py, 1.2, false);
-                    }
-                    chant_prev_x = chant_px;
-                    chant_prev_y = chant_py;
-                }
-            }
-
-            // 八枚漂浮符文沿轨道传递；每枚由不同笔画构成，避免雷电形状。
+            // 咒文在我方半场的若干固定锚点轮流显现；每次停留数秒后淡出，再在别处续写。
+            // 锚点以角色为参照，横向覆盖较宽范围，纵向分布于头顶至场地中部。
+            var chant_offsets_x = [-205, -132, -48, 42, 128, 205, -166, 88];
+            var chant_offsets_y = [-118, -226, -162, -268, -112, -208, -54, -304];
             for (var chant_i = 0; chant_i < 8; chant_i++)
             {
-                var chant_ang = chant_rot * (chant_i mod 2 == 0 ? 34 : -29) + chant_i * 45;
-                var chant_x = chant_cx + lengthdir_x(66 + (chant_i mod 3) * 9, chant_ang);
-                var chant_y2 = chant_cy + lengthdir_y(29 + (chant_i mod 2) * 7, chant_ang);
-                var chant_size = 5.5 + 1.2 * sin(state_t * 1.6 + chant_i);
+                var chant_phase = (state_t * 0.008 + chant_i * 0.371) mod 1;
+                if (chant_phase > 0.72) continue;
+                var chant_fade = (chant_phase < 0.52) ? 1 : (1 - (chant_phase - 0.52) / 0.20);
+                var chant_x = state_x + chant_offsets_x[chant_i];
+                var chant_y = state_owner.y + chant_offsets_y[chant_i];
+                var chant_size = 7 + (chant_i mod 3) * 1.5;
                 var chant_col = chant_cols[chant_i mod 3];
-                draw_set_alpha(0.22);
+
+                // 不画圆环或法阵，只让少量细腻的咒文笔画短暂悬浮在空间中。
+                draw_set_alpha(0.18 * chant_fade);
                 draw_set_color(chant_col);
-                draw_circle(chant_x, chant_y2, chant_size * 2.3, false);
-                draw_set_alpha(0.92);
+                draw_circle(chant_x, chant_y, chant_size * 2.2, false);
+
+                draw_set_alpha(0.82 * chant_fade);
                 draw_set_color(chant_glow);
-                draw_line_width(chant_x - chant_size, chant_y2, chant_x, chant_y2 - chant_size, 1.5);
-                draw_line_width(chant_x, chant_y2 - chant_size, chant_x + chant_size, chant_y2, 1.5);
-                draw_line_width(chant_x + chant_size, chant_y2, chant_x, chant_y2 + chant_size, 1.5);
-                draw_line_width(chant_x, chant_y2 + chant_size, chant_x - chant_size, chant_y2, 1.5);
-                draw_line_width(chant_x - chant_size * 0.45, chant_y2,
-                    chant_x + chant_size * 0.45, chant_y2, 1.0);
-                draw_circle(chant_x, chant_y2, 1.25, false);
-            }
+                draw_line_width(chant_x - chant_size, chant_y + chant_size * 0.25,
+                    chant_x - 1, chant_y - chant_size, 1.35);
+                draw_line_width(chant_x - 1, chant_y - chant_size,
+                    chant_x + chant_size, chant_y + chant_size * 0.15, 1.35);
+                draw_line_width(chant_x - chant_size * 0.55, chant_y + chant_size * 0.35,
+                    chant_x + chant_size * 0.5, chant_y + chant_size * 0.35, 1.0);
+                draw_line_width(chant_x + chant_size * 0.1, chant_y - chant_size * 0.5,
+                    chant_x + chant_size * 0.1, chant_y + chant_size, 0.9);
 
-            // 中央浮现一段正在自动续写的咒文：短横、点阵与弯曲书写线。
-            for (var chant_line = 0; chant_line < 4; chant_line++)
-            {
-                var chant_line_y = chant_cy - 13 + chant_line * 9;
-                var chant_shift = sin(state_t * 0.8 + chant_line * 1.4) * 7;
-                draw_set_alpha(0.5 + 0.18 * sin(state_t * 1.1 + chant_line));
-                draw_set_color((chant_line mod 2 == 0) ? chant_glow : chant_cols[1]);
-                draw_line_width(chant_cx - 23 + chant_shift, chant_line_y,
-                    chant_cx + 18 - chant_shift * 0.35, chant_line_y - 2, 1.35);
-                draw_circle(chant_cx - 29 + chant_shift, chant_line_y, 1.4, false);
-                draw_circle(chant_cx + 25 - chant_shift * 0.35, chant_line_y - 2, 1.1, false);
-            }
-
-            // 咒语碎光从一侧消散、另一侧重新出现，形成持续不断的接续感。
-            for (var chant_dust = 0; chant_dust < 12; chant_dust++)
-            {
-                var chant_phase = (state_t * 0.018 + chant_dust / 12) mod 1;
-                var chant_a2 = chant_dust * 137.5 + state_t * 1.7;
-                var chant_dist = 34 + chant_phase * 67;
-                var chant_dx = chant_cx + lengthdir_x(chant_dist, chant_a2);
-                var chant_dy = chant_cy + lengthdir_y(chant_dist * 0.42, chant_a2)
-                    - chant_phase * 15;
-                draw_set_alpha((1 - chant_phase) * 0.7);
-                draw_set_color((chant_dust mod 3 == 0) ? chant_glow : chant_cols[chant_dust mod 3]);
-                draw_circle(chant_dx, chant_dy, 1.1 + (chant_dust mod 3) * 0.45, false);
+                draw_set_alpha(0.72 * chant_fade);
+                draw_set_color(chant_col);
+                draw_circle(chant_x - chant_size * 1.35, chant_y + chant_size * 0.65, 1.6, false);
+                draw_circle(chant_x + chant_size * 1.35, chant_y - chant_size * 0.75, 1.3, false);
             }
         }
         break;
