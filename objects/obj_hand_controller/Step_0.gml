@@ -55,6 +55,21 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
     var active_vfx = card_vfx[vfx_update_index];
     active_vfx.timer += 1;
 
+    // 状态光环独立循环；触发脉冲短暂增强后自动回落。
+    for (var state_vfx_i = array_length(state_card_vfx) - 1; state_vfx_i >= 0; state_vfx_i--)
+    {
+        var state_fx = state_card_vfx[state_vfx_i];
+        if (!instance_exists(state_fx.owner))
+        {
+            array_delete(state_card_vfx, state_vfx_i, 1);
+            continue;
+        }
+        state_fx.timer += 1;
+        if (state_fx.pulse > 0) state_fx.pulse -= 1;
+        state_card_vfx[state_vfx_i] = state_fx;
+    }
+
+
     if (active_vfx.kind == "frost_chain" && instance_exists(active_vfx.target))
     {
         var shake_fade = (active_vfx.timer < 42) ? 1 : max(0, 1 - (active_vfx.timer - 42) / 16);
@@ -1328,6 +1343,7 @@ if (ctype == CardType.STATUS)
     if (owner_n > 0)
     {
         state_card_played(variable_instance_get(id, "char_" + string(owner_n)), released_id);
+        state_card_vfx_set(variable_instance_get(id, "char_" + string(owner_n)), released_id);
     }
 }
 // 触发这张牌的所有效果（数值全部来自 scr_card_data）
