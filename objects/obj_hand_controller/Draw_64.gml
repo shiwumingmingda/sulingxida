@@ -882,6 +882,301 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
     switch (fx.kind)
     {
+        case "starter_upgrade":
+        {
+            // 四张初始牌的强化阶梯特效：
+            // merge_level 1 = 初次觉醒；2 = 大幅进阶；3+ = 完全绽放。
+            // 这层特效叠加在原卡牌动作上，不替换原有火球/风刃/霜落/岩盾表现。
+            var upg_level = clamp(fx.merge_level, 1, 3);
+            var upg_scale = 1 + (upg_level - 1) * 0.38;
+            var upg_power = sin(clamp(t, 0, 1) * pi);
+            var upg_fade = clamp((t - 0.84) / 0.16, 0, 1);
+            var upg_cx = fx.tx;
+            var upg_cy = fx.ty;
+            var upg_radius = (48 + upg_level * 22) * upg_scale;
+            var upg_count = 6 + upg_level * 4;
+
+            gpu_set_blendmode(1);
+
+            switch (fx.card_id)
+            {
+                // 火球：烈焰由火核向外绽开，强化越高，越接近小型火焰风暴。
+                case 1:
+                {
+                    var upg_fire_cols = [make_color_rgb(170, 35, 15),
+                        make_color_rgb(245, 72, 18), make_color_rgb(255, 145, 32),
+                        make_color_rgb(255, 218, 105), make_color_rgb(255, 248, 215)];
+                    for (var upg_fi = 0; upg_fi < upg_count; upg_fi++)
+                    {
+                        var upg_fa = upg_fi * (360 / upg_count) + t * (upg_level == 1 ? 95 : 145);
+                        var upg_inner = upg_radius * (0.34 + 0.08 * sin(upg_fi * 2.3));
+                        var upg_outer = upg_radius * (0.88 + 0.18 * sin(t * 18 + upg_fi * 1.7));
+                        var upg_fx1 = upg_cx + lengthdir_x(upg_inner, upg_fa);
+                        var upg_fy1 = upg_cy + lengthdir_y(upg_inner * 0.72, upg_fa);
+                        var upg_fx2 = upg_cx + lengthdir_x(upg_outer, upg_fa + 7 * sin(t * 12 + upg_fi));
+                        var upg_fy2 = upg_cy + lengthdir_y(upg_outer * 0.72, upg_fa + 7 * sin(t * 12 + upg_fi));
+                        var upg_fmid_x = lerp(upg_fx1, upg_fx2, 0.56) + lengthdir_x(9 * upg_scale, upg_fa + 90);
+                        var upg_fmid_y = lerp(upg_fy1, upg_fy2, 0.56) + lengthdir_y(7 * upg_scale, upg_fa + 90);
+                        draw_set_alpha(alpha * (1 - upg_fade) * 0.34);
+                        draw_set_color(upg_fire_cols[1]);
+                        draw_line_width(upg_fx1, upg_fy1, upg_fmid_x, upg_fmid_y, 13 * upg_scale);
+                        draw_set_alpha(alpha * (1 - upg_fade) * 0.88);
+                        draw_set_color(upg_fire_cols[2 + (upg_fi mod 2)]);
+                        draw_triangle(upg_fx1, upg_fy1, upg_fmid_x, upg_fmid_y,
+                            upg_fx2, upg_fy2, false);
+                        draw_set_color(upg_fire_cols[3]);
+                        draw_line_width(upg_fx1, upg_fy1, upg_fmid_x, upg_fmid_y, 2.2);
+                        draw_set_color(upg_fire_cols[4]);
+                        draw_circle(upg_fx2, upg_fy2, 1.5 + upg_level * 0.7, false);
+                    }
+                    // 进阶后出现反向旋转的熔火弧；三级以上再加第二层大弧与火星喷发。
+                    for (var upg_fr = 0; upg_fr < upg_level; upg_fr++)
+                    {
+                        var upg_rr = upg_radius * (0.62 + upg_fr * 0.34);
+                        var upg_start = t * (upg_fr mod 2 == 0 ? 210 : -165) + upg_fr * 118;
+                        var upg_prev_x = upg_cx + lengthdir_x(upg_rr, upg_start);
+                        var upg_prev_y = upg_cy + lengthdir_y(upg_rr * 0.72, upg_start);
+                        for (var upg_fs = 1; upg_fs <= 18; upg_fs++)
+                        {
+                            var upg_a = upg_start + upg_fs * (upg_level >= 3 ? 8 : 6);
+                            var upg_x = upg_cx + lengthdir_x(upg_rr + sin(upg_fs * 0.55 + t * 15) * 5, upg_a);
+                            var upg_y = upg_cy + lengthdir_y(upg_rr * 0.72, upg_a);
+                            draw_set_alpha(alpha * (1 - upg_fade) * (0.62 - upg_fr * 0.13));
+                            draw_set_color(upg_fr == 0 ? upg_fire_cols[3] : upg_fire_cols[1]);
+                            draw_line_width(upg_prev_x, upg_prev_y, upg_x, upg_y, upg_fr == 0 ? 3 : 1.8);
+                            upg_prev_x = upg_x; upg_prev_y = upg_y;
+                        }
+                    }
+                    if (upg_level >= 3)
+                    {
+                        for (var upg_fspark = 0; upg_fspark < 18; upg_fspark++)
+                        {
+                            var upg_sa = upg_fspark * 20 + t * 230;
+                            var upg_sr = upg_radius * (0.7 + (upg_fspark mod 4) * 0.2);
+                            var upg_sx = upg_cx + lengthdir_x(upg_sr, upg_sa);
+                            var upg_sy = upg_cy + lengthdir_y(upg_sr * 0.72, upg_sa);
+                            draw_set_alpha(alpha * (1 - upg_fade) * 0.82);
+                            draw_set_color(upg_fire_cols[2 + (upg_fspark mod 3)]);
+                            draw_line_width(upg_sx, upg_sy, upg_sx + lengthdir_x(13, upg_sa + 75),
+                                upg_sy + lengthdir_y(8, upg_sa + 75), 2.2);
+                        }
+                    }
+                }
+                break;
+
+                // 风刃：强化后不只是更大的斩击，而是出现羽状风痕与交错回旋风流。
+                case 2:
+                {
+                    var upg_wind_cols = [make_color_rgb(40, 145, 190),
+                        make_color_rgb(75, 205, 225), make_color_rgb(155, 240, 242),
+                        make_color_rgb(225, 255, 255)];
+                    for (var upg_wi = 0; upg_wi < upg_count; upg_wi++)
+                    {
+                        var upg_wa = upg_wi * (360 / upg_count) + t * (upg_level == 1 ? -85 : -125);
+                        var upg_wr = upg_radius * (0.52 + 0.12 * sin(upg_wi * 1.8));
+                        var upg_wx = upg_cx + lengthdir_x(upg_wr, upg_wa);
+                        var upg_wy = upg_cy + lengthdir_y(upg_wr * 0.7, upg_wa);
+                        var upg_wtx = upg_wx + lengthdir_x((27 + upg_level * 12) * upg_scale, upg_wa + 90);
+                        var upg_wty = upg_wy + lengthdir_y((17 + upg_level * 8) * upg_scale, upg_wa + 90);
+                        draw_set_alpha(alpha * (1 - upg_fade) * 0.28);
+                        draw_set_color(upg_wind_cols[1]);
+                        draw_line_width(upg_wx, upg_wy, upg_wtx, upg_wty, 11 * upg_scale);
+                        draw_set_alpha(alpha * (1 - upg_fade) * 0.88);
+                        draw_set_color(upg_wind_cols[2 + (upg_wi mod 2)]);
+                        draw_line_width(upg_wx, upg_wy, upg_wtx, upg_wty, 3.2);
+                        draw_set_color(c_white);
+                        draw_line_width(upg_wx + 2, upg_wy, upg_wtx, upg_wty, 1);
+                        for (var upg_wv = 1; upg_wv <= 3; upg_wv++)
+                        {
+                            var upg_wu = upg_wv * 0.22;
+                            var upg_wbx = lerp(upg_wx, upg_wtx, upg_wu);
+                            var upg_wby = lerp(upg_wy, upg_wty, upg_wu);
+                            draw_set_color(upg_wind_cols[1 + (upg_wv mod 3)]);
+                            draw_line_width(upg_wbx, upg_wby,
+                                upg_wbx + lengthdir_x(8 + upg_wv * 2, upg_wa + 35),
+                                upg_wby + lengthdir_y(5 + upg_wv, upg_wa + 35), 1.2);
+                        }
+                    }
+                    for (var upg_warc = 0; upg_warc < upg_level; upg_warc++)
+                    {
+                        var upg_wrad = upg_radius * (0.72 + upg_warc * 0.42);
+                        var upg_wstart = -70 + t * (upg_warc mod 2 == 0 ? 180 : -145) + upg_warc * 95;
+                        var upg_wprev_x = upg_cx + lengthdir_x(upg_wrad, upg_wstart);
+                        var upg_wprev_y = upg_cy + lengthdir_y(upg_wrad * 0.68, upg_wstart);
+                        for (var upg_ws = 1; upg_ws <= 20; upg_ws++)
+                        {
+                            var upg_wangle = upg_wstart + upg_ws * 7;
+                            var upg_wcur_x = upg_cx + lengthdir_x(upg_wrad + sin(t * 17 + upg_ws) * 5, upg_wangle);
+                            var upg_wcur_y = upg_cy + lengthdir_y(upg_wrad * 0.68, upg_wangle);
+                            draw_set_alpha(alpha * (1 - upg_fade) * 0.58);
+                            draw_set_color(upg_wind_cols[upg_warc mod 3]);
+                            draw_line_width(upg_wprev_x, upg_wprev_y, upg_wcur_x, upg_wcur_y, upg_warc == 0 ? 3 : 1.4);
+                            upg_wprev_x = upg_wcur_x; upg_wprev_y = upg_wcur_y;
+                        }
+                    }
+                    if (upg_level >= 3)
+                    {
+                        for (var upg_wslash = 0; upg_wslash < 4; upg_wslash++)
+                        {
+                            var upg_wangle = upg_wslash * 45 + t * 95;
+                            var upg_wlen = upg_radius * 1.75;
+                            draw_set_alpha(alpha * (1 - upg_fade) * 0.66);
+                            draw_set_color(upg_wind_cols[1 + (upg_wslash mod 2)]);
+                            draw_line_width(upg_cx + lengthdir_x(upg_wlen, upg_wangle),
+                                upg_cy + lengthdir_y(upg_wlen * 0.55, upg_wangle),
+                                upg_cx + lengthdir_x(upg_wlen, upg_wangle + 28),
+                                upg_cy + lengthdir_y(upg_wlen * 0.55, upg_wangle + 28), 5);
+                            draw_set_color(c_white);
+                            draw_line_width(upg_cx + lengthdir_x(upg_wlen * 0.8, upg_wangle),
+                                upg_cy + lengthdir_y(upg_wlen * 0.44, upg_wangle),
+                                upg_cx + lengthdir_x(upg_wlen * 0.8, upg_wangle + 28),
+                                upg_cy + lengthdir_y(upg_wlen * 0.44, upg_wangle + 28), 1.5);
+                        }
+                    }
+                }
+                break;
+
+                // 霜落：从普通冰枪进阶为多层冰晶坠击，三级形成大型六芒冰印。
+                case 3:
+                {
+                    var upg_ice_cols = [make_color_rgb(45, 115, 205),
+                        make_color_rgb(75, 175, 235), make_color_rgb(155, 220, 250),
+                        make_color_rgb(220, 248, 255), make_color_rgb(255, 255, 255)];
+                    for (var upg_ii = 0; upg_ii < upg_count; upg_ii++)
+                    {
+                        var upg_ia = upg_ii * (360 / upg_count) + t * (upg_level == 1 ? 65 : 105);
+                        var upg_ir = upg_radius * (0.55 + 0.1 * sin(upg_ii * 2.4));
+                        var upg_ix = upg_cx + lengthdir_x(upg_ir, upg_ia);
+                        var upg_iy = upg_cy + lengthdir_y(upg_ir * 0.7, upg_ia);
+                        var upg_isize = (8 + (upg_ii mod 3) * 3 + upg_level * 2) * upg_scale;
+                        var upg_itip_x = upg_ix + lengthdir_x(upg_isize * 1.8, upg_ia + 90);
+                        var upg_itip_y = upg_iy + lengthdir_y(upg_isize * 1.8, upg_ia + 90);
+                        draw_set_alpha(alpha * (1 - upg_fade) * 0.82);
+                        draw_set_color(upg_ice_cols[1 + (upg_ii mod 2)]);
+                        draw_triangle(upg_itip_x, upg_itip_y,
+                            upg_ix + lengthdir_x(upg_isize, upg_ia + 205),
+                            upg_iy + lengthdir_y(upg_isize, upg_ia + 205),
+                            upg_ix + lengthdir_x(upg_isize * 0.7, upg_ia + 330),
+                            upg_iy + lengthdir_y(upg_isize * 0.7, upg_ia + 330), false);
+                        draw_set_color(upg_ice_cols[3]);
+                        draw_line_width(upg_ix, upg_iy, upg_itip_x, upg_itip_y, 1.7);
+                        draw_set_color(c_white);
+                        draw_circle(upg_itip_x, upg_itip_y, 1.6, false);
+                    }
+                    // 冰晶骨架：等级越高，分支越多、覆盖范围越大。
+                    var upg_ibranches = 6 + upg_level * 2;
+                    for (var upg_ib = 0; upg_ib < upg_ibranches; upg_ib++)
+                    {
+                        var upg_iba = upg_ib * (360 / upg_ibranches) - t * 48;
+                        var upg_ibr = upg_radius * (upg_level >= 3 ? 1.55 : 1.12);
+                        var upg_ibx = upg_cx + lengthdir_x(upg_ibr, upg_iba);
+                        var upg_iby = upg_cy + lengthdir_y(upg_ibr * 0.68, upg_iba);
+                        draw_set_alpha(alpha * (1 - upg_fade) * 0.6);
+                        draw_set_color(upg_ice_cols[2]);
+                        draw_line_width(upg_cx, upg_cy, upg_ibx, upg_iby, upg_level >= 2 ? 2.6 : 1.4);
+                        draw_set_color(upg_ice_cols[4]);
+                        draw_line_width(upg_cx + lengthdir_x(upg_ibr * 0.62, upg_iba),
+                            upg_cy + lengthdir_y(upg_ibr * 0.42, upg_iba),
+                            upg_cx + lengthdir_x(upg_ibr * 0.82, upg_iba + 5),
+                            upg_cy + lengthdir_y(upg_ibr * 0.56, upg_iba + 5), 1.2);
+                    }
+                    if (upg_level >= 3)
+                    {
+                        // 六边形冰印由断续晶脊构成，不画成单一圆环。
+                        for (var upg_ih = 0; upg_ih < 6; upg_ih++)
+                        {
+                            var upg_ha = upg_ih * 60 + t * 28;
+                            var upg_hx1 = upg_cx + lengthdir_x(upg_radius * 1.8, upg_ha);
+                            var upg_hy1 = upg_cy + lengthdir_y(upg_radius * 1.25, upg_ha);
+                            var upg_hx2 = upg_cx + lengthdir_x(upg_radius * 1.8, upg_ha + 48);
+                            var upg_hy2 = upg_cy + lengthdir_y(upg_radius * 1.25, upg_ha + 48);
+                            draw_set_alpha(alpha * (1 - upg_fade) * 0.68);
+                            draw_set_color(upg_ice_cols[1 + (upg_ih mod 3)]);
+                            draw_line_width(upg_hx1, upg_hy1, upg_hx2, upg_hy2, 3.2);
+                            draw_set_color(c_white);
+                            draw_line_width(upg_hx1, upg_hy1, upg_hx2, upg_hy2, 0.9);
+                        }
+                    }
+                }
+                break;
+
+                // 岩盾：强化不是加黄色光罩，而是让地脉继续隆起，形成更厚的石质护壁。
+                case 4:
+                {
+                    var upg_rock_cols = [make_color_rgb(65, 74, 75),
+                        make_color_rgb(100, 111, 108), make_color_rgb(145, 150, 137),
+                        make_color_rgb(190, 177, 145), make_color_rgb(221, 199, 153)];
+                    var upg_rock_count = 4 + upg_level * 2;
+                    for (var upg_ri = 0; upg_ri < upg_rock_count; upg_ri++)
+                    {
+                        var upg_ra = 195 + upg_ri * (150 / max(1, upg_rock_count - 1))
+                            + sin(t * 12 + upg_ri) * 5;
+                        var upg_rr = upg_radius * (0.72 + 0.13 * (upg_ri mod 3));
+                        var upg_rx = upg_cx + lengthdir_x(upg_rr, upg_ra);
+                        var upg_ry = upg_cy + lengthdir_y(upg_rr * 0.48, upg_ra);
+                        var upg_rh = (23 + (upg_ri mod 3) * 11 + upg_level * 7) * upg_scale;
+                        draw_set_alpha(alpha * (1 - upg_fade) * 0.9);
+                        draw_set_color(upg_rock_cols[0]);
+                        draw_triangle(upg_rx - upg_rh * 0.7, upg_ry + upg_rh,
+                            upg_rx - 4, upg_ry - upg_rh,
+                            upg_rx + upg_rh * 0.8, upg_ry + upg_rh * 0.6, false);
+                        draw_set_color(upg_rock_cols[1 + (upg_ri mod 2)]);
+                        draw_triangle(upg_rx - 4, upg_ry - upg_rh,
+                            upg_rx + upg_rh * 0.8, upg_ry + upg_rh * 0.6,
+                            upg_rx + 2, upg_ry + upg_rh * 0.9, false);
+                        draw_set_color(upg_rock_cols[3]);
+                        draw_line_width(upg_rx - 3, upg_ry - upg_rh + 5,
+                            upg_rx + upg_rh * 0.42, upg_ry + upg_rh * 0.22, 2.2);
+                        draw_set_color(upg_rock_cols[4]);
+                        draw_line_width(upg_rx - 1, upg_ry - upg_rh + 7,
+                            upg_rx + upg_rh * 0.25, upg_ry + upg_rh * 0.08, 0.9);
+                    }
+                    // 地面裂纹逐层向外延伸，三级以上形成完整的断裂地脉。
+                    for (var upg_rc = 0; upg_rc < 8 + upg_level * 3; upg_rc++)
+                    {
+                        var upg_ca = upg_rc * (360 / (8 + upg_level * 3)) + t * 22;
+                        var upg_cr = upg_radius * (0.45 + 0.72 * upg_power);
+                        var upg_cx2 = upg_cx + lengthdir_x(upg_cr, upg_ca);
+                        var upg_cy2 = upg_cy + lengthdir_y(upg_cr * 0.36, upg_ca);
+                        var upg_cx3 = upg_cx2 + lengthdir_x(14 + upg_level * 5, upg_ca + 28);
+                        var upg_cy3 = upg_cy2 + lengthdir_y(8 + upg_level * 3, upg_ca + 28);
+                        draw_set_alpha(alpha * (1 - upg_fade) * 0.78);
+                        draw_set_color(upg_rock_cols[2]);
+                        draw_line_width(upg_cx, upg_cy + 40, upg_cx2, upg_cy2 + 40, 2.4);
+                        draw_set_color(upg_rock_cols[4]);
+                        draw_line_width(upg_cx2, upg_cy2 + 40, upg_cx3, upg_cy3 + 40, 1.2);
+                    }
+                    if (upg_level >= 3)
+                    {
+                        // 最高阶在两侧再立起高耸岩脊，形成明显的防御升级轮廓。
+                        for (var upg_rp = 0; upg_rp < 2; upg_rp++)
+                        {
+                            var upg_side = (upg_rp == 0) ? -1 : 1;
+                            var upg_px = upg_cx + upg_side * upg_radius * 1.42;
+                            var upg_py = upg_cy + 26;
+                            draw_set_alpha(alpha * (1 - upg_fade) * 0.92);
+                            draw_set_color(upg_rock_cols[0]);
+                            draw_triangle(upg_px - 27, upg_py + 70,
+                                upg_px + upg_side * 8, upg_py - 82,
+                                upg_px + 34, upg_py + 70, false);
+                            draw_set_color(upg_rock_cols[2]);
+                            draw_triangle(upg_px - 13, upg_py + 58,
+                                upg_px + upg_side * 8, upg_py - 66,
+                                upg_px + 19, upg_py + 34, false);
+                            draw_set_color(upg_rock_cols[4]);
+                            draw_line_width(upg_px + upg_side * 8, upg_py - 65,
+                                upg_px + 14, upg_py + 20, 2.2);
+                        }
+                    }
+                }
+                break;
+            }
+
+            gpu_set_blendmode(0);
+            draw_set_alpha(1);
+        }
+        break;
+
         case "fireball":
         {
             // 加法混合模式 = 真正发光（多层火焰叠加会变得非常亮）
