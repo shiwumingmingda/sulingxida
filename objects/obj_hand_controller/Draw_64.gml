@@ -1484,6 +1484,38 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         }
         break;
 
+        case "starfire_surge":
+        {
+            // 星火与燎原：一枚炽热核心在角色胸前点燃，四道元素纹路向外扩张。
+            // 先收束成一点，再爆发成环，表现本回合首张初始牌获得强化。
+            var surge_p = clamp(t, 0, 1);
+            var surge_burst = clamp(surge_p / 0.42, 0, 1);
+            var surge_fade = clamp((surge_p - 0.78) / 0.22, 0, 1);
+            var surge_x = fx.tx;
+            var surge_y = fx.ty - 24;
+            var surge_r = lerp(8, 76, surge_burst);
+            for (var surge_i = 0; surge_i < 4; surge_i++)
+            {
+                var surge_a = surge_i * 90 + 45;
+                var surge_ex = surge_x + lengthdir_x(surge_r, surge_a);
+                var surge_ey = surge_y + lengthdir_y(surge_r * 0.72, surge_a);
+                draw_set_alpha(alpha * (1 - surge_fade) * 0.72);
+                draw_set_color(make_color_rgb(255, 135, 55));
+                draw_line_width(surge_x, surge_y, surge_ex, surge_ey, 4);
+                draw_set_color(make_color_rgb(255, 225, 145));
+                draw_circle(surge_ex, surge_ey, 5 + sin(t * 20 + surge_i) * 2, false);
+            }
+            draw_set_alpha(alpha * (1 - surge_fade) * 0.42);
+            draw_set_color(make_color_rgb(255, 115, 35));
+            draw_circle(surge_x, surge_y, surge_r + 12, true);
+            draw_set_alpha(alpha * (1 - surge_fade));
+            draw_set_color(make_color_rgb(255, 205, 105));
+            draw_circle(surge_x, surge_y, 10 + sin(t * 24) * 3, false);
+            draw_set_color(c_white);
+            draw_circle(surge_x, surge_y, 4, false);
+        }
+        break;
+
         case "element_ember":
         {
             // 元素余烬：不同颜色的微小火种留在角色周围，逐渐升空。
