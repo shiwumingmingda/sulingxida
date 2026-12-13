@@ -405,8 +405,9 @@ card_point_inside_rotated = function(_card, _mx, _my, _extra_scale)
     var a = _card.image_angle;
     var lx = dx * dcos(a) + dy * dsin(a);
     var ly = -dx * dsin(a) + dy * dcos(a);
-    var hw = sprite_get_width(_card.sprite_index) * abs(_card.image_xscale) * _extra_scale * 0.5;
-    var hh = sprite_get_height(_card.sprite_index) * abs(_card.image_yscale) * _extra_scale * 0.5;
+    var hit_spr = card_get_rarity_sprite(_card, _card.sprite_index);
+    var hw = sprite_get_width(hit_spr) * abs(_card.image_xscale) * _extra_scale * 0.5;
+    var hh = sprite_get_height(hit_spr) * abs(_card.image_yscale) * _extra_scale * 0.5;
     return abs(lx) <= hw && abs(ly) <= hh;
 };
 
@@ -414,8 +415,9 @@ card_point_inside_rotated = function(_card, _mx, _my, _extra_scale)
 draw_rotated_card_outline = function(_card, _extra_scale, _color)
 {
     if (!instance_exists(_card)) return;
-    var hw = sprite_get_width(_card.sprite_index) * abs(_card.image_xscale) * _extra_scale * 0.5;
-    var hh = sprite_get_height(_card.sprite_index) * abs(_card.image_yscale) * _extra_scale * 0.5;
+    var outline_spr = card_get_rarity_sprite(_card, _card.sprite_index);
+    var hw = sprite_get_width(outline_spr) * abs(_card.image_xscale) * _extra_scale * 0.5;
+    var hh = sprite_get_height(outline_spr) * abs(_card.image_yscale) * _extra_scale * 0.5;
     var a = _card.image_angle;
     var x1 = _card.x - hw * dcos(a) + hh * dsin(a);
     var y1 = _card.y - hw * dsin(a) - hh * dcos(a);
@@ -1165,6 +1167,8 @@ shuffle_into_deck = function(_card_obj)
 reset_cards_to_battle_start = function()
 {
 	countdowns = [];
+    countdown_fire_queue = [];
+    countdown_fire_delay = 0;
     active_countdown_name = "";
 turn_played_ids = [];
 combo_previous_card_id = -1;
@@ -1930,6 +1934,8 @@ for (var p2 = 0; p2 < array_length(party_insts); p2++)
 }
 // ---------- 倒计时 ----------
 countdowns = [];          // { owner: 角色编号, turns: 剩余回合, effects: [效果], name: 来源名称 }
+countdown_fire_queue = [];
+countdown_fire_delay = 0;
 active_countdown_name = "";
 turn_played_ids = [];     // 本回合打出过的牌编号
 combo_previous_card_id = -1; // 最近一次使用的牌，用于下一张牌的连携判定
@@ -1969,6 +1975,10 @@ countdown_fire = function(_cd)
     var owner_inst = variable_instance_get(id, "char_" + string(_cd.owner));
 
     if (!char_is_alive(owner_inst)) return;
+
+    // 女巫吟唱的天赋脉冲跟随倒计时实际触发，而不是在排入队列时提前播放。
+    if (variable_struct_exists(_cd, "name") && _cd.name == "女巫吟唱")
+        state_card_vfx_trigger(owner_inst, 43, 1.35);
 
     // 倒计时真正归零时，先在倒计时所属角色身上播放释放特效。
     // 「压缩」是金卡：封存的强化初始牌解封时使用专属的黄金棱晶爆发。
@@ -2047,7 +2057,7 @@ countdown_tick = function()
         if (cd.turns <= 0)
         {
             array_delete(countdowns, i, 1);
-            countdown_fire(cd);
+            countdown_fire_queue[array_length(countdown_fire_queue)] = cd;
         }
     }
 };
@@ -2066,7 +2076,7 @@ countdown_shift = function(_owner, _delta)
         if (cd.turns <= 0)
         {
             array_delete(countdowns, i, 1);
-            countdown_fire(cd);
+            countdown_fire_queue[array_length(countdown_fire_queue)] = cd;
         }
     }
 };
