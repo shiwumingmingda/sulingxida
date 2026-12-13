@@ -3077,7 +3077,7 @@ case EffectType.MERGE_ALL_FIREBALLS:
         // 不立即结算伤害！延迟执行：
         // 卡牌完整飞行并缩小进入火光后才移除；超级火球命中时再结算。
         obj_hand_controller.pending_effects[array_length(obj_hand_controller.pending_effects)] = {
-            timer: 124,
+            timer: 128,
             effect:  { type: EffectType.CUSTOM, action: "merge_remove_hand_fire",
                        hand_fire_instances: hand_fire_instances },
             value: 0,
