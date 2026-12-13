@@ -63,12 +63,13 @@ for (var state_vfx_i = array_length(state_card_vfx) - 1; state_vfx_i >= 0; state
     state_card_vfx[state_vfx_i] = state_fx;
 }
 
-// 阅读：先播完角色身前的一次翻书动画，再将发现请求送入原有发现队列。
-if (!reading_flip_active && array_length(reading_flip_queue) > 0)
+// 阅读：每回合只播放一次翻书动画，结束后进行一次发现。
+if (!reading_flip_active && reading_flip_pending)
 {
     reading_flip_active = true;
     reading_flip_timer = 0;
     reading_flip_owner = char_1;
+    reading_flip_pending = false;
 }
 if (reading_flip_active)
 {
@@ -78,12 +79,9 @@ if (reading_flip_active)
         reading_flip_active = false;
         reading_flip_timer = 0;
         reading_flip_owner = noone;
-        for (var reading_req_i = 0; reading_req_i < array_length(reading_flip_queue); reading_req_i++)
-        {
-            var reading_req = reading_flip_queue[reading_req_i];
-            request_discover(reading_req.pool, reading_req.count, reading_req.tag);
-        }
-        reading_flip_queue = [];
+        request_discover(reading_flip_pool, reading_flip_count, reading_flip_tag);
+        reading_flip_pool = [];
+        reading_flip_tag = "";
     }
 }
 
@@ -898,14 +896,13 @@ if (char_is_alive(char_1))
         countdown_add(1, 1, [ { type: EffectType.SHUFFLE_ELEMENT, amount: 1 } ], "元素共鸣");
     }
 
-    // 阅读：每回合开始先播放一次翻书动画，再进行发现；多层阅读沿用原有发现队列逐次处理。
-    repeat (get_status(char_1, StatusType.READING))
+    // 阅读不是战斗永久状态，会被下一张普通状态牌替换；每回合只触发一次。
+    if (get_status(char_1, StatusType.READING) > 0 && !reading_flip_pending && !reading_flip_active)
     {
-        reading_flip_queue[array_length(reading_flip_queue)] = {
-            pool: discover_pool_char(1),
-            count: 3,
-            tag: "reading"
-        };
+        reading_flip_pool = discover_pool_char(1);
+        reading_flip_count = 3;
+        reading_flip_tag = "reading";
+        reading_flip_pending = true;
     }
 
     // 风息庭：每回合开始，将一张风刃置入手牌
