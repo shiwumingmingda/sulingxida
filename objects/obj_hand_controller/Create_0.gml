@@ -851,6 +851,7 @@ shuffle_into_deck = function(_card_obj)
 reset_cards_to_battle_start = function()
 {
 	countdowns = [];
+    active_countdown_name = "";
 turn_played_ids = [];
 combo_previous_card_id = -1;
 starter_actions_this_turn = 0;
