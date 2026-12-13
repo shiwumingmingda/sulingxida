@@ -3685,28 +3685,46 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
                     var px = start_x;
                     var py = start_y;
-                    // 卡牌放大到原来的约2.5倍，并使用固定倾角；不再逐帧左右摆动。
+                    // 卡牌放大约2.5倍。卡牌长轴始终顺着当前运动方向，不再正着漂移或抖动。
                     var pscale = 1.05;
-                    var card_tilt = (ci mod 2 == 0) ? -7 : 7;
                     var prot = 0;
 
                     if (raw_timer < timing.orbit_start)
                     {
-                        // 从真实起点平滑飞向大范围环绕轨道，轨迹连续，不叠加抖动。
+                        // 起飞后立即走向外上方的弧线，不先垂直升高；用贝塞尔曲线保持位置连续。
                         var phase_a = clamp(raw_timer / max(1, timing.orbit_start), 0, 1);
                         var ease_a = phase_a * phase_a * (3 - 2 * phase_a);
-                        px = lerp(start_x, orbit_x, ease_a);
-                        py = lerp(start_y, orbit_y, ease_a) - sin(phase_a * 180) * 42;
-                        prot = lerp(0, card_tilt, ease_a);
+                        var control_x = lerp(start_x, orbit_x, 0.5);
+                        var control_y = min(start_y, orbit_y) - 190;
+                        px = sqr(1 - ease_a) * start_x
+                            + 2 * (1 - ease_a) * ease_a * control_x
+                            + sqr(ease_a) * orbit_x;
+                        py = sqr(1 - ease_a) * start_y
+                            + 2 * (1 - ease_a) * ease_a * control_y
+                            + sqr(ease_a) * orbit_y;
+
+                        var next_a = min(1, ease_a + 0.012);
+                        var next_x = sqr(1 - next_a) * start_x
+                            + 2 * (1 - next_a) * next_a * control_x
+                            + sqr(next_a) * orbit_x;
+                        var next_y = sqr(1 - next_a) * start_y
+                            + 2 * (1 - next_a) * next_a * control_y
+                            + sqr(next_a) * orbit_y;
+                        prot = point_direction(px, py, next_x, next_y) + 90;
                     }
                     else if (raw_timer < timing.orbit_end)
                     {
-                        // 在头顶环绕：角度只随时间匀速变化，卡牌自身保持稳定朝向。
+                        // 环绕时卡牌沿椭圆切线倾斜，视觉上像被轨道带着旋转。
                         var orbit_t = (raw_timer - timing.orbit_start) / max(1, timing.orbit_end - timing.orbit_start);
                         var spin_a = orbit_a + orbit_t * 230;
-                        px = gather_x + lengthdir_x(720 - orbit_t * 112, spin_a);
-                        py = gather_y - 88 + lengthdir_y(310 - orbit_t * 40, spin_a);
-                        prot = card_tilt;
+                        var orbit_rx = 720 - orbit_t * 112;
+                        var orbit_ry = 310 - orbit_t * 40;
+                        px = gather_x + lengthdir_x(orbit_rx, spin_a);
+                        py = gather_y - 88 + lengthdir_y(orbit_ry, spin_a);
+                        var next_spin = spin_a + 2;
+                        var next_orbit_x = gather_x + lengthdir_x(orbit_rx, next_spin);
+                        var next_orbit_y = gather_y - 88 + lengthdir_y(orbit_ry, next_spin);
+                        prot = point_direction(px, py, next_orbit_x, next_orbit_y) + 90;
                     }
                     else if (raw_timer < timing.launch_frame)
                     {
@@ -3720,7 +3738,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                         px = lerp(ring_x, gather_x, gather_ease);
                         py = lerp(ring_y, gather_y, gather_ease);
                         pscale = lerp(1.05, 0.035, gather_ease);
-                        prot = lerp(card_tilt, 0, gather_ease);
+                        prot = point_direction(px, py, gather_x, gather_y) + 90;
                     }
                     else
                     {
