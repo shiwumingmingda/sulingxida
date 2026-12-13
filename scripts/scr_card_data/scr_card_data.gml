@@ -3106,21 +3106,6 @@ case EffectType.MERGE_ALL_FIREBALLS:
             hand_fire_instances: hand_fire_instances  // 卡牌实例，用真实坐标
         };
         
-        // DEBUG: 打印此时手牌里还有多少张卡 1
-        var debug_hand_fire = 0;
-        for (var dih = 0; dih < array_length(obj_hand_controller.hand); dih++)
-        {
-            if (instance_exists(obj_hand_controller.hand[dih]) && obj_hand_controller.hand[dih].card_id == 1)
-            {
-                debug_hand_fire++;
-                var fc = obj_hand_controller.hand[dih];
-                show_debug_message("FIRE_CARD alive: x=" + string(fc.x) + " y=" + string(fc.y)
-                    + " visible=" + string(fc.visible) + " depth=" + string(fc.depth));
-            }
-        }
-        show_debug_message("MERGE_ALL_FIREBALLS: hand_fire_instances=" + string(array_length(hand_fire_instances))
-            + " hand_still_has_card1=" + string(debug_hand_fire)
-            + " all_hfi_exist=" + string(array_length(hand_fire_instances) > 0 && instance_exists(hand_fire_instances[0])));
     }
 }
 break;
