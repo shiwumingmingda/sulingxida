@@ -1355,6 +1355,133 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         }
         break;
 
+        case "element_summon":
+        {
+            // 召集元素：四种元素光点绕成环，随后汇聚成一枚元素符印。
+            var elem_p = clamp(t, 0, 1);
+            var elem_fade = clamp((elem_p - 0.78) / 0.22, 0, 1);
+            var elem_cols = [make_color_rgb(255, 135, 65), make_color_rgb(100, 205, 245),
+                make_color_rgb(175, 225, 125), make_color_rgb(205, 170, 255)];
+            for (var elem_i = 0; elem_i < 4; elem_i++)
+            {
+                var elem_a = elem_i * 90 + elem_p * 300;
+                var elem_r = lerp(76, 22, elem_p);
+                var elem_x = fx.tx + lengthdir_x(elem_r, elem_a);
+                var elem_y = fx.ty - 12 + lengthdir_y(elem_r * 0.72, elem_a);
+                draw_set_alpha(alpha * (1 - elem_fade) * 0.85);
+                draw_set_color(elem_cols[elem_i]);
+                draw_circle(elem_x, elem_y, 10 + sin(t * 18 + elem_i) * 3, false);
+                draw_line_width(fx.tx, fx.ty - 12, elem_x, elem_y, 2);
+            }
+            draw_set_alpha(alpha * (1 - elem_fade) * 0.8);
+            draw_set_color(c_white);
+            draw_circle(fx.tx, fx.ty - 12, 22 + sin(t * 20) * 5, true);
+        }
+        break;
+
+        case "starter_discover":
+        {
+            // 初始牌发现：四张微型符牌从角色身侧展开，形成短暂扇形。
+            var discover_p = clamp(t, 0, 1);
+            var discover_fade = clamp((discover_p - 0.72) / 0.28, 0, 1);
+            for (var discover_i = 0; discover_i < 4; discover_i++)
+            {
+                var discover_a = -135 + discover_i * 30;
+                var discover_r = lerp(18, 88, clamp(discover_p / 0.55, 0, 1));
+                var discover_x = fx.tx + lengthdir_x(discover_r, discover_a);
+                var discover_y = fx.ty - 30 + lengthdir_y(discover_r * 0.7, discover_a);
+                var discover_w = 13;
+                var discover_h = 22;
+                draw_set_alpha(alpha * (1 - discover_fade) * 0.72);
+                draw_set_color(make_color_rgb(93 + discover_i * 25, 135 + discover_i * 14, 190 + discover_i * 12));
+                draw_rectangle(discover_x - discover_w, discover_y - discover_h,
+                    discover_x + discover_w, discover_y + discover_h, false);
+                draw_set_color(c_white);
+                draw_line_width(discover_x, discover_y - 13, discover_x, discover_y + 13, 2);
+                draw_circle(discover_x, discover_y, 3, false);
+            }
+            draw_set_alpha(alpha * (1 - discover_fade) * 0.5);
+            draw_set_color(make_color_rgb(165, 210, 255));
+            draw_circle(fx.tx, fx.ty - 28, 92, true);
+        }
+        break;
+
+        case "energy_pulse":
+        case "mana_channel":
+        {
+            // 费用/魔力聚集：暖金色能量与紫蓝色魔力分别沿身体向上汇流。
+            var channel_p = clamp(t, 0, 1);
+            var channel_fade = clamp((channel_p - 0.76) / 0.24, 0, 1);
+            var channel_col = (fx.kind == "energy_pulse")
+                ? make_color_rgb(255, 205, 100) : make_color_rgb(160, 145, 255);
+            for (var channel_i = 0; channel_i < 6; channel_i++)
+            {
+                var channel_x = fx.tx + lengthdir_x(48, channel_i * 60 + channel_p * 120);
+                var channel_y = fx.ty + 35 - channel_p * 100 + sin(t * 16 + channel_i) * 8;
+                draw_set_alpha(alpha * (1 - channel_fade) * 0.85);
+                draw_set_color(channel_col);
+                draw_circle(channel_x, channel_y, 4 + (channel_i mod 2) * 2, false);
+                draw_line_width(channel_x, channel_y + 12, fx.tx, fx.ty - 18, 2);
+            }
+            draw_set_alpha(alpha * (1 - channel_fade) * 0.45);
+            draw_set_color(channel_col);
+            draw_circle(fx.tx, fx.ty - 18, 48 + sin(t * 18) * 5, true);
+            draw_set_color(c_white);
+            draw_circle(fx.tx, fx.ty - 18, 8, false);
+        }
+        break;
+
+        case "fireball_enhance":
+        {
+            // 火球强化：火焰沿着环形轨迹注入角色身前的火球核心。
+            var enhance_p = clamp(t, 0, 1);
+            var enhance_fade = clamp((enhance_p - 0.8) / 0.2, 0, 1);
+            for (var enhance_i = 0; enhance_i < 8; enhance_i++)
+            {
+                var enhance_a = enhance_i * 45 + enhance_p * 250;
+                var enhance_r = lerp(100, 28, enhance_p);
+                var enhance_x = fx.tx + lengthdir_x(enhance_r, enhance_a);
+                var enhance_y = fx.ty - 20 + lengthdir_y(enhance_r * 0.65, enhance_a);
+                draw_set_alpha(alpha * (1 - enhance_fade));
+                draw_set_color(make_color_rgb(255, 85, 20));
+                draw_circle(enhance_x, enhance_y, 7, false);
+                draw_set_color(make_color_rgb(255, 205, 85));
+                draw_circle(enhance_x, enhance_y, 3, false);
+            }
+            draw_set_alpha(alpha * (1 - enhance_fade) * 0.75);
+            draw_set_color(make_color_rgb(255, 115, 30));
+            draw_circle(fx.tx + 38, fx.ty - 22, 30 + sin(t * 20) * 5, false);
+            draw_set_color(make_color_rgb(255, 220, 125));
+            draw_circle(fx.tx + 38, fx.ty - 22, 13, false);
+        }
+        break;
+
+        case "wind_draw":
+        {
+            // 风刃抽取：数道细长风羽从牌堆方向飞向角色。
+            var winddraw_p = clamp(t, 0, 1);
+            var winddraw_fade = clamp((winddraw_p - 0.82) / 0.18, 0, 1);
+            for (var winddraw_i = 0; winddraw_i < 5; winddraw_i++)
+            {
+                var winddraw_start_x = room_width * 0.12 + winddraw_i * 9;
+                var winddraw_start_y = room_height * 0.88;
+                var winddraw_x = lerp(winddraw_start_x, fx.tx, winddraw_p);
+                var winddraw_y = lerp(winddraw_start_y, fx.ty - 18, winddraw_p)
+                    - sin(winddraw_p * 180) * (45 + winddraw_i * 5);
+                var winddraw_a = point_direction(winddraw_start_x, winddraw_start_y, fx.tx, fx.ty - 18);
+                draw_set_alpha(alpha * (1 - winddraw_fade));
+                draw_set_color(make_color_rgb(105, 220, 245));
+                draw_line_width(winddraw_x, winddraw_y,
+                    winddraw_x - lengthdir_x(28, winddraw_a + 90),
+                    winddraw_y - lengthdir_y(14, winddraw_a + 90), 6);
+                draw_set_color(c_white);
+                draw_line_width(winddraw_x, winddraw_y,
+                    winddraw_x - lengthdir_x(28, winddraw_a + 90),
+                    winddraw_y - lengthdir_y(14, winddraw_a + 90), 2);
+            }
+        }
+        break;
+
         case "wind_wall":
         {
             // 风墙：两层青白色风幕从脚边向上卷起，在角色身前交叠。
