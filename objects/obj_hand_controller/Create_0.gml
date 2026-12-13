@@ -263,7 +263,48 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false)
         timer: 0,
         duration: duration
     };
+
 };
+
+// ============================================================
+// 状态牌常驻特效：每个角色只保留当前状态牌的一套特效。
+// cast 动画仍由 card_vfx 播放；这里负责常驻光环和触发脉冲。
+// ============================================================
+state_card_vfx = [];
+
+state_card_vfx_set = function(_owner, _card_id)
+{
+    if (!instance_exists(_owner)) return;
+
+    // 同一角色的状态牌互相覆盖：先移除旧常驻效果，再登记新状态。
+    for (var svi = array_length(state_card_vfx) - 1; svi >= 0; svi--)
+    {
+        if (state_card_vfx[svi].owner == _owner)
+            array_delete(state_card_vfx, svi, 1);
+    }
+
+    state_card_vfx[array_length(state_card_vfx)] = {
+        owner: _owner,
+        card_id: _card_id,
+        timer: 0,
+        pulse: 0,
+        pulse_strength: 0
+    };
+};
+
+state_card_vfx_trigger = function(_owner, _card_id, _strength = 1)
+{
+    for (var svi = 0; svi < array_length(state_card_vfx); svi++)
+    {
+        if (state_card_vfx[svi].owner == _owner
+        && state_card_vfx[svi].card_id == _card_id)
+        {
+            state_card_vfx[svi].pulse = 18;
+            state_card_vfx[svi].pulse_strength = clamp(_strength, 0.5, 2);
+        }
+    }
+};
+
 
 // 洗牌动画状态
 shuffle_fx_timer = 0;
