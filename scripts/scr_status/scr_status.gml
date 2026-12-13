@@ -564,8 +564,8 @@ function draw_countdown_icons(_owner, _x, _y)
             }
 
             var cd_name = variable_struct_exists(cd, "name") ? cd.name : "倒计时";
-            var tip = cd_name + "：还有" + string(cd.turns) + "回合";
-            if (detail != "") tip += "后，" + detail;
+            var tip = cd_name + "：" + string(cd.turns) + "回合后";
+            if (detail != "") tip += "，" + detail;
 
             var tip_w = 340;
             var tip_h = string_height_ext(tip, -1, tip_w);
