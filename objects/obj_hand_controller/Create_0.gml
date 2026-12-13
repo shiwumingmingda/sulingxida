@@ -283,14 +283,22 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
 // ============================================================
 state_card_vfx = [];
 
+// 阅读回合开始动画：先播放一次翻书，再逐项打开发现界面。
+reading_flip_active = false;
+reading_flip_timer = 0;
+reading_flip_owner = noone;
+reading_flip_queue = [];
+
 state_card_vfx_set = function(_owner, _card_id)
 {
     if (!instance_exists(_owner)) return;
 
-    // 同一角色的状态牌互相覆盖：先移除旧常驻效果，再登记新状态。
+    // 普通状态牌互相覆盖；标记为整场战斗持续的状态，其能力和特效都独立保留。
     for (var svi = array_length(state_card_vfx) - 1; svi >= 0; svi--)
     {
-        if (state_card_vfx[svi].owner == _owner)
+        if (state_card_vfx[svi].owner == _owner
+        && !card_state_is_permanent(state_card_vfx[svi].card_id)
+        && !card_state_is_permanent(_card_id))
             array_delete(state_card_vfx, svi, 1);
     }
 
