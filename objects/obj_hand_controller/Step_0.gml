@@ -13,7 +13,7 @@ if (screen_shake_timer > 0)
 {
     screen_shake_timer = max(0, screen_shake_timer - 1);
     // 强度随时间衰减
-    var shake_decay = (screen_shake_timer > 0) ? (screen_shake_timer / max(1, screen_shake_intensity)) : 0;
+    var shake_decay = clamp(screen_shake_timer / max(1, screen_shake_duration), 0, 1);
     screen_shake_offset_x = (random(2) - 1) * screen_shake_intensity * shake_decay;
     screen_shake_offset_y = (random(2) - 1) * screen_shake_intensity * shake_decay;
 }
@@ -241,13 +241,13 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
             {
                 var total_show = min(inf.total, max_fire_show);
                 var orbit_t = (sf_t - 16) / 12;  // 0→1
-                var orbit_speed = 8 * pi;  // 转 4 圈
-                var orbit_radius = 60 + sin(orbit_t * pi) * 10;  // 椭圆变化
+                var orbit_speed = 8 * 3.14159265;  // 转 4 圈
+                var orbit_radius = 60 + sin(orbit_t * 3.14159265) * 10;  // 椭圆变化
                 for (var oi = 0; oi < total_show; oi++)
                 {
-                    var orbit_a = oi * (2 * pi / total_show) + orbit_speed * orbit_t;
-                    var ox = gather_x + lengthdir_x(orbit_radius, orbit_a * 180 / pi);
-                    var oy = char_head_y + lengthdir_y(orbit_radius * 0.45, orbit_a * 180 / pi);
+                    var orbit_a = oi * (2 * 3.14159265 / total_show) + orbit_speed * orbit_t;
+                    var ox = gather_x + lengthdir_x(orbit_radius, orbit_a * 180 / 3.14159265);
+                    var oy = char_head_y + lengthdir_y(orbit_radius * 0.45, orbit_a * 180 / 3.14159265);
                     if (sf_t mod 2 == oi mod 2) vfx_burst_fire(ox, oy, 2, 0.6);
                     if (sf_t mod 3 == 0) vfx_burst_glow(ox, oy, 1, c_orange);
                 }
@@ -259,13 +259,13 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
                 var total_show2 = min(inf.total, max_fire_show);
                 var fly_t = (sf_t - 28) / 14;  // 0→1
                 // 所有火球先环绕最后一点然后一起飞向聚点
-                var fly_speed = 4 * pi;
+                var fly_speed = 4 * 3.14159265;
                 for (var fi = 0; fi < total_show2; fi++)
                 {
-                    var final_a = fi * (2 * pi / total_show2) + fly_speed * fly_t;
+                    var final_a = fi * (2 * 3.14159265 / total_show2) + fly_speed * fly_t;
                     // 位置：环绕点 → 聚点
-                    var orbit_x = gather_x + lengthdir_x(60, final_a * 180 / pi);
-                    var orbit_y = char_head_y + lengthdir_y(30, final_a * 180 / pi);
+                    var orbit_x = gather_x + lengthdir_x(60, final_a * 180 / 3.14159265);
+                    var orbit_y = char_head_y + lengthdir_y(30, final_a * 180 / 3.14159265);
                     var fx2 = lerp(orbit_x, gather_x, 1 - power(1 - fly_t, 2));
                     var fy2 = lerp(orbit_y, gather_y, 1 - power(1 - fly_t, 2));
                     if (sf_t mod 2 == 0) vfx_burst_fire(fx2, fy2, 2, 0.7);
