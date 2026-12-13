@@ -992,6 +992,173 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         }
         break;
 
+        case "frost_shatter":
+        {
+            var shatter_fall = clamp(t / 0.62, 0, 1);
+            var shatter_x = lerp(fx.sx, fx.tx, shatter_fall);
+            var shatter_y = lerp(fx.sy, fx.ty, shatter_fall);
+            var shard_dir = point_direction(fx.sx, fx.sy, fx.tx, fx.ty);
+            draw_set_alpha(alpha);
+            draw_set_color(make_color_rgb(80, 205, 255));
+            draw_line_width(shatter_x, shatter_y, shatter_x + lengthdir_x(70, shard_dir), shatter_y + lengthdir_y(70, shard_dir), 18);
+            draw_set_color(c_white);
+            draw_line_width(shatter_x, shatter_y, shatter_x + lengthdir_x(55, shard_dir), shatter_y + lengthdir_y(55, shard_dir), 6);
+            if (t > 0.58)
+            {
+                var shatter_p = clamp((t - 0.58) / 0.42, 0, 1);
+                draw_set_color(make_color_rgb(70, 190, 255));
+                draw_circle(fx.tx, fx.ty, 24 + shatter_p * 90, true);
+                for (var shatter_i = 0; shatter_i < 10; shatter_i++)
+                {
+                    var shatter_a = shatter_i * 36 + 18;
+                    draw_line_width(fx.tx + lengthdir_x(12, shatter_a), fx.ty + lengthdir_y(12, shatter_a),
+                        fx.tx + lengthdir_x(30 + shatter_p * 76, shatter_a), fx.ty + lengthdir_y(30 + shatter_p * 76, shatter_a), 6);
+                }
+            }
+        }
+        break;
+
+        case "fireball_volley":
+        {
+            for (var volley_i = 0; volley_i < 5; volley_i++)
+            {
+                var volley_t = clamp(t * 1.7 - volley_i * 0.16, 0, 1);
+                if (volley_t <= 0) continue;
+                var volley_ease = volley_t * volley_t * (3 - 2 * volley_t);
+                var volley_x = lerp(fx.sx - 150 + volley_i * 75, fx.tx, volley_ease);
+                var volley_y = lerp(fx.sy - 70 + volley_i * 35, fx.ty, volley_ease) - sin(volley_t * pi) * 55;
+                draw_set_alpha(alpha);
+                draw_set_color(make_color_rgb(255, 80, 20));
+                draw_circle(volley_x, volley_y, 19, false);
+                draw_set_color(make_color_rgb(255, 205, 75));
+                draw_circle(volley_x, volley_y, 11, false);
+                draw_set_color(c_white);
+                draw_circle(volley_x - 3, volley_y - 3, 4, false);
+            }
+            if (t > 0.7)
+            {
+                var volley_hit = clamp((t - 0.7) / 0.3, 0, 1);
+                draw_set_color(make_color_rgb(255, 105, 25));
+                draw_circle(fx.tx, fx.ty, 30 + volley_hit * 65, true);
+            }
+        }
+        break;
+
+        case "fireball_aoe":
+        {
+            var aoe_p = clamp(t, 0, 1);
+            var aoe_r = 18 + sin(t * 22) * 4;
+            draw_set_alpha(alpha * 0.6);
+            draw_set_color(make_color_rgb(255, 80, 20));
+            draw_circle(fx.tx, fx.ty, aoe_r * 2.5, true);
+            draw_set_alpha(alpha);
+            draw_set_color(make_color_rgb(255, 175, 45));
+            draw_circle(fx.tx, fx.ty, aoe_r, false);
+            draw_set_color(c_white);
+            draw_circle(fx.tx, fx.ty, aoe_r * 0.45, false);
+            if (t > 0.25)
+            {
+                var aoe_burst = clamp((t - 0.25) / 0.75, 0, 1);
+                for (var aoe_ray = 0; aoe_ray < 8; aoe_ray++)
+                {
+                    var aoe_a = aoe_ray * 45;
+                    draw_set_color(make_color_rgb(255, 125, 30));
+                    draw_line_width(fx.tx + lengthdir_x(10, aoe_a), fx.ty + lengthdir_y(10, aoe_a),
+                        fx.tx + lengthdir_x(20 + aoe_burst * 62, aoe_a), fx.ty + lengthdir_y(20 + aoe_burst * 62, aoe_a), 6);
+                }
+            }
+        }
+        break;
+
+        case "wind_feather":
+        {
+            var feather_dir = point_direction(fx.sx, fx.sy, fx.tx, fx.ty);
+            for (var feather_i = 0; feather_i < 3; feather_i++)
+            {
+                var feather_t = clamp(t * 1.3 - feather_i * 0.2, 0, 1);
+                var feather_x = lerp(fx.sx, fx.tx, feather_t);
+                var feather_y = lerp(fx.sy, fx.ty, feather_t) + sin(feather_t * pi * 2 + feather_i) * 28;
+                draw_set_alpha(alpha);
+                draw_set_color(make_color_rgb(80, 230, 245));
+                draw_line_width(feather_x, feather_y, feather_x + lengthdir_x(45, feather_dir + 135), feather_y + lengthdir_y(45, feather_dir + 135), 8);
+                draw_set_color(c_white);
+                draw_line_width(feather_x, feather_y, feather_x + lengthdir_x(34, feather_dir + 135), feather_y + lengthdir_y(34, feather_dir + 135), 3);
+            }
+            draw_set_color(make_color_rgb(100, 225, 255));
+            draw_circle(fx.tx, fx.ty, 35 + sin(t * 18) * 8, true);
+        }
+        break;
+
+        case "frost_chain":
+        {
+            var chain_p = clamp(t, 0, 1);
+            var chain_dir = point_direction(fx.sx, fx.sy, fx.tx, fx.ty);
+            for (var chain_i = 0; chain_i < 5; chain_i++)
+            {
+                var chain_t = clamp(chain_p * 1.4 - chain_i * 0.16, 0, 1);
+                var chain_x = lerp(fx.sx, fx.tx, chain_t);
+                var chain_y = lerp(fx.sy, fx.ty, chain_t);
+                draw_set_alpha(alpha);
+                draw_set_color(make_color_rgb(70, 190, 255));
+                draw_line_width(chain_x, chain_y, chain_x + lengthdir_x(26, chain_dir + 90), chain_y + lengthdir_y(26, chain_dir + 90), 7);
+                draw_set_color(c_white);
+                draw_circle(chain_x, chain_y, 8, false);
+            }
+            draw_set_color(make_color_rgb(110, 220, 255));
+            draw_circle(fx.tx, fx.ty, 38 + sin(t * 20) * 7, true);
+        }
+        break;
+
+        case "rock_bind":
+        {
+            var bind_p = clamp(t, 0, 1);
+            for (var bind_i = 0; bind_i < 5; bind_i++)
+            {
+                var bind_a = bind_i * 72 + 18;
+                var bind_len = 30 + bind_p * 55;
+                draw_set_alpha(alpha);
+                draw_set_color(make_color_rgb(125, 145, 165));
+                draw_line_width(fx.tx + lengthdir_x(bind_len, bind_a), fx.ty + lengthdir_y(bind_len, bind_a),
+                    fx.tx + lengthdir_x(8, bind_a), fx.ty + lengthdir_y(8, bind_a), 16);
+                draw_set_color(make_color_rgb(205, 220, 230));
+                draw_line_width(fx.tx + lengthdir_x(bind_len, bind_a), fx.ty + lengthdir_y(bind_len, bind_a),
+                    fx.tx + lengthdir_x(10, bind_a), fx.ty + lengthdir_y(10, bind_a), 4);
+            }
+            draw_set_color(make_color_rgb(150, 185, 205));
+            draw_circle(fx.tx, fx.ty, 48 + sin(t * 18) * 8, true);
+        }
+        break;
+
+        case "super_fireball":
+        {
+            var super_p = clamp(t / 0.78, 0, 1);
+            var super_x = lerp(fx.sx, fx.tx, super_p);
+            var super_y = lerp(fx.sy, fx.ty, super_p);
+            draw_set_alpha(alpha * 0.5);
+            draw_set_color(make_color_rgb(255, 55, 10));
+            draw_circle(super_x, super_y, 62 + sin(t * 20) * 9, false);
+            draw_set_alpha(alpha);
+            draw_set_color(make_color_rgb(255, 100, 20));
+            draw_circle(super_x, super_y, 48, false);
+            draw_set_color(make_color_rgb(255, 195, 65));
+            draw_circle(super_x, super_y, 31, false);
+            draw_set_color(c_white);
+            draw_circle(super_x - 9, super_y - 9, 13, false);
+            if (t > 0.68)
+            {
+                var super_hit = clamp((t - 0.68) / 0.32, 0, 1);
+                draw_set_color(make_color_rgb(255, 95, 15));
+                draw_circle(fx.tx, fx.ty, 55 + super_hit * 140, true);
+                for (var super_ray = 0; super_ray < 12; super_ray++)
+                {
+                    var super_a = super_ray * 30;
+                    draw_line_width(fx.tx + lengthdir_x(18, super_a), fx.ty + lengthdir_y(18, super_a),
+                        fx.tx + lengthdir_x(50 + super_hit * 115, super_a), fx.ty + lengthdir_y(50 + super_hit * 115, super_a), 11);
+                }
+            }
+        }
+        break;
+
         case "cover_casting":
         {
             var cover_dir = point_direction(fx.sx, fx.sy, fx.tx, fx.ty);
