@@ -456,6 +456,9 @@ function character_get_card_range(_num)
 }
 
 
+// 连携效果写在对应牌的效果数组里，并附加 combo_owner：
+// combo_owner: -1 表示上一张牌由其他友方角色使用；1~4 表示上一张牌属于指定角色。
+// 例如：{ type: EffectType.DRAW, amount: 1, combo_owner: -1 }
 // 每张牌的效果列表（想改数值或加效果，只改这里）
 function card_get_effects(_id)
 {
@@ -1001,6 +1004,41 @@ function card_current_effects(_inst)
 
     // 所有卡牌统一从效果表读取
     return card_get_effects(_inst.card_id);
+}
+
+// 连携条件：-1 表示上一张牌由其他友方角色使用；1~4 表示上一张牌属于指定角色。
+function card_combo_condition_met(_inst, _required_owner)
+{
+    if (!instance_exists(_inst) || !instance_exists(obj_hand_controller)) return false;
+    if (!variable_instance_exists(obj_hand_controller, "combo_previous_card_id")) return false;
+
+    var previous_id = obj_hand_controller.combo_previous_card_id;
+    if (previous_id < 0) return false;
+
+    var previous_owner = card_get_owner(previous_id);
+    var current_owner = card_get_owner(_inst.card_id);
+
+    if (_required_owner == -1)
+        return current_owner > 0 && previous_owner > 0 && previous_owner != current_owner;
+
+    return previous_owner == _required_owner;
+}
+
+// 手牌中存在至少一个当前可触发的连携效果时，显示提示光环。
+function card_combo_effect_ready(_inst)
+{
+    if (!instance_exists(_inst)) return false;
+
+    var effects = card_current_effects(_inst);
+    for (var i = 0; i < array_length(effects); i++)
+    {
+        var e = effects[i];
+        if (variable_struct_exists(e, "combo_owner")
+        && card_combo_condition_met(_inst, e.combo_owner))
+            return true;
+    }
+
+    return false;
 }
 
 // 计算一个效果实际生效的数值（在这里统一加上各种加成）
@@ -1697,6 +1735,23 @@ break;
             var dust = obj_hand_controller.char_2;
             switch (_e.action)
             {
+                // 苏灵兮天赋：每隔2回合发现一张初始牌，随后继续安排下一次倒计时。
+                case "sulingxi_talent":
+                    if (char_is_alive(obj_hand_controller.char_1))
+                    {
+                        obj_hand_controller.request_discover([
+                            card_get_object(1),
+                            card_get_object(2),
+                            card_get_object(3),
+                            card_get_object(4)
+                        ], 4, "sulingxi_talent");
+
+                        obj_hand_controller.countdown_add(1, 2, [
+                            { type: EffectType.CUSTOM, action: "sulingxi_talent", amount: 1 }
+                        ]);
+                    }
+                    break;
+
                 case "discard_choose":
                     obj_hand_controller.discard_choice_start(5, _v);
                     break;
@@ -2773,6 +2828,11 @@ function card_play_effects(_card, _target, _enemy)
     for (var i = 0; i < array_length(effects); i++)
     {
         var e = effects[i];
+
+        // 连携效果只有在上一张牌满足指定角色条件时才结算。
+        if (variable_struct_exists(e, "combo_owner")
+        && !card_combo_condition_met(_card, e.combo_owner))
+            continue;
 
         // 尘的下一张攻击牌获得一次性伤害加成
         if (i == 0 && card_get_owner(_card.card_id) == 2
