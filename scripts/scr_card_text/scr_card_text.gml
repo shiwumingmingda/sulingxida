@@ -365,7 +365,7 @@ function card_get_combo_description(_inst)
 
         var effect_text = variable_struct_exists(e, "combo_text")
             ? e.combo_text : "触发连携效果";
-        result += (result == "" ? "" : "\\n") + condition_text + effect_text;
+        result += (result == "" ? "" : "\n") + condition_text + effect_text;
     }
 
     return result;
@@ -376,7 +376,7 @@ function card_draw_text(_inst, _spr, _x, _y, _xs, _ys, _a)
     var desc = card_get_description(_inst);
     var combo_desc = card_get_combo_description(_inst);
     if (combo_desc != "")
-        desc = (desc == "") ? combo_desc : desc + "\\n" + combo_desc;
+        desc = (desc == "") ? combo_desc : desc + "\n" + combo_desc;
     if (desc == "") return;
 
     // ===== 可调参数 =====
