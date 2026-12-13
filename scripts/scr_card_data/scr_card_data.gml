@@ -3225,6 +3225,29 @@ function card_play_effects(_card, _target, _enemy)
     // 苏灵兮前五张重点卡牌的代码绘制特效；不参与实际伤害结算。
     switch (_card.card_id)
     {
+        case 21: case 23: case 26: case 28: case 32:
+        case 36: case 37: case 38: case 39: case 40: case 41:
+        case 43: case 46: case 47: case 48: case 49: case 50: case 51: case 53: case 57:
+        {
+            var extra_owner = obj_hand_controller.char_1;
+            if (instance_exists(extra_owner))
+            {
+                switch (_card.card_id)
+                {
+                    case 21: obj_hand_controller.card_vfx_add("energy_pulse", extra_owner); break;
+                    case 23: case 49: obj_hand_controller.card_vfx_add("element_ember", extra_owner); break;
+                    case 26: obj_hand_controller.card_vfx_add("spell_echo", extra_owner); break;
+                    case 28: obj_hand_controller.card_vfx_add("fire_volley", extra_owner); break;
+                    case 32: obj_hand_controller.card_vfx_add("frost_guard", extra_owner); break;
+                    case 36: case 53: case 57: obj_hand_controller.card_vfx_add("card_retain", extra_owner); break;
+                    case 37: case 38: case 40: case 41: case 50: obj_hand_controller.card_vfx_add("starter_rush", extra_owner); break;
+                    case 39: case 43: case 46: obj_hand_controller.card_vfx_add("countdown_magic", extra_owner); break;
+                    case 47: case 48: case 51: obj_hand_controller.card_vfx_add("hearth_light", extra_owner); break;
+                }
+            }
+        }
+        break;
+
         case 5:
         case 52:
         case 54:
