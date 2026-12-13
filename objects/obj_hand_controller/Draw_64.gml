@@ -3685,26 +3685,28 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
                     var px = start_x;
                     var py = start_y;
-                    var pscale = 0.42;
+                    // 卡牌放大到原来的约2.5倍，并使用固定倾角；不再逐帧左右摆动。
+                    var pscale = 1.05;
+                    var card_tilt = (ci mod 2 == 0) ? -7 : 7;
                     var prot = 0;
 
                     if (raw_timer < timing.orbit_start)
                     {
-                        // 从真实起点飞到苏灵兮上方的弧形轨道。
+                        // 从真实起点平滑飞向大范围环绕轨道，轨迹连续，不叠加抖动。
                         var phase_a = clamp(raw_timer / max(1, timing.orbit_start), 0, 1);
                         var ease_a = phase_a * phase_a * (3 - 2 * phase_a);
                         px = lerp(start_x, orbit_x, ease_a);
                         py = lerp(start_y, orbit_y, ease_a) - sin(phase_a * 180) * 42;
-                        prot = lerp(0, (ci mod 2 == 0) ? -12 : 12, ease_a);
+                        prot = lerp(0, card_tilt, ease_a);
                     }
                     else if (raw_timer < timing.orbit_end)
                     {
-                        // 在头顶环绕，卡牌保持完整可辨认。
-                        var orbit_t = (raw_timer - timing.orbit_start) / max(1, timing.gather_burst_start - timing.orbit_start);
+                        // 在头顶环绕：角度只随时间匀速变化，卡牌自身保持稳定朝向。
+                        var orbit_t = (raw_timer - timing.orbit_start) / max(1, timing.orbit_end - timing.orbit_start);
                         var spin_a = orbit_a + orbit_t * 230;
                         px = gather_x + lengthdir_x(720 - orbit_t * 112, spin_a);
                         py = gather_y - 88 + lengthdir_y(310 - orbit_t * 40, spin_a);
-                        prot = sin(orbit_t * 360 + ci * 35) * 8;
+                        prot = card_tilt;
                     }
                     else if (raw_timer < timing.launch_frame)
                     {
@@ -3717,8 +3719,8 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                         var ring_y = gather_y - 65 + lengthdir_y(260 * (1 - gather_ease), final_a);
                         px = lerp(ring_x, gather_x, gather_ease);
                         py = lerp(ring_y, gather_y, gather_ease);
-                        pscale = lerp(0.42, 0.035, gather_ease);
-                        prot = lerp(prot, 0, gather_ease);
+                        pscale = lerp(1.05, 0.035, gather_ease);
+                        prot = lerp(card_tilt, 0, gather_ease);
                     }
                     else
                     {
