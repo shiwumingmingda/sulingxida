@@ -699,9 +699,15 @@ if (pile_view_active)
     }
 
     // 卡牌横向铺满屏幕，不再挤在正中央。
-    var side_margin = 40;
-    var first_x = side_margin + sample_w * 0.5;
-    var gap_x = (room_width - side_margin * 2 - sample_w) / max(1, cols - 1);
+    // 卡牌按实际宽度紧凑排列，整个卡牌网格居中，两侧保留更宽的空白。
+    var gap_x = 24;
+    var grid_width = cols * sample_w + max(0, cols - 1) * gap_x;
+    if (grid_width > room_width - 80)
+    {
+        gap_x = max(8, (room_width - 80 - cols * sample_w) / max(1, cols - 1));
+        grid_width = cols * sample_w + max(0, cols - 1) * gap_x;
+    }
+    var first_x = (room_width - grid_width) * 0.5 + sample_w * 0.5;
     var gap_y = pile_view_row_height;
     var start_y = 230;
     var bottom_limit = room_height * 0.84;
