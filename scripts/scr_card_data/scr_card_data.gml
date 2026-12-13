@@ -3414,14 +3414,14 @@ function card_get_id_from_object(_obj)
 {
     for (var cid = 1; cid <= 304; cid++)
     {
-        var card_obj = card_get_object(cid);
-        if (card_obj != -1 && card_obj == _obj) return cid;
+        var base_card_obj = card_get_object(cid);
+        if (base_card_obj != -1 && base_card_obj == _obj) return cid;
     }
 
-    for (var cid = 401; cid <= 403; cid++)
+    for (var extra_cid = 401; extra_cid <= 403; extra_cid++)
     {
-        var card_obj = card_get_object(cid);
-        if (card_obj != -1 && card_obj == _obj) return cid;
+        var extra_card_obj = card_get_object(extra_cid);
+        if (extra_card_obj != -1 && extra_card_obj == _obj) return extra_cid;
     }
 
     return -1;
@@ -3449,9 +3449,9 @@ function card_combo_allowed_for_party(_id)
     if (card_owner <= 0) return false;
 
     var owner_present = false;
-    for (var p = 0; p < array_length(global.party); p++)
+    for (var party_index = 0; party_index < array_length(global.party); party_index++)
     {
-        if (character_get_num(global.party[p]) == card_owner)
+        if (character_get_num(global.party[party_index]) == card_owner)
         {
             owner_present = true;
             break;
@@ -3460,17 +3460,17 @@ function card_combo_allowed_for_party(_id)
     if (!owner_present) return false;
 
     var effects = card_get_effects(_id);
-    for (var i = 0; i < array_length(effects); i++)
+    for (var effect_index = 0; effect_index < array_length(effects); effect_index++)
     {
-        var e = effects[i];
+        var e = effects[effect_index];
         if (!variable_struct_exists(e, "combo_owner")) continue;
 
         var required_owner = e.combo_owner;
         var required_present = false;
 
-        for (var p = 0; p < array_length(global.party); p++)
+        for (var required_party_index = 0; required_party_index < array_length(global.party); required_party_index++)
         {
-            var party_owner = character_get_num(global.party[p]);
+            var party_owner = character_get_num(global.party[required_party_index]);
 
             if (required_owner == -1)
             {
@@ -4030,7 +4030,9 @@ function reward_pool(_rarity)
 
                 var weight = card_is_combo_card(cn) ? 3 : 1;
                 repeat (weight)
+                {
                     ids[array_length(ids)] = cn;
+                }
             }
         }
     }
