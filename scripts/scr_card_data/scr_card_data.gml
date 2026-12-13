@@ -3229,7 +3229,6 @@ function card_play_effects(_card, _target, _enemy)
         case 52:
         case 54:
         case 55:
-        case 154:
         {
             var star_owner = obj_hand_controller.char_1;
             if (instance_exists(star_owner))
@@ -3240,7 +3239,6 @@ function card_play_effects(_card, _target, _enemy)
                     case 52: obj_hand_controller.card_vfx_add("star_orbit", star_owner); break;
                     case 54: obj_hand_controller.card_vfx_add("starfire", star_owner); break;
                     case 55: obj_hand_controller.card_vfx_add("tomorrow_vision", star_owner); break;
-                    case 154: obj_hand_controller.card_vfx_add("star_orbit", star_owner); break;
                 }
             }
         }
@@ -3270,6 +3268,14 @@ function card_play_effects(_card, _target, _enemy)
                     case 25: obj_hand_controller.card_vfx_add("wind_draw", utility_owner); break;
                 }
             }
+        }
+        break;
+
+        case 154:
+        {
+            var dust_owner = obj_hand_controller.char_2;
+            if (instance_exists(dust_owner))
+                obj_hand_controller.card_vfx_add("star_orbit", dust_owner);
         }
         break;
 
