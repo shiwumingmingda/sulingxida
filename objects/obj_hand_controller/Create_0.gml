@@ -236,6 +236,10 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false)
     if (_kind == "super_fireball") duration = 156;
     if (_kind == "frost_chain") duration = 58;
     if (_kind == "rock_shield") duration = 52;
+    if (_kind == "wind_wall" || _kind == "lava_ward") duration = 46;
+    if (_kind == "wind_step" || _kind == "wind_return") duration = 38;
+    if (_kind == "wind_shield" || _kind == "wind_feather") duration = 44;
+    if (_kind == "rock_bastion") duration = 48;
     if (_kind == "cover_casting" && _complex) duration = 50;
 
     card_vfx[array_length(card_vfx)] = {
