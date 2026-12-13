@@ -330,6 +330,14 @@ if (!selection_active && !selection_was_active)
     }
 }
 
+// 所有敌人阵亡后，等待延迟效果和视觉特效都结束，再进入奖励。
+if (battle_victory_pending && array_length(pending_effects) == 0
+&& array_length(card_vfx) == 0 && !selection_active && !discover_active && !scry_active
+&& !discard_choice_active)
+{
+    battle_won();
+}
+
 // ---------------------------------
 // 0. 敌人回合：出手 → 轮换 → 出手 → 轮换 → 出手
 // ---------------------------------
