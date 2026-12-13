@@ -472,7 +472,7 @@ function draw_countdown_icons(_owner, _x, _y)
             for (var k = 0; k < array_length(cd.effects); k++)
             {
                 var e = cd.effects[k];
-                var part = "触发效果";
+                var part = "";
 
                 switch (e.type)
                 {
@@ -542,24 +542,43 @@ function draw_countdown_icons(_owner, _x, _y)
                     break;
                     case EffectType.ADD_ENTRY_TO_HAND: part = "将强化后的牌加入手牌"; break;
                     case EffectType.SHUFFLE_ELEMENT: part = "将一张随机元素牌洗入抽牌堆"; break;
+                    case EffectType.STARLIGHT: part = "获得" + string(e.amount) + "点星光"; break;
+                    case EffectType.HEAL: part = "恢复" + string(e.amount) + "点体力"; break;
+                    case EffectType.CUSTOM:
+                    {
+                        switch (e.action)
+                        {
+                            case "sulingxi_talent": part = "发现一张初始牌（四选一）"; break;
+                            case "focus_guard_tick": part = "获得" + string(e.amount) + "点护甲"; break;
+                            case "heal_all_friends": part = "所有友方角色恢复" + string(e.amount) + "点体力"; break;
+                        }
+                    }
+                    break;
                 }
 
-                if (detail != "") detail += "；";
-                detail += part;
+                if (part != "")
+                {
+                    if (detail != "") detail += "；";
+                    detail += part;
+                }
             }
 
-            var tip = "倒计时" + string(cd.turns) + "：" + string(cd.turns)
-                    + "回合后，释放" + detail;
+            var cd_name = variable_struct_exists(cd, "name") ? cd.name : "倒计时";
+            var tip = cd_name + "：还有" + string(cd.turns) + "回合";
+            if (detail != "") tip += "后，" + detail;
 
-            var tx = clamp(mouse_x + 18, 8, room_width - 360);
-            var ty = clamp(mouse_y - 48, 8, room_height - 54);
+            var tip_w = 340;
+            var tip_h = string_height_ext(tip, -1, tip_w);
+            var box_h = max(30, tip_h + 12);
+            var tx = clamp(mouse_x + 18, 8, room_width - tip_w - 16);
+            var ty = clamp(mouse_y - box_h - 10, 8, room_height - box_h - 8);
             draw_set_halign(fa_left);
             draw_set_valign(fa_top);
             draw_set_color(c_black);
-            draw_rectangle(tx - 6, ty - 5, tx + 360, ty + 40, false);
+            draw_rectangle(tx - 6, ty - 5, tx + tip_w + 6, ty + box_h, false);
             draw_set_color(c_white);
-            draw_rectangle(tx - 6, ty - 5, tx + 360, ty + 40, true);
-            draw_text(tx, ty, tip);
+            draw_rectangle(tx - 6, ty - 5, tx + tip_w + 6, ty + box_h, true);
+            draw_text_ext(tx, ty, tip, -1, tip_w);
         }
 
         index++;
