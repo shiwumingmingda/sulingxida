@@ -500,7 +500,7 @@ if (char_is_alive(char_1))
     // 元素共鸣：每回合开始，倒计时1：将一张随机的元素牌洗入抽牌堆（每层一个）
     repeat (get_status(char_1, StatusType.RESONANCE))
     {
-        countdown_add(1, 1, [ { type: EffectType.SHUFFLE_ELEMENT, amount: 1 } ]);
+        countdown_add(1, 1, [ { type: EffectType.SHUFFLE_ELEMENT, amount: 1 } ], "元素共鸣");
     }
 
     // 阅读：每回合开始，发现一张本角色的牌
@@ -1012,7 +1012,7 @@ if (first_hand_starter_this_turn && char_is_alive(card_owner)
 {
     witch_chant_used = true;
     countdown_add(card_get_owner(released_id), 1,
-        [ { type: EffectType.REPLAY_STARTER, amount: 1, card_id: released_id, entry: starter_replay_entry } ]);
+        [ { type: EffectType.REPLAY_STARTER, amount: 1, card_id: released_id, entry: starter_replay_entry } ], "女巫吟唱");
 }
 
 // 剑影：心羽每回合使用的第一张剑招额外结算一次。
