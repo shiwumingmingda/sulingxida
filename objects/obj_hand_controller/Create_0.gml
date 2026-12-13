@@ -536,6 +536,10 @@ draw_cards = function(_n)
             deck_index++;
 
             new_card.is_dealing = true;
+            new_card.deal_start_x = deck_pile_x;
+            new_card.deal_start_y = deck_pile_y;
+            new_card.deal_progress = 0;
+            new_card.deal_duration = 24;
             hand[array_length(hand)] = new_card;
             card_on_draw(new_card);
         }
