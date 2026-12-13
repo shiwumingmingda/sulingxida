@@ -2041,6 +2041,229 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         }
         break;
 
+        case "element_command":
+        {
+            // 号令元素：大型召唤仪式。四方元素柱落下，环形符文阵逐层展开，
+            // 四股不同质感的元素流围绕角色盘旋，最后汇成受其号令的核心。
+            var cmd_p = clamp(t, 0, 1);
+            var cmd_fade = clamp((cmd_p - 0.78) / 0.22, 0, 1);
+            var cmd_cx = fx.tx;
+            var cmd_cy = fx.ty - 18;
+            var cmd_expand = clamp(cmd_p / 0.34, 0, 1);
+            var cmd_cols = [make_color_rgb(255, 116, 54), make_color_rgb(85, 190, 245),
+                make_color_rgb(155, 218, 125), make_color_rgb(183, 145, 245)];
+            var cmd_light = [make_color_rgb(255, 220, 145), make_color_rgb(190, 242, 255),
+                make_color_rgb(225, 255, 190), make_color_rgb(235, 205, 255)];
+
+            // 地面主仪式阵：多段不闭合圆弧，避免像简单圆圈。
+            for (var cmd_ring = 0; cmd_ring < 4; cmd_ring++)
+            {
+                var cmd_radius = (54 + cmd_ring * 29) * cmd_expand;
+                var cmd_start = cmd_ring * 31 + cmd_p * (cmd_ring mod 2 == 0 ? 72 : -54);
+                var cmd_prev_x = cmd_cx + lengthdir_x(cmd_radius, cmd_start);
+                var cmd_prev_y = cmd_cy + lengthdir_y(cmd_radius * 0.43, cmd_start);
+                for (var cmd_seg = 1; cmd_seg <= 28; cmd_seg++)
+                {
+                    var cmd_u = cmd_seg / 28;
+                    var cmd_a = cmd_start + cmd_u * (218 + cmd_ring * 19);
+                    var cmd_x = cmd_cx + lengthdir_x(cmd_radius + sin(cmd_u * pi * 4 + cmd_ring) * 3, cmd_a);
+                    var cmd_y = cmd_cy + lengthdir_y(cmd_radius * 0.43, cmd_a);
+                    draw_set_alpha(alpha * (1 - cmd_fade) * (0.18 + 0.16 * (cmd_ring mod 2)));
+                    draw_set_color(cmd_cols[cmd_ring]);
+                    draw_line_width(cmd_prev_x, cmd_prev_y, cmd_x, cmd_y, cmd_ring == 0 ? 2.8 : 1.2);
+                    cmd_prev_x = cmd_x; cmd_prev_y = cmd_y;
+                }
+            }
+
+            // 四根元素光柱从不同高度落向阵眼，每根有独立色层和节奏。
+            for (var cmd_i = 0; cmd_i < 4; cmd_i++)
+            {
+                var cmd_a = cmd_i * 90 + 45 + sin(t * 8 + cmd_i) * 8;
+                var cmd_r = lerp(218, 76, cmd_expand);
+                var cmd_x = cmd_cx + lengthdir_x(cmd_r, cmd_a);
+                var cmd_y = cmd_cy + lengthdir_y(cmd_r * 0.48, cmd_a);
+                var cmd_wobble = sin(t * 15 + cmd_i * 2.1) * 13;
+                draw_set_alpha(alpha * (1 - cmd_fade) * 0.16);
+                draw_set_color(cmd_cols[cmd_i]);
+                draw_circle(cmd_x, cmd_y - 24, 27 + sin(t * 13 + cmd_i) * 5, false);
+                for (var cmd_j = 0; cmd_j < 7; cmd_j++)
+                {
+                    var cmd_u = cmd_j / 6;
+                    var cmd_px = lerp(cmd_x + cmd_wobble, cmd_cx, cmd_u);
+                    var cmd_py = lerp(cmd_y - 100 - cmd_j * 8, cmd_cy, cmd_u)
+                        + sin(cmd_u * pi * 2 + t * 12 + cmd_i) * (10 + cmd_i * 2);
+                    draw_set_alpha(alpha * (1 - cmd_fade) * (0.12 + 0.24 * (1 - cmd_u)));
+                    draw_set_color(cmd_cols[cmd_i]);
+                    draw_line_width(cmd_px, cmd_py, cmd_px + lengthdir_x(8, cmd_a + 90),
+                        cmd_py + lengthdir_y(5, cmd_a + 90), 7 - cmd_u * 5);
+                    draw_set_alpha(alpha * (1 - cmd_fade) * 0.55);
+                    draw_set_color(cmd_light[cmd_i]);
+                    draw_circle(cmd_px, cmd_py, 1.4 + (cmd_j mod 3) * 0.6, false);
+                }
+
+                // 元素各自的异形符印：火焰尖芒、水滴弧、风羽线、岩晶裂纹。
+                draw_set_alpha(alpha * (1 - cmd_fade) * 0.82);
+                draw_set_color(cmd_light[cmd_i]);
+                draw_circle(cmd_x, cmd_y - 24, 8 + sin(t * 17 + cmd_i) * 2, true);
+                draw_line_width(cmd_x - 13, cmd_y - 24, cmd_x + 13, cmd_y - 24, 1.5);
+                draw_line_width(cmd_x, cmd_y - 37, cmd_x + sin(t * 9 + cmd_i) * 4, cmd_y - 11, 1.5);
+            }
+
+            // 中心号令核心：四层不同颜色的短弧交错旋转。
+            for (var cmd_core = 0; cmd_core < 4; cmd_core++)
+            {
+                var cmd_core_a = cmd_p * (cmd_core mod 2 == 0 ? 190 : -155) + cmd_core * 90;
+                var cmd_core_r = 24 + cmd_core * 5 + sin(t * 16 + cmd_core) * 3;
+                var cmd_prev_x = cmd_cx + lengthdir_x(cmd_core_r, cmd_core_a);
+                var cmd_prev_y = cmd_cy + lengthdir_y(cmd_core_r * 0.72, cmd_core_a);
+                for (var cmd_k = 1; cmd_k <= 8; cmd_k++)
+                {
+                    var cmd_ka = cmd_core_a + cmd_k * 8;
+                    var cmd_kx = cmd_cx + lengthdir_x(cmd_core_r, cmd_ka);
+                    var cmd_ky = cmd_cy + lengthdir_y(cmd_core_r * 0.72, cmd_ka);
+                    draw_set_alpha(alpha * (1 - cmd_fade) * 0.72);
+                    draw_set_color(cmd_cols[cmd_core]);
+                    draw_line_width(cmd_prev_x, cmd_prev_y, cmd_kx, cmd_ky, 3.2);
+                    cmd_prev_x = cmd_kx; cmd_prev_y = cmd_ky;
+                }
+            }
+            draw_set_alpha(alpha * (1 - cmd_fade) * 0.8);
+            draw_set_color(make_color_rgb(255, 245, 220));
+            draw_circle(cmd_cx, cmd_cy, 10 + sin(t * 22) * 4, false);
+            draw_set_alpha(alpha * (1 - cmd_fade) * 0.9);
+            draw_set_color(c_white);
+            draw_circle(cmd_cx, cmd_cy, 3.5 + sin(t * 18) * 1.2, false);
+        }
+        break;
+
+        case "element_affinity":
+        {
+            // 元素亲和：全屏级的元素觉醒。四种元素自屏幕边缘涌入，
+            // 巨型环状灵域横跨战场，最终在角色周围交织成共鸣风暴。
+            var aff_p = clamp(t, 0, 1);
+            var aff_fade = clamp((aff_p - 0.82) / 0.18, 0, 1);
+            var aff_cx = room_width * 0.5;
+            var aff_cy = room_height * 0.48;
+            var aff_w = room_width;
+            var aff_h = room_height;
+            var aff_cols = [make_color_rgb(255, 105, 48), make_color_rgb(65, 175, 245),
+                make_color_rgb(145, 220, 125), make_color_rgb(178, 135, 245)];
+            var aff_pale = [make_color_rgb(255, 220, 160), make_color_rgb(190, 240, 255),
+                make_color_rgb(220, 255, 190), make_color_rgb(235, 205, 255)];
+            var aff_bloom = sin(aff_p * pi);
+
+            // 全屏薄雾染色，强度受控，保留战场与 UI 可读性。
+            draw_set_alpha(alpha * (1 - aff_fade) * (0.035 + aff_bloom * 0.045));
+            draw_set_color(make_color_rgb(105, 120, 185));
+            draw_rectangle(0, 0, aff_w, aff_h, false);
+
+            // 四方元素潮汐：从画面四边向中心弯折，宽细流交错而非单一射线。
+            for (var aff_i = 0; aff_i < 4; aff_i++)
+            {
+                for (var aff_lane = 0; aff_lane < 5; aff_lane++)
+                {
+                    var aff_edge = aff_lane - 2;
+                    var aff_start_x = aff_i == 0 ? -30 : (aff_i == 1 ? aff_w + 30 : aff_cx + aff_edge * 70);
+                    var aff_start_y = aff_i == 2 ? -30 : (aff_i == 3 ? aff_h + 30 : aff_cy + aff_edge * 62);
+                    if (aff_i < 2) aff_start_y = aff_cy + aff_edge * 78;
+                    else aff_start_x = aff_cx + aff_edge * 90;
+                    var aff_end_x = aff_cx + lengthdir_x(aff_lane * 17 + 20, aff_i * 90 + 25);
+                    var aff_end_y = aff_cy + lengthdir_y(aff_lane * 13 + 16, aff_i * 90 + 25);
+                    var aff_prev_x = lerp(aff_start_x, aff_end_x, clamp(aff_p * 1.35, 0, 1));
+                    var aff_prev_y = lerp(aff_start_y, aff_end_y, clamp(aff_p * 1.35, 0, 1));
+                    for (var aff_seg = 1; aff_seg <= 12; aff_seg++)
+                    {
+                        var aff_u = aff_seg / 12;
+                        var aff_curve = sin(aff_u * pi) * (aff_i mod 2 == 0 ? 48 : -48);
+                        var aff_x = lerp(aff_start_x, aff_end_x, aff_u) + aff_curve * (aff_i < 2 ? 0 : 1);
+                        var aff_y = lerp(aff_start_y, aff_end_y, aff_u) + aff_curve * (aff_i < 2 ? 1 : 0);
+                        draw_set_alpha(alpha * (1 - aff_fade) * (0.08 + 0.18 * sin(aff_u * pi)) * (0.5 + aff_bloom));
+                        draw_set_color(aff_cols[aff_i]);
+                        draw_line_width(aff_prev_x, aff_prev_y, aff_x, aff_y, (aff_lane mod 2 == 0 ? 10 : 4) * (1 - aff_u * 0.65));
+                        aff_prev_x = aff_x; aff_prev_y = aff_y;
+                    }
+                }
+            }
+
+            // 巨型灵域：多个椭圆弧分层转动，横跨整个战场。
+            for (var aff_ring = 0; aff_ring < 5; aff_ring++)
+            {
+                var aff_rx = (room_width * (0.23 + aff_ring * 0.095)) * clamp(aff_p * 2.8, 0, 1);
+                var aff_ry = (room_height * (0.16 + aff_ring * 0.065)) * clamp(aff_p * 2.8, 0, 1);
+                var aff_start = aff_ring * 29 + aff_p * (aff_ring mod 2 == 0 ? 92 : -76);
+                var aff_prev_x = aff_cx + lengthdir_x(aff_rx, aff_start);
+                var aff_prev_y = aff_cy + lengthdir_y(aff_ry, aff_start);
+                for (var aff_seg = 1; aff_seg <= 42; aff_seg++)
+                {
+                    var aff_u = aff_seg / 42;
+                    var aff_a = aff_start + aff_u * (232 + aff_ring * 17);
+                    var aff_x = aff_cx + lengthdir_x(aff_rx, aff_a);
+                    var aff_y = aff_cy + lengthdir_y(aff_ry, aff_a);
+                    draw_set_alpha(alpha * (1 - aff_fade) * (0.12 + 0.08 * (aff_ring mod 3)));
+                    draw_set_color(aff_cols[aff_ring mod 4]);
+                    draw_line_width(aff_prev_x, aff_prev_y, aff_x, aff_y, aff_ring == 0 ? 3 : 1.4);
+                    aff_prev_x = aff_x; aff_prev_y = aff_y;
+                }
+            }
+
+            // 沿灵域分布的元素碎片与星点：四种形态、尺寸和运动节奏各不相同。
+            for (var aff_bit = 0; aff_bit < 32; aff_bit++)
+            {
+                var aff_kind = aff_bit mod 4;
+                var aff_a = aff_bit * 47 + aff_p * (aff_kind mod 2 == 0 ? 135 : -108);
+                var aff_r = 75 + (aff_bit mod 8) * 39;
+                var aff_x = aff_cx + lengthdir_x(aff_r * (room_width / 900), aff_a);
+                var aff_y = aff_cy + lengthdir_y(aff_r * (room_height / 600), aff_a);
+                draw_set_alpha(alpha * (1 - aff_fade) * (0.35 + 0.35 * sin(aff_p * 24 + aff_bit)));
+                draw_set_color(aff_cols[aff_kind]);
+                if (aff_kind == 0)
+                {
+                    draw_line_width(aff_x, aff_y + 7, aff_x + 3, aff_y - 8, 2.5);
+                    draw_line_width(aff_x + 3, aff_y - 8, aff_x + 9, aff_y - 2, 1.2);
+                }
+                else if (aff_kind == 1)
+                {
+                    draw_circle(aff_x, aff_y, 3 + (aff_bit mod 3), true);
+                    draw_line_width(aff_x - 7, aff_y + 3, aff_x + 6, aff_y - 4, 1);
+                }
+                else if (aff_kind == 2)
+                {
+                    draw_line_width(aff_x - 7, aff_y + 4, aff_x + 8, aff_y - 5, 2);
+                    draw_line_width(aff_x - 1, aff_y + 1, aff_x + 2, aff_y - 9, 1);
+                }
+                else
+                {
+                    draw_circle(aff_x, aff_y, 4, true);
+                    draw_line_width(aff_x - 5, aff_y, aff_x + 5, aff_y, 1.4);
+                    draw_line_width(aff_x, aff_y - 5, aff_x, aff_y + 5, 1.4);
+                }
+                draw_set_alpha(alpha * (1 - aff_fade) * 0.55);
+                draw_set_color(aff_pale[aff_kind]);
+                draw_circle(aff_x, aff_y, 1.5, false);
+            }
+
+            // 最后在施法者位置点亮四象交汇，形成全屏灵域的中心。
+            var aff_owner_x = fx.tx;
+            var aff_owner_y = fx.ty - 22;
+            draw_set_alpha(alpha * (1 - aff_fade) * 0.13);
+            draw_set_color(make_color_rgb(225, 225, 255));
+            draw_circle(aff_owner_x, aff_owner_y, 48 + aff_bloom * 78, false);
+            for (var aff_spoke = 0; aff_spoke < 4; aff_spoke++)
+            {
+                var aff_sa = aff_spoke * 90 + aff_p * 160;
+                draw_set_alpha(alpha * (1 - aff_fade) * 0.62);
+                draw_set_color(aff_cols[aff_spoke]);
+                draw_line_width(aff_owner_x + lengthdir_x(12, aff_sa),
+                    aff_owner_y + lengthdir_y(12, aff_sa),
+                    aff_owner_x + lengthdir_x(62 + aff_bloom * 34, aff_sa + 8),
+                    aff_owner_y + lengthdir_y(38 + aff_bloom * 22, aff_sa + 8), 4);
+            }
+            draw_set_alpha(alpha * (1 - aff_fade) * 0.9);
+            draw_set_color(c_white);
+            draw_circle(aff_owner_x, aff_owner_y, 5 + aff_bloom * 5, false);
+        }
+        break;
+
         case "starter_discover":
         {
             // 初始牌发现：四种元素灵光从角色身侧散开，不再以小矩形卡牌占位。
