@@ -2435,13 +2435,31 @@ draw_set_color(c_white);
 // 多层叠画：柔光底色 -> 主色笔触 -> 偏移高光。
 var _state_paint_stroke = function(_px, _py, _ang, _len, _bend, _width, _col, _alpha, _phase)
 {
-    var _steps = 12;
-    var _prev_x = _px;
-    var _prev_y = _py;
+    // 用分段曲线线段绘制，避免三角形条带在不同图形后端上退化成灰色矩形。
+    // 三层叠画：柔光、带粗细变化的主笔触、断续高光。
+    var _steps = 16;
+    var _last_x = _px + lengthdir_x(-_len * 0.5, _ang);
+    var _last_y = _py + lengthdir_y(-_len * 0.5, _ang);
 
-    // 外层柔光笔触
-    draw_primitive_begin(5);
-    for (var _s = 0; _s <= _steps; _s++)
+    // 柔光底层
+    draw_set_color(_col);
+    draw_set_alpha(_alpha * 0.16);
+    for (var _s = 1; _s <= _steps; _s++)
+    {
+        var _u = _s / _steps;
+        var _curve_ang = _ang + (_u - 0.5) * _bend + sin(_u * pi) * _phase;
+        var _dist = (_u - 0.5) * _len;
+        var _cx = _px + lengthdir_x(_dist, _curve_ang);
+        var _cy = _py + lengthdir_y(_dist, _curve_ang);
+        draw_line_width(_last_x, _last_y, _cx, _cy, _width * 3.2);
+        _last_x = _cx;
+        _last_y = _cy;
+    }
+
+    // 主色笔触：每段宽度随曲线变化，首尾自然收尖
+    _last_x = _px + lengthdir_x(-_len * 0.5, _ang);
+    _last_y = _py + lengthdir_y(-_len * 0.5, _ang);
+    for (var _s = 1; _s <= _steps; _s++)
     {
         var _u = _s / _steps;
         var _curve_ang = _ang + (_u - 0.5) * _bend + sin(_u * pi) * _phase;
@@ -2449,50 +2467,30 @@ var _state_paint_stroke = function(_px, _py, _ang, _len, _bend, _width, _col, _a
         var _cx = _px + lengthdir_x(_dist, _curve_ang);
         var _cy = _py + lengthdir_y(_dist, _curve_ang);
         var _taper = power(max(0, sin(_u * pi)), 0.72);
-        var _w = _width * (0.12 + _taper * 0.88);
-        var _nx = lengthdir_x(_w * 1.65, _curve_ang + 90);
-        var _ny = lengthdir_y(_w * 1.65, _curve_ang + 90);
-        draw_vertex_color(_cx + _nx, _cy + _ny, _col, _alpha * 0.16);
-        draw_vertex_color(_cx - _nx, _cy - _ny, _col, _alpha * 0.16);
+        var _w = _width * (0.12 + _taper * 0.88) * (0.86 + 0.14 * sin(_u * pi * 5 + _phase));
+        draw_set_color(_col);
+        draw_set_alpha(_alpha * (0.58 + 0.42 * _taper));
+        draw_line_width(_last_x, _last_y, _cx, _cy, max(1, _w * 1.7));
+        draw_circle(_cx, _cy, max(0.5, _w * 0.72), false);
+        _last_x = _cx;
+        _last_y = _cy;
     }
-    draw_primitive_end();
 
-    // 主笔触
-    draw_primitive_begin(5);
-    for (var _s = 0; _s <= _steps; _s++)
+    // 细碎高光，只在笔触中段断续出现，避免形成整齐描边
+    draw_set_color(c_white);
+    for (var _s = 2; _s < _steps; _s += 3)
     {
         var _u = _s / _steps;
         var _curve_ang = _ang + (_u - 0.5) * _bend + sin(_u * pi) * _phase;
         var _dist = (_u - 0.5) * _len;
-        var _cx = _px + lengthdir_x(_dist, _curve_ang);
-        var _cy = _py + lengthdir_y(_dist, _curve_ang);
-        var _taper = power(max(0, sin(_u * pi)), 0.72);
-        var _w = _width * (0.10 + _taper * 0.90) * (0.88 + 0.12 * sin(_u * pi * 5 + _phase));
-        var _nx = lengthdir_x(_w, _curve_ang + 90);
-        var _ny = lengthdir_y(_w, _curve_ang + 90);
-        var _edge_a = _alpha * (0.58 + 0.42 * _taper);
-        draw_vertex_color(_cx + _nx, _cy + _ny, _col, _edge_a);
-        draw_vertex_color(_cx - _nx, _cy - _ny, _col, _edge_a * 0.82);
-    }
-    draw_primitive_end();
-
-    // 偏移的细高光，模拟笔刷干湿不均的亮边。
-    draw_primitive_begin(5);
-    for (var _s = 0; _s <= _steps; _s++)
-    {
-        var _u = _s / _steps;
-        var _curve_ang = _ang + (_u - 0.5) * _bend + sin(_u * pi) * _phase;
-        var _dist = (_u - 0.5) * _len;
-        var _cx = _px + lengthdir_x(_dist, _curve_ang) + lengthdir_x(_width * 0.22, _curve_ang + 90);
-        var _cy = _py + lengthdir_y(_dist, _curve_ang) + lengthdir_y(_width * 0.22, _curve_ang + 90);
+        var _cx = _px + lengthdir_x(_dist, _curve_ang) + lengthdir_x(_width * 0.2, _curve_ang + 90);
+        var _cy = _py + lengthdir_y(_dist, _curve_ang) + lengthdir_y(_width * 0.2, _curve_ang + 90);
         var _taper = power(max(0, sin(_u * pi)), 0.8);
-        var _w = _width * 0.16 * _taper;
-        var _nx = lengthdir_x(_w, _curve_ang + 90);
-        var _ny = lengthdir_y(_w, _curve_ang + 90);
-        draw_vertex_color(_cx + _nx, _cy + _ny, c_white, _alpha * 0.62 * _taper);
-        draw_vertex_color(_cx - _nx, _cy - _ny, c_white, _alpha * 0.12 * _taper);
+        draw_set_alpha(_alpha * 0.42 * _taper);
+        draw_circle(_cx, _cy, max(0.5, _width * 0.18 * _taper), false);
     }
-    draw_primitive_end();
+    draw_set_alpha(1);
+    draw_set_color(c_white);
 };
 
 for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_draw_i++)
