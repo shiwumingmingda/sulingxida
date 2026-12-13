@@ -1265,25 +1265,6 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         }
         break;
 
-        case "wind_feather":
-        {
-            var feather_dir = point_direction(fx.sx, fx.sy, fx.tx, fx.ty);
-            for (var feather_i = 0; feather_i < 3; feather_i++)
-            {
-                var feather_t = clamp(t * 1.3 - feather_i * 0.2, 0, 1);
-                var feather_x = lerp(fx.sx, fx.tx, feather_t);
-                var feather_y = lerp(fx.sy, fx.ty, feather_t) + sin(feather_t * 3.14159265 * 2 + feather_i) * 28;
-                draw_set_alpha(alpha);
-                draw_set_color(make_color_rgb(80, 230, 245));
-                draw_line_width(feather_x, feather_y, feather_x + lengthdir_x(45, feather_dir + 135), feather_y + lengthdir_y(45, feather_dir + 135), 8);
-                draw_set_color(c_white);
-                draw_line_width(feather_x, feather_y, feather_x + lengthdir_x(34, feather_dir + 135), feather_y + lengthdir_y(34, feather_dir + 135), 3);
-            }
-            draw_set_color(make_color_rgb(100, 225, 255));
-            draw_circle(fx.tx, fx.ty, 35 + sin(t * 18) * 8, true);
-        }
-        break;
-
         case "frost_chain":
         {
             // 锁链从目标周围的空间直接显现，随后向身体收紧；不从施法者处飞来。
