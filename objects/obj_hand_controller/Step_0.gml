@@ -12,8 +12,19 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
     var active_vfx = card_vfx[vfx_update_index];
     active_vfx.timer += 1;
 
+    if (active_vfx.kind == "frost_chain" && instance_exists(active_vfx.target))
+    {
+        var shake_fade = (active_vfx.timer < 42) ? 1 : max(0, 1 - (active_vfx.timer - 42) / 16);
+        active_vfx.target.image_angle = active_vfx.target_angle
+            + sin(active_vfx.timer * 2.9) * 4.5 * shake_fade;
+    }
+
     if (active_vfx.timer >= active_vfx.duration)
+    {
+        if (active_vfx.kind == "frost_chain" && instance_exists(active_vfx.target))
+            active_vfx.target.image_angle = active_vfx.target_angle;
         array_delete(card_vfx, vfx_update_index, 1);
+    }
     else
         card_vfx[vfx_update_index] = active_vfx;
 }
