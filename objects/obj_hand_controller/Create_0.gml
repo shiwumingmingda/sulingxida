@@ -90,7 +90,7 @@ pile_view_active = false;
 pile_view_cards = [];
 pile_view_type = "deck";
 pile_view_scroll = 0;
-pile_view_columns = 3;
+pile_view_columns = 5;
 pile_view_card_scale = 1.3;
 pile_view_row_height = 132;
 
@@ -1589,8 +1589,17 @@ start_discover = function(_pool, _count, _tag)
     // 默认抽取三张
     if (is_undefined(_count)) _count = 3;
 
+    // 统一过滤不适用于当前队伍的连携牌，覆盖技能、天赋、状态和排队发现等所有入口。
+    var filtered_pool = [];
+    for (var discover_filter_index = 0; discover_filter_index < array_length(_pool); discover_filter_index++)
+    {
+        var candidate_id = card_get_id_from_object(_pool[discover_filter_index]);
+        if (candidate_id >= 0 && !card_combo_allowed_for_party(candidate_id)) continue;
+        filtered_pool[array_length(filtered_pool)] = _pool[discover_filter_index];
+    }
+
     // 随机取牌（不重复）
-    var pool = array_shuffle(_pool);
+    var pool = array_shuffle(filtered_pool);
     var n = min(_count, array_length(pool));
 
     if (n <= 0) return;
