@@ -1394,7 +1394,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 var hand_use_count = min(inf.hand_count, max_fire_show);
 
                 // Phase 1: 手牌火球从真实卡牌位置飞出 (0-10帧)
-                if (raw_timer < 10)
+                if (raw_timer < obj_hand_controller.merge_fire_timing.hand_end)
                 {
                     for (var hi = 0; hi < hand_use_count; hi++)
                     {
@@ -1417,7 +1417,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                         };
                     }
                 }
-                else if (raw_timer < 28)
+                else if (raw_timer < obj_hand_controller.merge_fire_timing.orbit_end)
                 {
                     // Phase 2+3: 火球飞到环绕位置并旋转 (10-28帧)
                     var total_show = min(inf.total, max_fire_show);
@@ -1462,7 +1462,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                         }
                     }
                 }
-                else if (raw_timer < 54)
+                else if (raw_timer < obj_hand_controller.merge_fire_timing.launch_frame)
                 {
                     // Phase 4+5: 火球从环绕飞向聚点 (28-54帧)
                     var total_show2 = min(inf.total, max_fire_show);
@@ -1505,7 +1505,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
             // ========== 聚点燃烧 + 超级火球飞出 ==========
             gpu_set_blendmode(1);
-            var gather_end_t = 0.84;
+            var gather_end_t = obj_hand_controller.merge_fire_timing.launch_frame / max(1, duration);
             if (t < gather_end_t)
             {
                 // Phase 5: 聚点核心剧烈燃烧膨胀 (t=0.66~0.84)
@@ -1527,7 +1527,8 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             else
             {
                 // Phase 6: 超级火球飞向敌人
-                var super_p = clamp((t - gather_end_t) / (0.78 - gather_end_t), 0, 1);
+                var hit_t = max(obj_hand_controller.merge_fire_timing.hit_ratio, obj_hand_controller.merge_fire_timing.hit_min_frame / max(1, duration));
+                var super_p = clamp((t - gather_end_t) / max(0.001, hit_t - gather_end_t), 0, 1);
                 var super_x = lerp(fx.sx, fx.tx, super_p);
                 var super_y = lerp(fx.sy, fx.ty, super_p);
                 draw_set_alpha(alpha * 0.5);
@@ -1542,7 +1543,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 draw_circle(super_x - 9, super_y - 9, 13, false);
             }
             // 命中爆炸
-            if (t > 0.85)
+            if (t > max(obj_hand_controller.merge_fire_timing.hit_ratio, obj_hand_controller.merge_fire_timing.hit_min_frame / max(1, duration)))
             {
                 var super_hit = clamp((t - 0.85) / 0.15, 0, 1);
                 draw_set_color(make_color_rgb(255, 95, 15));
