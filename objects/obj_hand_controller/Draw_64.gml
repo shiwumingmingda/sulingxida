@@ -784,6 +784,23 @@ if (shuffle_fx_timer > 0)
 // ---------------------------------
 // 苏灵兮卡牌动态特效（纯 GML 绘制，无新增 Sprite）
 // ---------------------------------
+if (wind_feather_active && instance_exists(char_1))
+{
+    var aura_t = current_time / 180;
+    for (var aura_i = 0; aura_i < 7; aura_i++)
+    {
+        var aura_a = aura_i * (360 / 7) + aura_t * 42;
+        var aura_r = 62 + sin(aura_t * 2 + aura_i) * 9;
+        var aura_x = char_1.x + lengthdir_x(aura_r, aura_a);
+        var aura_y = char_1.y - 18 + lengthdir_y(aura_r * 0.72, aura_a);
+        draw_set_alpha(0.78);
+        draw_set_color(make_color_rgb(100, 230, 245));
+        draw_line_width(aura_x, aura_y, aura_x + lengthdir_x(22, aura_a + 38), aura_y + lengthdir_y(22, aura_a + 38), 5);
+        draw_set_color(c_white);
+        draw_line_width(aura_x, aura_y, aura_x + lengthdir_x(15, aura_a + 38), aura_y + lengthdir_y(15, aura_a + 38), 2);
+    }
+    draw_set_alpha(1);
+}
 for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_index++)
 {
     var fx = card_vfx[vfx_draw_index];
@@ -950,7 +967,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 {
                     var second_u = second_arc_i / 16;
                     var second_side = (second_u - 0.5) * 2;
-                    var second_bow = (1 - second_side * second_side) * -32;
+                    var second_bow = (1 - second_side * second_side) * 32;
                     var second_arc_x = second_x + lengthdir_x(136 * second_side, second_angle + 90)
                         + lengthdir_x(second_bow, second_angle);
                     var second_arc_y = second_y + lengthdir_y(136 * second_side, second_angle + 90)
@@ -1229,21 +1246,52 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "frost_chain":
         {
+            // 锁链从目标周围的空间直接显现，随后向身体收紧；不从施法者处飞来。
             var chain_p = clamp(t, 0, 1);
-            var chain_dir = point_direction(fx.sx, fx.sy, fx.tx, fx.ty);
-            for (var chain_i = 0; chain_i < 5; chain_i++)
+            var chain_radius = (chain_p < 0.62)
+                ? lerp(112, 54, chain_p / 0.62)
+                : 54 + sin((chain_p - 0.62) * 38) * 3;
+            var chain_wobble = (chain_p > 0.62 && chain_p < 0.9)
+                ? sin(chain_p * 115) * 5 : 0;
+            for (var chain_i = 0; chain_i < 4; chain_i++)
             {
-                var chain_t = clamp(chain_p * 1.4 - chain_i * 0.16, 0, 1);
-                var chain_x = lerp(fx.sx, fx.tx, chain_t);
-                var chain_y = lerp(fx.sy, fx.ty, chain_t);
-                draw_set_alpha(alpha);
-                draw_set_color(make_color_rgb(70, 190, 255));
-                draw_line_width(chain_x, chain_y, chain_x + lengthdir_x(26, chain_dir + 90), chain_y + lengthdir_y(26, chain_dir + 90), 7);
-                draw_set_color(c_white);
-                draw_circle(chain_x, chain_y, 8, false);
+                var chain_a = chain_i * 90 + 18;
+                var chain_x1 = fx.tx + lengthdir_x(chain_radius, chain_a) + chain_wobble;
+                var chain_y1 = fx.ty - 10 + lengthdir_y(chain_radius * 0.72, chain_a);
+                var chain_x2 = fx.tx + lengthdir_x(chain_radius, chain_a + 145) + chain_wobble;
+                var chain_y2 = fx.ty - 10 + lengthdir_y(chain_radius * 0.72, chain_a + 145);
+                draw_set_alpha(alpha * 0.9);
+                draw_set_color(make_color_rgb(55, 155, 225));
+                draw_line_width(chain_x1, chain_y1, chain_x2, chain_y2, 10);
+                draw_set_color(make_color_rgb(185, 235, 255));
+                draw_line_width(chain_x1, chain_y1, chain_x2, chain_y2, 4);
+                // 链节的短横纹，形成金属链而非光束。
+                for (var link_i = 0; link_i < 5; link_i++)
+                {
+                    var link_t = (link_i + 0.5) / 5;
+                    var link_x = lerp(chain_x1, chain_x2, link_t);
+                    var link_y = lerp(chain_y1, chain_y2, link_t);
+                    draw_set_color(c_white);
+                    draw_line_width(link_x - 5, link_y - 5, link_x + 5, link_y + 5, 2);
+                }
             }
-            draw_set_color(make_color_rgb(110, 220, 255));
-            draw_circle(fx.tx, fx.ty, 38 + sin(t * 20) * 7, true);
+            if (chain_p > 0.62)
+            {
+                var flash_p = clamp((chain_p - 0.62) / 0.28, 0, 1);
+                draw_set_alpha((1 - flash_p) * 0.58);
+                draw_set_color(make_color_rgb(95, 205, 255));
+                draw_circle(fx.tx, fx.ty - 8, 76 + flash_p * 25, true);
+                draw_set_alpha(alpha);
+                draw_set_color(make_color_rgb(175, 235, 255));
+                draw_circle(fx.tx, fx.ty - 8, 62 + sin(chain_p * 90) * 5, false);
+                // 结冰时的短促蓝白闪电裂纹。
+                for (var frost_ray = 0; frost_ray < 8; frost_ray++)
+                {
+                    var ray_a = frost_ray * 45 + 12;
+                    draw_line_width(fx.tx + lengthdir_x(48, ray_a), fx.ty - 8 + lengthdir_y(36, ray_a),
+                        fx.tx + lengthdir_x(82, ray_a), fx.ty - 8 + lengthdir_y(62, ray_a), 3);
+                }
+            }
         }
         break;
 
