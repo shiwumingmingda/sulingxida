@@ -16,7 +16,7 @@ if (instance_exists(obj_hand_controller) && is_array(obj_hand_controller.state_c
         if (_entry.owner == id && _entry.card_id == 57) { _friendship_on = true; break; }
     }
 }
-var _friendship_clock = current_time * 0.001;
+var _friendship_clock = current_time * 0.0004; // 友谊轨道也随持续状态整体放慢。
 var _friendship_draw_half = function(_front, _active, _clock, _origin_x, _origin_y)
 {
     if (!_active) return;
