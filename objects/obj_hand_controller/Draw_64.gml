@@ -1570,21 +1570,34 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "starter_rush":
         {
-            // 初始牌涌现：四道不同颜色的元素流从角色周围汇聚，再向外绽开。
+            // 初始牌涌现：四股元素流沿弧线向角色汇聚，末端留下细碎灵光。
             var rush_p = clamp(t, 0, 1);
             var rush_fade = clamp((rush_p - 0.78) / 0.22, 0, 1);
             for (var rush_i = 0; rush_i < 4; rush_i++)
             {
                 var rush_a = rush_i * 90 + rush_p * 180;
-                var rush_r = lerp(92, 34, rush_p);
-                var rush_x = fx.tx + lengthdir_x(rush_r, rush_a);
-                var rush_y = fx.ty - 12 + lengthdir_y(rush_r * 0.65, rush_a);
+                var rush_r = lerp(104, 28, rush_p);
                 var rush_col = [make_color_rgb(255, 145, 75), make_color_rgb(120, 210, 245),
                     make_color_rgb(170, 220, 150), make_color_rgb(190, 165, 255)][rush_i];
-                draw_set_alpha(alpha * (1 - rush_fade) * 0.85);
-                draw_set_color(rush_col);
-                draw_line_width(rush_x, rush_y, fx.tx, fx.ty - 12, 4);
-                draw_circle(rush_x, rush_y, 6, false);
+                var rush_prev_x = fx.tx + lengthdir_x(rush_r, rush_a);
+                var rush_prev_y = fx.ty - 12 + lengthdir_y(rush_r * 0.65, rush_a);
+                for (var rush_seg = 1; rush_seg <= 8; rush_seg++)
+                {
+                    var rush_u = rush_seg / 8;
+                    var rush_local_a = rush_a + (rush_u - 0.5) * 32;
+                    var rush_local_r = lerp(rush_r, 5, rush_u);
+                    var rush_x = fx.tx + lengthdir_x(rush_local_r, rush_local_a);
+                    var rush_y = fx.ty - 12 + lengthdir_y(rush_local_r * 0.65, rush_local_a)
+                        + sin(rush_u * pi) * (rush_i mod 2 == 0 ? -7 : 7);
+                    draw_set_alpha(alpha * (1 - rush_fade) * (0.25 + 0.65 * sin(rush_u * pi)));
+                    draw_set_color(rush_col);
+                    draw_line_width(rush_prev_x, rush_prev_y, rush_x, rush_y, 4.5 * (1 - rush_u) + 0.8);
+                    rush_prev_x = rush_x;
+                    rush_prev_y = rush_y;
+                }
+                draw_set_alpha(alpha * (1 - rush_fade) * 0.9);
+                draw_set_color(c_white);
+                draw_circle(rush_prev_x, rush_prev_y, 2.2, false);
             }
         }
         break;
