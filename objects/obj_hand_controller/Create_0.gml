@@ -90,9 +90,14 @@ pile_view_scroll = 0;
 pile_view_columns = 6;
 pile_view_card_scale = 0.48;
 pile_view_row_height = 132;
-deck_pile_x = 270;
+
+// 洗牌动画状态
+shuffle_fx_timer = 0;
+shuffle_fx_duration = 54;
+shuffle_fx_cards = 7;
+deck_pile_x = 230;
 deck_pile_y = room_height - 115;
-discard_pile_x = 380;
+discard_pile_x = room_width - 90;
 discard_pile_y = room_height - 115;
 
 pile_view_open = function(_type)
@@ -509,6 +514,8 @@ draw_cards = function(_n)
         // 抽牌堆空了：尝试把弃牌堆洗回去
         if (deck_index >= array_length(deck) && array_length(discard_pile) > 0)
         {
+            // 弃牌堆洗回抽牌堆：触发洗牌动画。
+            shuffle_fx_timer = shuffle_fx_duration;
             deck = array_shuffle(discard_pile);
             deck_index = 0;
             discard_pile = [];
