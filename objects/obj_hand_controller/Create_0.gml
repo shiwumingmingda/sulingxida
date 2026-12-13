@@ -89,6 +89,7 @@ pile_view_type = "deck";
 pile_view_scroll = 0;
 pile_view_columns = 6;
 pile_view_card_scale = 0.48;
+pile_view_row_height = 132;
 deck_pile_x = 70;
 deck_pile_y = room_height - 115;
 discard_pile_x = 175;
@@ -120,6 +121,11 @@ pile_view_open = function(_type)
         preview.image_yscale = pile_view_card_scale;
         pile_view_cards[array_length(pile_view_cards)] = preview;
     }
+    if (array_length(pile_view_cards) > 0)
+        pile_view_row_height = max(132,
+            sprite_get_height(pile_view_cards[0].sprite_index) * pile_view_card_scale + 22);
+    else
+        pile_view_row_height = 132;
     pile_view_active = true;
 };
 
