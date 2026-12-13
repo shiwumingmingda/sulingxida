@@ -3235,7 +3235,8 @@ function card_play_effects(_card, _target, _enemy)
                 switch (_card.card_id)
                 {
                     case 21: obj_hand_controller.card_vfx_add("energy_pulse", extra_owner); break;
-                    case 23: case 49: obj_hand_controller.card_vfx_add("element_ember", extra_owner); break;
+                    case 23: obj_hand_controller.card_vfx_add("starfire_surge", extra_owner); break;
+                    case 49: obj_hand_controller.card_vfx_add("element_ember", extra_owner); break;
                     case 26: obj_hand_controller.card_vfx_add("spell_echo", extra_owner); break;
                     case 32: obj_hand_controller.card_vfx_add("frost_guard", extra_owner); break;
                     case 36: case 53: case 57: obj_hand_controller.card_vfx_add("card_retain", extra_owner); break;
