@@ -4048,6 +4048,74 @@ var _state_paint_stroke = function(_px, _py, _ang, _len, _bend, _width, _col, _a
     draw_set_color(c_white);
 };
 
+// 阅读：回合开始时先在角色身前浮现一本书，完成一次翻页后才打开发现界面。
+if (reading_flip_active && instance_exists(reading_flip_owner))
+{
+    var flip_p = clamp(reading_flip_timer / 42, 0, 1);
+    var flip_fade = min(1, flip_p * 5, (1 - flip_p) * 5);
+    var flip_x = reading_flip_owner.x;
+    var flip_y = reading_flip_owner.y - 58;
+    var flip_scale = 1.0 + sin(flip_p * pi) * 0.16;
+    var flip_half_w = 42 * flip_scale;
+    var flip_half_h = 29 * flip_scale;
+    var flip_fold = max(0.08, abs(cos(flip_p * pi)));
+    var flip_right_x = flip_x + flip_half_w * flip_fold;
+
+    draw_set_alpha(0.18 * flip_fade);
+    draw_set_color(make_color_rgb(165, 130, 225));
+    draw_ellipse(flip_x - flip_half_w - 8, flip_y - 24,
+        flip_x + flip_half_w + 8, flip_y + 25, false);
+
+    // 左页与正在翻动的右页，右页宽度随动画收拢再展开。
+    draw_set_alpha(0.94 * flip_fade);
+    draw_set_color(make_color_rgb(239, 229, 255));
+    draw_triangle(flip_x - flip_half_w, flip_y - flip_half_h,
+        flip_x, flip_y - flip_half_h + 5,
+        flip_x, flip_y + flip_half_h, false);
+    draw_triangle(flip_x - flip_half_w, flip_y - flip_half_h,
+        flip_x, flip_y + flip_half_h,
+        flip_x - flip_half_w + 4, flip_y + flip_half_h - 4, false);
+    draw_triangle(flip_x, flip_y - flip_half_h + 5,
+        flip_right_x, flip_y - flip_half_h,
+        flip_right_x, flip_y + flip_half_h - 4, false);
+    draw_triangle(flip_x, flip_y - flip_half_h + 5,
+        flip_right_x, flip_y + flip_half_h - 4,
+        flip_x, flip_y + flip_half_h, false);
+
+    draw_set_alpha(0.95 * flip_fade);
+    draw_set_color(make_color_rgb(174, 137, 225));
+    draw_line_width(flip_x, flip_y - flip_half_h + 3, flip_x, flip_y + flip_half_h + 2, 2.4);
+    draw_line_width(flip_x - flip_half_w, flip_y - flip_half_h,
+        flip_x, flip_y - flip_half_h + 5, 1.8);
+    draw_line_width(flip_x, flip_y - flip_half_h + 5,
+        flip_right_x, flip_y - flip_half_h, 1.8);
+    draw_line_width(flip_x - flip_half_w, flip_y - flip_half_h,
+        flip_x - flip_half_w + 4, flip_y + flip_half_h - 4, 1.8);
+    draw_line_width(flip_x, flip_y + flip_half_h,
+        flip_right_x, flip_y + flip_half_h - 4, 1.8);
+
+    draw_set_color(c_white);
+    for (var flip_line = 0; flip_line < 3; flip_line++)
+    {
+        var flip_line_y = flip_y - 10 + flip_line * 9;
+        draw_line_width(flip_x - 33, flip_line_y, flip_x - 9, flip_line_y + 1, 1.0);
+        draw_line_width(flip_x + 8, flip_line_y + 1,
+            flip_x + max(10, flip_half_w * flip_fold - 8), flip_line_y, 1.0);
+    }
+
+    // 翻页完成的一瞬间，书页边缘掠过一圈淡紫色纸光。
+    if (flip_p > 0.28 && flip_p < 0.78)
+    {
+        draw_set_alpha((1 - abs(flip_p - 0.53) / 0.25) * 0.72);
+        draw_set_color(make_color_rgb(224, 207, 255));
+        draw_line_width(flip_x + 3, flip_y - flip_half_h - 5,
+            flip_x + 8 + flip_half_w * flip_fold, flip_y - flip_half_h - 11, 2.0);
+        draw_circle(flip_x + flip_half_w * flip_fold + 5, flip_y + 3, 2.0, false);
+    }
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+}
+
 for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_draw_i++)
 {
     var state_fx_draw = state_card_vfx[state_draw_i];
@@ -4214,21 +4282,63 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
         }
         break;
 
-        case 37: // 阅读：摊开的纸页由柔软的淡紫色笔触构成
+        case 37: // 阅读：放大后的摊开书本稳定悬在脚边
         {
-            var book_y = state_y - 15; // 阅读状态保持稳定悬浮，不再上下抖动。
-            _state_paint_stroke(state_x - 9, book_y, 195, 23, -18, 3.0, state_color, 0.9, 0.25);
-            _state_paint_stroke(state_x + 9, book_y, 345, 23, 18, 3.0, state_color, 0.9, -0.25);
-            _state_paint_stroke(state_x - 8, book_y - 1, 190, 15, 8, 0.8, state_high, 0.75, 0.2);
-            _state_paint_stroke(state_x + 8, book_y - 1, 350, 15, -8, 0.8, state_high, 0.75, -0.2);
-            _state_paint_stroke(state_x, book_y + 3, 90, 12, 5, 1.5, state_color, 0.8, 0.2);
+            var book_y = state_owner.y + 174;
+            var book_w = 66;
+            var book_h = 36;
+            var page_breathe = sin(state_t * 0.45) * 2.0;
+            var page_top = book_y - book_h * 0.5;
+            var page_bottom = book_y + book_h * 0.5;
+
+            // 书页先铺柔光，再用不完全对称的纸页轮廓明确表现出一本摊开的书。
+            draw_set_alpha(0.16);
+            draw_set_color(state_color);
+            draw_ellipse(state_x - book_w - 8, book_y - 7,
+                state_x + book_w + 8, book_y + 12, false);
+
+            draw_set_alpha(0.92);
+            draw_set_color(make_color_rgb(224, 213, 250));
+            draw_triangle(state_x - book_w, page_top + 4,
+                state_x, page_top + 8 + page_breathe,
+                state_x, page_bottom, false);
+            draw_triangle(state_x - book_w, page_top + 4,
+                state_x, page_bottom,
+                state_x - book_w + 5, page_bottom - 5, false);
+            draw_triangle(state_x, page_top + 8 + page_breathe,
+                state_x + book_w, page_top + 2,
+                state_x + book_w - 4, page_bottom - 5, false);
+            draw_triangle(state_x, page_top + 8 + page_breathe,
+                state_x + book_w - 4, page_bottom - 5,
+                state_x, page_bottom, false);
+
+            // 纸页边缘、书脊与分层页芯。
+            draw_set_alpha(0.95);
+            draw_set_color(state_color);
+            draw_line_width(state_x - book_w, page_top + 4, state_x - book_w + 5, page_bottom - 5, 2.4);
+            draw_line_width(state_x - book_w + 5, page_bottom - 5, state_x, page_bottom, 2.0);
+            draw_line_width(state_x, page_bottom, state_x + book_w - 4, page_bottom - 5, 2.0);
+            draw_line_width(state_x + book_w - 4, page_bottom - 5, state_x + book_w, page_top + 2, 2.4);
+            draw_line_width(state_x - book_w, page_top + 4, state_x, page_top + 8 + page_breathe, 2.0);
+            draw_line_width(state_x, page_top + 8 + page_breathe, state_x + book_w, page_top + 2, 2.0);
+            draw_line_width(state_x, page_top + 7, state_x, page_bottom + 1, 3.0);
+
+            draw_set_color(state_high);
+            for (var book_line = 0; book_line < 3; book_line++)
+            {
+                var line_y = book_y - 10 + book_line * 9;
+                draw_line_width(state_x - 52, line_y, state_x - 13, line_y + 2, 1.15);
+                draw_line_width(state_x + 13, line_y + 2, state_x + 51, line_y - 1, 1.15);
+            }
+
+            // 书页上方只有少量纸屑般的灵光，不再让书本本身显得过小。
             for (var book_i = 0; book_i < 4; book_i++)
             {
-                var book_phase = (state_t * 0.025 + book_i * 0.23) mod 1;
-                draw_set_alpha((1 - book_phase) * 0.6);
+                var book_phase = (state_t * 0.018 + book_i * 0.23) mod 1;
+                draw_set_alpha((1 - book_phase) * 0.58);
                 draw_set_color(state_high);
-                draw_circle(state_x + lengthdir_x(13 + book_i * 3, 240 + book_i * 28),
-                            book_y - 8 - book_phase * 23, 1.0 + (book_i mod 2) * 0.5, false);
+                draw_circle(state_x + lengthdir_x(36 + book_i * 7, 235 + book_i * 31),
+                    book_y - 13 - book_phase * 17, 1.2 + (book_i mod 2) * 0.7, false);
             }
         }
         break;
