@@ -1692,6 +1692,7 @@ attack_used_last_turn = array_create(5, false);
 witch_chant_used = false;
 starter_played_this_turn = array_create(5, false);
 starfire_ready = false;
+wind_blade_bonus = 0;
 discover_queue = [];      // 排队等待的发现
 
 countdown_add = function(_owner, _turns, _effects)

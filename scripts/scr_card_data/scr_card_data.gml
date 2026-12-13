@@ -259,7 +259,7 @@ function card_info(_id)
         case 53: return card_make_info(CardType.SKILL, 1, Rarity.RARE, true, TargetKind.NONE, 0); // 休闲时光
         case 54: return card_make_info(CardType.SKILL, 2, Rarity.LEGENDARY, true, TargetKind.NONE, 0); // 星火照彻永夜
         case 55: return card_make_info(CardType.SKILL, 1, Rarity.LEGENDARY, true, TargetKind.NONE, 0); // 描绘下一场明天
-        case 56: return card_make_info(CardType.STATUS, 0, Rarity.NONE, false, TargetKind.NONE, 0); // 脱力
+        case 403: return card_make_info(CardType.STATUS, 0, Rarity.NONE, false, TargetKind.NONE, 0); // 脱力
         case 57: return card_make_info(CardType.STATUS, 1, Rarity.LEGENDARY, false, TargetKind.NONE, 0); // 友谊
 
         case 44: return card_make_info(CardType.STATUS, 2, Rarity.LEGENDARY, false, TargetKind.NONE, 0); // 风息庭
@@ -914,9 +914,6 @@ function card_get_effects(_id)
             ];
 
         // 44 风息庭：将十张风刃置入你的手牌。每回合开始时，将一张风刃置入你的手牌
-        // 42 平凡即安乐：友方角色倒计时1，若上回合没用攻击牌，获得10护甲
-            return [ { type: EffectType.COUNTDOWN_ALL_FRIENDS, amount: 1, effects: [ { type: EffectType.ARMOR, armor: ArmorType.GENERAL, amount: 10, conditional_no_attack: true } ] } ];
-
         // 43 女巫吟唱：本场战斗中，每回合第一次打出初始牌时，倒计时1重放
         case 43:
             return [ { type: EffectType.STATUS, status: StatusType.WITCH_CHANT, amount: 1, on_char: 1 } ];
@@ -978,7 +975,7 @@ function card_get_effects(_id)
                 { type: EffectType.CUSTOM, action: "tomorrow_linked_discover", amount: 1,
                   combo_owner: -1, combo_text: "令自己和连携的角色各发现一张牌，本回合将其变为0费" }
             ];
-        case 56: return [];
+        case 403: return [];
         case 57: return [ { type: EffectType.CUSTOM, action: "friendship_active", amount: 1 } ];
 
         // 尘：星星的孩子
@@ -1902,7 +1899,7 @@ break;
                             obj_hand_controller.hand[array_length(obj_hand_controller.hand)] = cmd_card;
                         }
                     }
-                    obj_hand_controller.shuffle_into_deck(card_get_object(56));
+                    obj_hand_controller.shuffle_into_deck(card_get_object(403));
                     obj_hand_controller.check_merge();
                 }
                 break;
@@ -3273,7 +3270,7 @@ function card_get_object(_n)
         case 53: return obj_card_0053;
         case 54: return obj_card_0054;
         case 55: return obj_card_0055;
-        case 56: return obj_card_0056;
+        case 403: return obj_card_0403;
         case 57: return obj_card_0057;
 
         // 尘
@@ -3689,7 +3686,7 @@ function card_spawn_from_entry(_entry, _x, _y)
 function card_on_draw(_inst)
 {
     if (!instance_exists(_inst)) return;
-    if (_inst.card_id == 56)
+    if (_inst.card_id == 403)
     {
         obj_hand_controller.energy = max(obj_hand_controller.energy - 1, 0);
         obj_hand_controller.remove_card_from_hand(_inst);
@@ -3862,7 +3859,7 @@ function card_make_entry(_obj)
 // 无法被打出的牌（拖出去也会回到手牌）
 function card_is_unplayable(_id)
 {
-    return (_id == 401 || _id == 402);
+    return (_id == 401 || _id == 402 || _id == 403);
 }
 // 出牌阶段结束时，手牌里这张牌的效果
 function card_on_turn_end(_inst)

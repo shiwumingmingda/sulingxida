@@ -156,7 +156,7 @@ function card_get_description(_inst)
         case 53: return "休闲时光\n消耗。将所有本角色手牌置入弃牌堆，获得2费";
         case 54: return "星火照彻永夜\n消耗";
         case 55: return "描绘下一场明天\n消耗。倒计时1：抽2张牌，获得1费";
-        case 56: return "脱力\n抽到时消耗，失去1费";
+        case 403: return "脱力\n抽到时消耗，失去1费";
         case 57: return "友谊\n在本局对战剩余时间内，你的初始牌具有保留";
 
 
