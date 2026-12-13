@@ -3350,7 +3350,12 @@ function card_play_effects(_card, _target, _enemy)
 
         case 1:
         {
-            obj_hand_controller.card_vfx_add("fireball", _enemy);
+            var merged_fire_animation_active = (obj_hand_controller.merge_fire_info != noone)
+                && variable_struct_exists(obj_hand_controller.merge_fire_info, "active")
+                && obj_hand_controller.merge_fire_info.active;
+            // 「吃我火球术哒」的合成火球已有专属飞行演出，不能再叠加普通火球，避免看起来发射两颗。
+            if (!merged_fire_animation_active)
+                obj_hand_controller.card_vfx_add("fireball", _enemy);
             var fire_merge_level = card_merge_level(_card);
             if (fire_merge_level > 0)
                 obj_hand_controller.card_vfx_add("starter_upgrade", _enemy,
