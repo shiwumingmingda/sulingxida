@@ -103,6 +103,14 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false)
     var sy = instance_exists(caster) ? caster.y : room_height * 0.55;
     var tx = instance_exists(_target) ? _target.x : sx;
     var ty = instance_exists(_target) ? _target.y : sy;
+
+    // 霜落从目标左上方的高空斜向落下，而不是从苏灵兮身边发射。
+    if (_kind == "frost_fall")
+    {
+        sx = tx - 280;
+        sy = ty - 420;
+    }
+
     var ally_x = instance_exists(_ally) ? _ally.x : sx;
     var ally_y = instance_exists(_ally) ? _ally.y : sy;
 
@@ -110,7 +118,7 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false)
 
     var duration = 28;
     if (_kind == "wind_blade") duration = 36;
-    if (_kind == "frost_fall") duration = 32;
+    if (_kind == "frost_fall") duration = 44;
     if (_kind == "cover_casting" && _complex) duration = 42;
 
     card_vfx[array_length(card_vfx)] = {
