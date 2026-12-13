@@ -1640,23 +1640,50 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "hearth_light":
         {
-            // 明焰与烛火：一簇稳定的暖光在角色身前点燃，外层光晕缓慢扩散。
+            // 明焰与烛火：多层火舌交错摇曳，火星沿热流上升，中心保持近白色高温。
             var hearth_p = clamp(t, 0, 1);
             var hearth_fade = clamp((hearth_p - 0.78) / 0.22, 0, 1);
             var hearth_x = fx.tx + 30;
-            var hearth_y = fx.ty - 26;
-            draw_set_alpha(alpha * (1 - hearth_fade) * 0.25);
-            draw_set_color(make_color_rgb(255, 155, 55));
-            draw_circle(hearth_x, hearth_y, 48 + sin(t * 16) * 5, false);
-            draw_set_alpha(alpha * (1 - hearth_fade));
-            draw_set_color(make_color_rgb(255, 110, 35));
-            draw_triangle(hearth_x - 13, hearth_y + 17, hearth_x, hearth_y - 29 - sin(t * 18) * 5,
-                hearth_x + 13, hearth_y + 17, false);
-            draw_set_color(make_color_rgb(255, 215, 120));
-            draw_triangle(hearth_x - 6, hearth_y + 12, hearth_x, hearth_y - 14,
-                hearth_x + 6, hearth_y + 12, false);
-            draw_set_color(c_white);
-            draw_circle(hearth_x, hearth_y + 5, 4, false);
+            var hearth_y = fx.ty - 24;
+            var hearth_breathe = sin(t * 19) * 3;
+            draw_set_alpha(alpha * (1 - hearth_fade) * 0.16);
+            draw_set_color(make_color_rgb(255, 115, 35));
+            draw_circle(hearth_x, hearth_y + 4, 29 + hearth_breathe, false);
+            for (var hearth_i = 0; hearth_i < 5; hearth_i++)
+            {
+                var hearth_side = hearth_i - 2;
+                var hearth_base_x = hearth_x + hearth_side * 6;
+                var hearth_height = 24 + (hearth_i mod 3) * 9;
+                var hearth_sway = sin(t * 21 + hearth_i * 1.7) * (4 + abs(hearth_side));
+                var hearth_prev_x = hearth_base_x;
+                var hearth_prev_y = hearth_y + 17;
+                for (var hearth_j = 1; hearth_j <= 6; hearth_j++)
+                {
+                    var hearth_u = hearth_j / 6;
+                    var hearth_next_x = hearth_base_x + hearth_sway * hearth_u
+                        + sin(hearth_u * pi) * hearth_side * 3;
+                    var hearth_next_y = hearth_y + 17 - hearth_height * hearth_u;
+                    draw_set_alpha(alpha * (1 - hearth_fade) * (0.2 + 0.7 * (1 - hearth_u)));
+                    draw_set_color(hearth_i mod 2 == 0 ? make_color_rgb(255, 105, 35) : make_color_rgb(255, 185, 70));
+                    draw_line_width(hearth_prev_x, hearth_prev_y, hearth_next_x, hearth_next_y,
+                        (7 - hearth_u * 6) * (1 - hearth_u * 0.45));
+                    hearth_prev_x = hearth_next_x;
+                    hearth_prev_y = hearth_next_y;
+                }
+            }
+            draw_set_alpha(alpha * (1 - hearth_fade) * 0.95);
+            draw_set_color(make_color_rgb(255, 225, 150));
+            draw_circle(hearth_x, hearth_y + 8, 5 + sin(t * 25) * 1.5, false);
+            for (var hearth_k = 0; hearth_k < 9; hearth_k++)
+            {
+                var hearth_a = hearth_k * 40 + t * 65;
+                var hearth_r = 17 + (hearth_k mod 3) * 8;
+                var hearth_sx = hearth_x + lengthdir_x(hearth_r, hearth_a);
+                var hearth_sy = hearth_y + 12 - ((t * 34 + hearth_k * 13) mod 48);
+                draw_set_alpha(alpha * (1 - hearth_fade) * 0.8);
+                draw_set_color(hearth_k mod 2 == 0 ? make_color_rgb(255, 205, 105) : make_color_rgb(255, 245, 205));
+                draw_circle(hearth_sx, hearth_sy, 1.3 + (hearth_k mod 3), false);
+            }
         }
         break;
 
@@ -1712,60 +1739,99 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "star_orbit":
         {
-            // 星象：几颗星点沿椭圆轨道排列，连成简洁星图。
+            // 星象：两道倾斜星轨交错运行，星点带有四向星芒与细碎尾迹。
             var star_p = clamp(t, 0, 1);
             var star_fade = clamp((star_p - 0.78) / 0.22, 0, 1);
-            var star_points = [];
-            for (var star_i = 0; star_i < 5; star_i++)
+            var star_cx = fx.tx;
+            var star_cy = fx.ty - 26;
+            for (var star_ring = 0; star_ring < 2; star_ring++)
             {
-                var star_a = -90 + star_i * 72 + star_p * 65;
-                var star_x = fx.tx + lengthdir_x(72, star_a);
-                var star_y = fx.ty - 25 + lengthdir_y(42, star_a);
-                star_points[star_i] = {x: star_x, y: star_y};
-                draw_set_alpha(alpha * (1 - star_fade) * 0.9);
-                draw_set_color(make_color_rgb(150, 195, 255));
-                draw_circle(star_x, star_y, 4 + sin(t * 18 + star_i) * 2, false);
+                var star_prev_x = star_cx + lengthdir_x(76, star_p * 55 + star_ring * 90);
+                var star_prev_y = star_cy + lengthdir_y(31, star_p * 55 + star_ring * 90);
+                for (var star_seg = 1; star_seg <= 20; star_seg++)
+                {
+                    var star_u = star_seg / 20;
+                    var star_a = star_p * 55 + star_ring * 90 + star_u * 360;
+                    var star_x = star_cx + lengthdir_x(76, star_a);
+                    var star_y = star_cy + lengthdir_y(31, star_a);
+                    draw_set_alpha(alpha * (1 - star_fade) * (0.08 + 0.22 * sin(star_u * pi)));
+                    draw_set_color(star_ring == 0 ? make_color_rgb(105, 165, 255) : make_color_rgb(195, 165, 255));
+                    draw_line_width(star_prev_x, star_prev_y, star_x, star_y, 1.4);
+                    star_prev_x = star_x;
+                    star_prev_y = star_y;
+                }
+            }
+            for (var star_i = 0; star_i < 7; star_i++)
+            {
+                var star_a = star_i * 51.4 + star_p * (star_i mod 2 == 0 ? 75 : -58);
+                var star_x = star_cx + lengthdir_x(76, star_a);
+                var star_y = star_cy + lengthdir_y(31, star_a);
+                var star_bright = 0.55 + 0.35 * sin(t * 17 + star_i * 2);
+                draw_set_alpha(alpha * (1 - star_fade) * star_bright);
+                draw_set_color(make_color_rgb(125, 185, 255));
+                draw_circle(star_x, star_y, 5.5, false);
                 draw_set_color(c_white);
-                draw_circle(star_x, star_y, 1.8, false);
+                draw_circle(star_x, star_y, 2.1, false);
+                draw_line_width(star_x - 8, star_y, star_x + 8, star_y, 1.2);
+                draw_line_width(star_x, star_y - 8, star_x, star_y + 8, 1.2);
+                draw_set_alpha(alpha * (1 - star_fade) * 0.5);
+                draw_set_color(make_color_rgb(190, 215, 255));
+                draw_line_width(star_x - lengthdir_x(13, star_a + 90), star_y - lengthdir_y(7, star_a + 90),
+                    star_x - lengthdir_x(25, star_a + 90), star_y - lengthdir_y(13, star_a + 90), 1.5);
             }
-            draw_set_alpha(alpha * (1 - star_fade) * 0.45);
-            draw_set_color(make_color_rgb(145, 185, 255));
-            for (var star_j = 0; star_j < 5; star_j++)
-            {
-                var star_next = (star_j + 1) mod 5;
-                draw_line_width(star_points[star_j].x, star_points[star_j].y,
-                    star_points[star_next].x, star_points[star_next].y, 1);
-            }
+            draw_set_alpha(alpha * (1 - star_fade) * 0.9);
+            draw_set_color(c_white);
+            draw_circle(star_cx, star_cy, 3 + sin(t * 20) * 1.5, false);
         }
         break;
 
         case "starfire":
         {
-            // 星火照彻永夜：一颗明亮星火在角色上方点燃，向外散出长短不一的星芒。
+            // 星火照彻永夜：中心星核明灭，四道长星芒与短促碎芒交错绽开。
             var starfire_p = clamp(t, 0, 1);
             var starfire_fade = clamp((starfire_p - 0.82) / 0.18, 0, 1);
             var starfire_x = fx.tx;
             var starfire_y = fx.ty - 76;
-            var starfire_r = 10 + sin(t * 22) * 3 + starfire_p * 7;
-            draw_set_alpha(alpha * (1 - starfire_fade) * 0.22);
-            draw_set_color(make_color_rgb(105, 155, 255));
-            draw_circle(starfire_x, starfire_y, 44 + starfire_p * 28, false);
-            draw_set_alpha(alpha * (1 - starfire_fade));
-            draw_set_color(make_color_rgb(125, 175, 255));
-            draw_circle(starfire_x, starfire_y, starfire_r + 7, false);
+            var starfire_r = 8 + sin(t * 22) * 2 + starfire_p * 5;
+            draw_set_alpha(alpha * (1 - starfire_fade) * 0.12);
+            draw_set_color(make_color_rgb(95, 145, 255));
+            draw_circle(starfire_x, starfire_y, 52 + sin(t * 11) * 5, false);
+            for (var starfire_i = 0; starfire_i < 4; starfire_i++)
+            {
+                var starfire_a = starfire_i * 90 + 18;
+                var starfire_len = 42 + starfire_p * 25 + sin(t * 13 + starfire_i) * 4;
+                draw_set_alpha(alpha * (1 - starfire_fade) * 0.65);
+                draw_set_color(make_color_rgb(120, 175, 255));
+                draw_line_width(starfire_x + lengthdir_x(5, starfire_a),
+                    starfire_y + lengthdir_y(5, starfire_a),
+                    starfire_x + lengthdir_x(starfire_len, starfire_a),
+                    starfire_y + lengthdir_y(starfire_len, starfire_a), 3);
+                draw_set_alpha(alpha * (1 - starfire_fade) * 0.9);
+                draw_set_color(make_color_rgb(220, 235, 255));
+                draw_line_width(starfire_x + lengthdir_x(8, starfire_a),
+                    starfire_y + lengthdir_y(8, starfire_a),
+                    starfire_x + lengthdir_x(starfire_len * 0.72, starfire_a),
+                    starfire_y + lengthdir_y(starfire_len * 0.72, starfire_a), 1);
+            }
+            for (var starfire_j = 0; starfire_j < 12; starfire_j++)
+            {
+                var starfire_b = starfire_j * 30 + 15;
+                var starfire_inner = 17 + (starfire_j mod 3) * 3;
+                var starfire_outer = starfire_inner + 8 + (starfire_j mod 2) * 7;
+                draw_set_alpha(alpha * (1 - starfire_fade) * 0.55);
+                draw_set_color(make_color_rgb(165, 205, 255));
+                draw_line_width(starfire_x + lengthdir_x(starfire_inner, starfire_b),
+                    starfire_y + lengthdir_y(starfire_inner, starfire_b),
+                    starfire_x + lengthdir_x(starfire_outer, starfire_b),
+                    starfire_y + lengthdir_y(starfire_outer, starfire_b), 1.4);
+            }
+            draw_set_alpha(alpha * (1 - starfire_fade) * 0.95);
+            draw_set_color(make_color_rgb(115, 165, 255));
+            draw_circle(starfire_x, starfire_y, starfire_r + 5, false);
             draw_set_color(make_color_rgb(225, 240, 255));
             draw_circle(starfire_x, starfire_y, starfire_r * 0.55, false);
-            for (var starfire_i = 0; starfire_i < 12; starfire_i++)
-            {
-                var starfire_a = starfire_i * 30 + 15;
-                var starfire_len = 24 + (starfire_i mod 3) * 13 + starfire_p * 22;
-                draw_set_alpha(alpha * (1 - starfire_fade) * 0.8);
-                draw_set_color(make_color_rgb(160, 200, 255));
-                draw_line_width(starfire_x + lengthdir_x(14, starfire_a),
-                    starfire_y + lengthdir_y(14, starfire_a),
-                    starfire_x + lengthdir_x(starfire_len, starfire_a),
-                    starfire_y + lengthdir_y(starfire_len, starfire_a), 2);
-            }
+            draw_set_color(c_white);
+            draw_circle(starfire_x, starfire_y, 2.5, false);
         }
         break;
 
