@@ -2440,7 +2440,7 @@ var _state_paint_stroke = function(_px, _py, _ang, _len, _bend, _width, _col, _a
     var _prev_y = _py;
 
     // 外层柔光笔触
-    draw_primitive_begin(pr_triangle_strip);
+    draw_primitive_begin(5);
     for (var _s = 0; _s <= _steps; _s++)
     {
         var _u = _s / _steps;
@@ -2458,7 +2458,7 @@ var _state_paint_stroke = function(_px, _py, _ang, _len, _bend, _width, _col, _a
     draw_primitive_end();
 
     // 主笔触
-    draw_primitive_begin(pr_triangle_strip);
+    draw_primitive_begin(5);
     for (var _s = 0; _s <= _steps; _s++)
     {
         var _u = _s / _steps;
@@ -2477,7 +2477,7 @@ var _state_paint_stroke = function(_px, _py, _ang, _len, _bend, _width, _col, _a
     draw_primitive_end();
 
     // 偏移的细高光，模拟笔刷干湿不均的亮边。
-    draw_primitive_begin(pr_triangle_strip);
+    draw_primitive_begin(5);
     for (var _s = 0; _s <= _steps; _s++)
     {
         var _u = _s / _steps;
