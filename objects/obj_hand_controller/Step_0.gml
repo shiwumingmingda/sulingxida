@@ -1244,15 +1244,38 @@ if (count > 0)
 		}
 
 
-        // 平滑移动
-        card.x = lerp(card.x, target_x, 0.18);
-        card.y = lerp(card.y, target_y, 0.18);
+        // 抽牌动画：从牌堆飞出，沿弧线进入手牌，并在落位时轻微回弹。
+        if (card.is_dealing && variable_instance_exists(card, "deal_start_x"))
+        {
+            card.deal_progress = min(1, card.deal_progress + 1 / max(1, card.deal_duration));
+            var deal_t = card.deal_progress;
+            var deal_ease = deal_t * deal_t * (3 - 2 * deal_t);
+            var deal_arc = sin(deal_t * 3.14159) * 76;
 
-        card.image_angle = lerp(
-            card.image_angle,
-            target_angle,
-            0.18
-        );
+            card.x = lerp(card.deal_start_x, target_x, deal_ease);
+            card.y = lerp(card.deal_start_y, target_y, deal_ease) - deal_arc;
+            card.image_angle = target_angle + sin(deal_t * 3.14159) * 9;
+            var deal_scale = 0.88 + 0.12 * deal_ease;
+            card.image_xscale = card.hand_base_xscale * deal_scale;
+            card.image_yscale = card.hand_base_yscale * deal_scale;
+
+            if (deal_t >= 1)
+            {
+                card.is_dealing = false;
+                card.x = target_x;
+                card.y = target_y;
+                card.image_angle = target_angle;
+                card.image_xscale = card.hand_base_xscale * target_scale;
+                card.image_yscale = card.hand_base_yscale * target_scale;
+            }
+        }
+        else
+        {
+            // 普通手牌使用原有的平滑归位。
+            card.x = lerp(card.x, target_x, 0.18);
+            card.y = lerp(card.y, target_y, 0.18);
+            card.image_angle = lerp(card.image_angle, target_angle, 0.18);
+        }
 
         card.image_xscale = lerp(
             card.image_xscale,
