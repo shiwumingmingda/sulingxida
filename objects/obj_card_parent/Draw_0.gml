@@ -1,5 +1,61 @@
 /// obj_card_parent - Draw
 
+// 合成特效：只使用 GML 绘图指令，不依赖额外 SPR。
+if (variable_instance_exists(id, "merge_fx_start_time")
+&& variable_instance_exists(id, "merge_fx_duration"))
+{
+    var merge_elapsed = current_time - merge_fx_start_time;
+    var merge_progress = clamp(merge_elapsed / merge_fx_duration, 0, 1);
+
+    if (merge_elapsed >= 0 && merge_progress < 1)
+    {
+        var merge_fade = 1 - merge_progress;
+
+        // 两道错相位的金色能量环向外扩散。
+        for (var merge_ring = 0; merge_ring < 2; merge_ring++)
+        {
+            var ring_phase = frac(merge_elapsed / 620 + merge_ring * 0.5);
+            var ring_radius = 18 + ring_phase * 92;
+            draw_set_alpha((1 - ring_phase) * 0.72 * merge_fade);
+            draw_set_color(make_color_rgb(255, 205, 90));
+            draw_circle(x, y, ring_radius, true);
+        }
+
+        // 中心闪光与八道放射光线。
+        draw_set_alpha(0.75 * merge_fade);
+        draw_set_color(make_color_rgb(255, 245, 190));
+        draw_circle(x, y, 8 + 22 * merge_fade, true);
+
+        for (var ray = 0; ray < 8; ray++)
+        {
+            var ray_angle = ray * 45 + merge_elapsed * 0.12;
+            var ray_inner = 10 + merge_progress * 12;
+            var ray_outer = 28 + merge_progress * 58;
+            draw_set_alpha(0.8 * merge_fade);
+            draw_set_color(make_color_rgb(255, 225, 145));
+            draw_line_width(
+                x + lengthdir_x(ray_inner, ray_angle),
+                y + lengthdir_y(ray_inner, ray_angle),
+                x + lengthdir_x(ray_outer, ray_angle),
+                y + lengthdir_y(ray_outer, ray_angle),
+                3
+            );
+        }
+
+        // 星芒向外飞散，并逐渐淡出。
+        for (var spark = 0; spark < 10; spark++)
+        {
+            var spark_angle = spark * 36 + merge_elapsed * 0.035;
+            var spark_radius = 16 + merge_progress * 72 + (spark mod 3) * 5;
+            var spark_x = x + lengthdir_x(spark_radius, spark_angle);
+            var spark_y = y + lengthdir_y(spark_radius, spark_angle);
+            draw_set_alpha(merge_fade);
+            draw_set_color(make_color_rgb(255, 235, 165));
+            draw_circle(spark_x, spark_y, 2 + 2 * merge_fade, false);
+        }
+    }
+}
+
 // 当前手牌中若存在可触发的连携效果，绘制向外扩散的提示光环。
 var combo_in_hand = false;
 if (instance_exists(obj_hand_controller))
