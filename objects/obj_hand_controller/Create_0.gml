@@ -79,6 +79,9 @@ deck_index = 0;
 // 手牌
 hand = [];
 
+// 地岳·镇垒强化岩盾的本回合状态。
+rock_wall_ready = false;
+
 // 弃牌堆：保存卡牌记录，而不是卡牌实例
 discard_pile = [];
 
