@@ -2944,6 +2944,7 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
 {
     var state_fx_draw = state_card_vfx[state_draw_i];
     if (!instance_exists(state_fx_draw.owner)) continue;
+    if (discover_active) continue; // 发现界面的黑幕必须压住持续状态光效。
 
     var state_owner = state_fx_draw.owner;
     var state_x = state_owner.x;
@@ -3002,21 +3003,102 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
         }
         break;
 
-        case 7: // 元素共鸣：四股不同色彩的颜料流在中心交汇
+        case 7: // 元素共鸣：四枚元素灵光在上半身周围分层漂浮、交替环绕
         {
+            // 把持续光效抬到胸口与肩部附近，避免贴在裙摆/脚边。
+            var elem_cx = state_x;
+            var elem_cy = state_y - 62;
             var elem_cols = [make_color_rgb(255,145,85), make_color_rgb(105,205,255),
                              make_color_rgb(125,225,170), make_color_rgb(205,155,255)];
+            var elem_highs = [make_color_rgb(255,225,175), make_color_rgb(225,248,255),
+                              make_color_rgb(220,255,225), make_color_rgb(245,225,255)];
+
+            // 四枚元素核心各自有速度和高度，不再是固定的四段裙边弧线。
             for (var elem_i = 0; elem_i < 4; elem_i++)
             {
-                var elem_ang = state_rot * (elem_i mod 2 == 0 ? 1 : -1) + elem_i * 90;
-                var elem_x = state_x + lengthdir_x(17, elem_ang);
-                var elem_y = state_y - 8 + lengthdir_y(7, elem_ang);
-                _state_paint_stroke(elem_x, elem_y, elem_ang + 35, 27, 48, 3.2, elem_cols[elem_i], 0.82, elem_i * 0.4);
-                draw_set_alpha(0.82);
-                draw_set_color(elem_cols[elem_i]);
-                draw_circle(state_x + lengthdir_x(26, elem_ang), state_y - 8 + lengthdir_y(10, elem_ang), 2.1, false);
+                var elem_phase = state_t * (1.05 + elem_i * 0.075) + elem_i * 90;
+                var elem_ang = elem_phase + sin(state_t * 0.7 + elem_i * 2.1) * 12;
+                var elem_rx = 53 + sin(state_t * 0.9 + elem_i * 1.8) * 7;
+                var elem_ry = 34 + cos(state_t * 0.8 + elem_i * 1.4) * 7;
+                var elem_x = elem_cx + lengthdir_x(elem_rx, elem_ang);
+                var elem_y = elem_cy + lengthdir_y(elem_ry, elem_ang)
+                    + sin(state_t * 1.65 + elem_i * 2.3) * 10;
+                var elem_col = elem_cols[elem_i];
+                var elem_hi = elem_highs[elem_i];
+                var elem_dir = elem_ang + 68 + sin(state_t * 1.3 + elem_i) * 16;
+                var elem_len = 30 + (elem_i mod 3) * 9;
+
+                // 每种元素都有独立的外层柔光、主形体和亮色内纹。
+                _state_paint_stroke(elem_x, elem_y, elem_dir - 8, elem_len + 10,
+                    38 + elem_i * 7, 5.2, elem_col, 0.3, sin(state_t + elem_i) * 0.8);
+                _state_paint_stroke(elem_x, elem_y, elem_dir, elem_len,
+                    (elem_i mod 2 == 0) ? 24 : -28, 2.7, elem_col, 0.92, elem_i * 0.55);
+                _state_paint_stroke(elem_x - 2, elem_y - 2, elem_dir + 9,
+                    elem_len * 0.62, 8, 1.05, elem_hi, 0.88, -elem_i * 0.3);
+
+                // 元素细节：火焰分叉、冰晶棱线、风羽短枝、岩片裂纹各不相同。
+                if (elem_i == 0)
+                {
+                    _state_paint_stroke(elem_x + 5, elem_y - 5, elem_dir - 32,
+                        16, 18, 1.8, elem_hi, 0.9, 0.4);
+                    _state_paint_stroke(elem_x - 4, elem_y + 3, elem_dir + 42,
+                        12, -14, 1.3, elem_col, 0.82, -0.5);
+                }
+                else if (elem_i == 1)
+                {
+                    _state_paint_stroke(elem_x + 3, elem_y - 4, elem_dir + 90,
+                        17, 7, 1.5, elem_hi, 0.92, 0.2);
+                    _state_paint_stroke(elem_x - 5, elem_y + 2, elem_dir - 55,
+                        11, -8, 1.1, elem_col, 0.78, -0.4);
+                }
+                else if (elem_i == 2)
+                {
+                    for (var elem_b = 0; elem_b < 3; elem_b++)
+                    {
+                        var elem_bx = elem_x + lengthdir_x(7 + elem_b * 5, elem_dir);
+                        var elem_by = elem_y + lengthdir_y(5 + elem_b * 3, elem_dir);
+                        _state_paint_stroke(elem_bx, elem_by, elem_dir + 90 + elem_b * 13,
+                            10 + elem_b * 2, 5, 1.0, elem_hi, 0.78, elem_b * 0.3);
+                    }
+                }
+                else
+                {
+                    _state_paint_stroke(elem_x + 4, elem_y + 2, elem_dir + 118,
+                        14, 12, 1.7, elem_hi, 0.86, 0.3);
+                    _state_paint_stroke(elem_x - 3, elem_y - 3, elem_dir - 28,
+                        10, -16, 1.2, elem_col, 0.8, -0.3);
+                }
+
+                // 明确的元素核心与两颗不等距碎光，让每枚灵光在画面中可辨认。
+                draw_set_alpha(0.72 + 0.18 * sin(state_t * 2.1 + elem_i * 1.7));
+                draw_set_color(elem_hi);
+                draw_circle(elem_x, elem_y, 2.8 + (elem_i mod 2) * 0.8, false);
+                draw_set_alpha(0.58);
+                draw_set_color(elem_col);
+                draw_circle(elem_x + lengthdir_x(9, elem_ang + 48),
+                    elem_y + lengthdir_y(6, elem_ang + 48), 1.5, false);
             }
-            _state_paint_stroke(state_x, state_y - 8, state_rot * 1.8, 17, 95, 1.5, state_high, 0.6, 0.8);
+
+            // 四股颜色不同的细流在角色肩部上方交错穿行，运动方向与灵光不同步。
+            for (var elem_flow = 0; elem_flow < 4; elem_flow++)
+            {
+                var elem_flow_a = state_t * (0.62 + elem_flow * 0.09) * (elem_flow mod 2 == 0 ? 1 : -1)
+                    + elem_flow * 91;
+                var elem_flow_x = elem_cx + lengthdir_x(25 + elem_flow * 4, elem_flow_a);
+                var elem_flow_y = elem_cy + lengthdir_y(17, elem_flow_a)
+                    + sin(state_t * 1.2 + elem_flow * 2) * 8;
+                _state_paint_stroke(elem_flow_x, elem_flow_y, elem_flow_a + 72,
+                    43 + (elem_flow mod 2) * 12, 46, 1.25,
+                    elem_cols[(elem_flow + 1) mod 4], 0.52, elem_flow * 0.4);
+            }
+
+            // 中央只留一枚小型交汇光核，不画大圆环。
+            draw_set_alpha(0.18 + state_breathe * 0.12 + state_pulse * 0.18);
+            draw_set_color(make_color_rgb(180,220,255));
+            draw_circle(elem_cx, elem_cy, 12 + state_breathe * 3, false);
+            draw_set_alpha(0.72);
+            draw_set_color(c_white);
+            draw_circle(elem_cx, elem_cy, 2.0 + state_pulse, false);
         }
         break;
 
