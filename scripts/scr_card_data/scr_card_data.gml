@@ -3225,6 +3225,33 @@ function card_play_effects(_card, _target, _enemy)
     // 苏灵兮前五张重点卡牌的代码绘制特效；不参与实际伤害结算。
     switch (_card.card_id)
     {
+        case 7:
+        case 14:
+        case 15:
+        case 16:
+        case 18:
+        case 24:
+        case 25:
+        case 27:
+        {
+            var utility_owner = obj_hand_controller.char_1;
+            if (instance_exists(utility_owner))
+            {
+                switch (_card.card_id)
+                {
+                    case 7:  obj_hand_controller.card_vfx_add("element_summon", utility_owner); break;
+                    case 14:
+                    case 18: obj_hand_controller.card_vfx_add("starter_discover", utility_owner); break;
+                    case 15: obj_hand_controller.card_vfx_add("energy_pulse", utility_owner); break;
+                    case 16: obj_hand_controller.card_vfx_add("mana_channel", utility_owner); break;
+                    case 24:
+                    case 27: obj_hand_controller.card_vfx_add("fireball_enhance", utility_owner); break;
+                    case 25: obj_hand_controller.card_vfx_add("wind_draw", utility_owner); break;
+                }
+            }
+        }
+        break;
+
         case 11:
         case 12:
         case 13:
