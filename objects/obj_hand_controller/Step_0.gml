@@ -592,6 +592,25 @@ if (turn_state == "player" && !selection_active && !hand_collapsed && drag_card 
         }
     }
 }
+// 牌堆图标可在玩家回合外查看；打开后本帧不再处理其他点击。
+if (!pile_view_active && !selection_active && !discover_active
+&& !scry_active && !discard_choice_active
+&& mouse_check_button_pressed(mb_left))
+{
+    if (mx >= deck_pile_x - 48 && mx <= deck_pile_x + 48
+    && my >= deck_pile_y - 62 && my <= deck_pile_y + 62)
+    {
+        pile_view_open("deck");
+        exit;
+    }
+    if (mx >= discard_pile_x - 48 && mx <= discard_pile_x + 48
+    && my >= discard_pile_y - 62 && my <= discard_pile_y + 62)
+    {
+        pile_view_open("discard");
+        exit;
+    }
+}
+
 // ---------------------------------
 // 1. 鼠标按下：抽牌、收起手牌或开始拖牌
 // ---------------------------------
