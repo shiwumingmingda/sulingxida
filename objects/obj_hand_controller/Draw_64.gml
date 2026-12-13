@@ -1520,26 +1520,50 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "card_retain":
         {
-            // 保留/友谊：几张半透明符牌被柔和的光线串联，随后安定在角色身边。
+            // 保留/友谊：不用卡片矩形表示，而以环绕角色的柔光丝带和羽状光片表现“牵系、留存”。
             var retain_p = clamp(t, 0, 1);
-            var retain_fade = clamp((retain_p - 0.8) / 0.2, 0, 1);
+            var retain_fade = clamp((retain_p - 0.82) / 0.18, 0, 1);
+            var retain_alpha = alpha * (1 - retain_fade);
+            var retain_cx = fx.tx;
+            var retain_cy = fx.ty - 18;
+
+            // 两道不闭合的弧形光带，逐渐从两侧靠拢并绕身一周。
+            for (var retain_i = 0; retain_i < 2; retain_i++)
+            {
+                var retain_start = -150 + retain_i * 180 + retain_p * 95;
+                var retain_prev_x = retain_cx + lengthdir_x(66, retain_start);
+                var retain_prev_y = retain_cy + lengthdir_y(34, retain_start);
+                for (var retain_seg = 1; retain_seg <= 12; retain_seg++)
+                {
+                    var retain_u = retain_seg / 12;
+                    var retain_a = retain_start + retain_u * 112;
+                    var retain_r = 66 - 10 * sin(retain_u * pi);
+                    var retain_x = retain_cx + lengthdir_x(retain_r, retain_a);
+                    var retain_y = retain_cy + lengthdir_y(34 - 5 * sin(retain_u * pi), retain_a);
+                    draw_set_alpha(retain_alpha * (0.25 + 0.55 * sin(retain_u * pi)));
+                    draw_set_color(retain_i == 0 ? make_color_rgb(145, 195, 255) : make_color_rgb(225, 190, 255));
+                    draw_line_width(retain_prev_x, retain_prev_y, retain_x, retain_y, 2.5 + sin(retain_u * pi) * 1.8);
+                    retain_prev_x = retain_x;
+                    retain_prev_y = retain_y;
+                }
+            }
+
+            // 五枚羽形光片沿弧线漂浮；以短弧与尖端构成，不画矩形卡牌。
             for (var retain_i = 0; retain_i < 5; retain_i++)
             {
-                var retain_a = -120 + retain_i * 30;
-                var retain_x = fx.tx + lengthdir_x(58, retain_a);
-                var retain_y = fx.ty - 22 + lengthdir_y(38, retain_a);
-                draw_set_alpha(alpha * (1 - retain_fade) * 0.68);
-                draw_set_color(make_color_rgb(175, 205, 245));
-                draw_rectangle(retain_x - 8, retain_y - 13, retain_x + 8, retain_y + 13, false);
+                var retain_a = -138 + retain_i * 34 + retain_p * (retain_i mod 2 == 0 ? 48 : -42);
+                var retain_r = 56 + sin(retain_p * 9 + retain_i) * 5;
+                var retain_x = retain_cx + lengthdir_x(retain_r, retain_a);
+                var retain_y = retain_cy + lengthdir_y(31, retain_a);
+                var retain_tip_x = retain_x + lengthdir_x(12, retain_a + 90);
+                var retain_tip_y = retain_y + lengthdir_y(8, retain_a + 90);
+                draw_set_alpha(retain_alpha * 0.78);
+                draw_set_color(make_color_rgb(195, 220, 255));
+                draw_line_width(retain_x - 5, retain_y + 3, retain_tip_x, retain_tip_y, 3);
                 draw_set_color(c_white);
-                draw_line_width(retain_x, retain_y - 7, retain_x, retain_y + 7, 2);
-                if (retain_i < 4)
-                {
-                    var next_a = -120 + (retain_i + 1) * 30;
-                    draw_line_width(retain_x, retain_y,
-                        fx.tx + lengthdir_x(58, next_a),
-                        fx.ty - 22 + lengthdir_y(38, next_a), 1);
-                }
+                draw_line_width(retain_x - 2, retain_y + 1, retain_tip_x, retain_tip_y, 1);
+                draw_set_alpha(retain_alpha * 0.8);
+                draw_circle(retain_tip_x, retain_tip_y, 2.2, false);
             }
         }
         break;
