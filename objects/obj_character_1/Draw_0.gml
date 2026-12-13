@@ -6,8 +6,106 @@ if (is_dead)
 }
 /// obj_character_1 - Draw
 
+// 友谊：状态存在期间使用独立时钟持续环绕，不依赖会衰减的脉冲计时器。
+var _friendship_on = false;
+if (instance_exists(obj_hand_controller) && is_array(obj_hand_controller.state_card_vfx))
+{
+    for (var _f = 0; _f < array_length(obj_hand_controller.state_card_vfx); _f++)
+    {
+        var _entry = obj_hand_controller.state_card_vfx[_f];
+        if (_entry.owner == id && _entry.card_id == 57) { _friendship_on = true; break; }
+    }
+}
+var _friendship_clock = current_time * 0.001;
+var _friendship_draw_half = function(_front)
+{
+    if (!_friendship_on) return;
+    var _cx = x;
+    var _cy = y + 24;
+    var _rx = 132;
+    var _ry = 29;
+    var _colors = [make_color_rgb(241,132,166),make_color_rgb(235,190,112),
+        make_color_rgb(126,190,232),make_color_rgb(151,207,164)];
+    var _lights = [make_color_rgb(255,226,237),make_color_rgb(255,241,211),
+        make_color_rgb(226,246,255),make_color_rgb(232,251,230)];
+
+    // 三道横向椭圆光带，各自反向/错速旋转；按深度拆分前后半圈。
+    for (var _layer = 0; _layer < 3; _layer++)
+    {
+        var _rot = _friendship_clock * (58 + _layer * 9) * (_layer == 1 ? -1 : 1) + _layer * 47;
+        var _valid = false;
+        var _px = 0, _py = 0;
+        for (var _n = 0; _n <= 120; _n++)
+        {
+            var _a = _rot + _n * 3;
+            var _is_front = sin(degtorad(_a)) >= 0;
+            var _nx = _cx + lengthdir_x(_rx + _layer * 8, _a);
+            var _ny = _cy + lengthdir_y(_ry + _layer * 4, _a);
+            if (_is_front == _front)
+            {
+                if (_valid)
+                {
+                    draw_set_alpha(_front ? 0.82 : 0.38);
+                    draw_set_color(_colors[_layer]);
+                    draw_line_width(_px,_py,_nx,_ny,2.4 + _layer * 0.55);
+                    draw_set_alpha(_front ? 0.9 : 0.5);
+                    draw_set_color(_lights[_layer]);
+                    draw_line_width(_px,_py,_nx,_ny,0.75);
+                }
+                _px = _nx; _py = _ny; _valid = true;
+            }
+            else _valid = false;
+        }
+    }
+
+    // 四枚不同元素印记持续绕行，轨迹与光带保持同一前后遮挡规则。
+    for (var _i = 0; _i < 4; _i++)
+    {
+        var _a2 = _friendship_clock * (72 + _i * 7) * (_i mod 2 == 0 ? 1 : -1) + _i * 90;
+        if ((sin(degtorad(_a2)) >= 0) != _front) continue;
+        var _sx = _cx + lengthdir_x(_rx, _a2);
+        var _sy = _cy + lengthdir_y(_ry, _a2);
+        var _size = 4.8 + sin(_friendship_clock * 2.1 + _i * 1.4) * 0.9;
+        draw_set_alpha(_front ? 0.96 : 0.58);
+        draw_set_color(_colors[_i]);
+        draw_circle(_sx,_sy,_size * 1.9,false);
+        draw_set_alpha(1);
+        draw_circle(_sx,_sy,_size,false);
+        draw_set_color(_lights[_i]);
+        draw_circle(_sx - 1,_sy - 1,1.6,false);
+        if (_i == 0)
+        {
+            draw_line_width(_sx-4,_sy+2,_sx+5,_sy-3,1.5);
+            draw_line_width(_sx-1,_sy-5,_sx+3,_sy+4,1.0);
+        }
+        else if (_i == 1)
+        {
+            draw_line_width(_sx-5,_sy,_sx+5,_sy,1.4);
+            draw_line_width(_sx,_sy-5,_sx,_sy+5,1.4);
+        }
+        else if (_i == 2)
+        {
+            draw_line_width(_sx,_sy-6,_sx+5,_sy,1.4);
+            draw_line_width(_sx+5,_sy,_sx,_sy+6,1.4);
+            draw_line_width(_sx,_sy+6,_sx-5,_sy,1.4);
+            draw_line_width(_sx-5,_sy,_sx,_sy-6,1.4);
+        }
+        else
+        {
+            draw_line_width(_sx-4,_sy+3,_sx+4,_sy-3,1.4);
+            draw_line_width(_sx-3,_sy-4,_sx+3,_sy+4,1.0);
+        }
+    }
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+};
+
+// 背半圈在人物之前绘制，角色精灵会自然遮挡它。
+_friendship_draw_half(false);
 // 绘制角色本身
 draw_self();
+// 前半圈最后绘制，呈现在衣服前方。
+_friendship_draw_half(true);
 
 // 血条的位置
 var bar_x = x - hp_bar_width * 0.5;
