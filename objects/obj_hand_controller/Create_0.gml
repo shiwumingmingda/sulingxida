@@ -1215,7 +1215,7 @@ selection_finish = function()
             remove_card_from_hand(chosen);
             countdown_add(1, 2, [
                 { type: EffectType.ADD_ENTRY_TO_HAND, amount: 1, entry: upgraded_entry }
-            ]);
+            ], "压缩");
         }
         break;
 
@@ -1676,7 +1676,8 @@ for (var p2 = 0; p2 < array_length(party_insts); p2++)
     }
 }
 // ---------- 倒计时 ----------
-countdowns = [];          // { owner: 角色编号, turns: 剩余回合, effects: [效果] }
+countdowns = [];          // { owner: 角色编号, turns: 剩余回合, effects: [效果], name: 来源名称 }
+active_countdown_name = "";
 turn_played_ids = [];     // 本回合打出过的牌编号
 combo_previous_card_id = -1; // 最近一次使用的牌，用于下一张牌的连携判定
 starter_actions_this_turn = 0;
@@ -1695,9 +1696,18 @@ starfire_ready = false;
 wind_blade_bonus = 0;
 discover_queue = [];      // 排队等待的发现
 
-countdown_add = function(_owner, _turns, _effects)
+countdown_add = function(_owner, _turns, _effects, _name = "")
 {
-    countdowns[array_length(countdowns)] = { owner: _owner, turns: _turns, effects: _effects };
+    var label = _name;
+    if (label == "") label = active_countdown_name;
+    if (label == "") label = "倒计时";
+
+    countdowns[array_length(countdowns)] = {
+        owner: _owner,
+        turns: _turns,
+        effects: _effects,
+        name: label
+    };
 };
 
 // 倒计时到 0：立刻触发后续的效果（角色已阵亡就作废）
@@ -1743,7 +1753,10 @@ countdown_fire = function(_cd)
             && character3_scarlet_hand_count() <= 0
             && instance_exists(en);
 
+        var previous_countdown_name = active_countdown_name;
+        active_countdown_name = variable_struct_exists(_cd, "name") ? _cd.name : "倒计时";
         card_apply_effect(e, fire_value, owner_inst, en);
+        active_countdown_name = previous_countdown_name;
 
         // 心剑：伤害照常结算；若触发时手牌没有猩红，这次倒计时同时视为使用了一张攻击牌。
         // 在伤害结算前记录条件，避免击杀目标后遗漏攻击触发。
@@ -2078,5 +2091,5 @@ if (char_is_alive(char_1))
 {
     countdown_add(1, 2, [
         { type: EffectType.CUSTOM, action: "sulingxi_talent", amount: 1 }
-    ]);
+    ], "元素法师");
 }
