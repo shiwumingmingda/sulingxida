@@ -4232,18 +4232,92 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
         }
         break;
 
-        case 43: // 女巫吟唱：漂浮的紫色咒文，笔触不闭合、交错盘旋
+        case 43: // 女巫吟唱：虚空承接咒语；咒文在头顶与肩侧自行书写、循环传递
         {
-            var chant_y = state_y - 13 + sin(state_t * 1.3) * 2;
-            _state_paint_stroke(state_x - 12, chant_y, 220 + sin(state_t) * 8, 25, 82, 2.5, state_color, 0.9, 0.8);
-            _state_paint_stroke(state_x + 11, chant_y - 2, 320 - sin(state_t * 0.8) * 7, 29, -75, 2.7, state_color, 0.86, -0.7);
-            _state_paint_stroke(state_x, chant_y - 7, 5 + state_rot * 10, 20, 115, 1.5, state_high, 0.72, 0.6);
-            for (var chant_i = 0; chant_i < 5; chant_i++)
+            // 不再贴在裙摆上：咒语的中心位于头部上方，仿佛不需要开口也会继续生成。
+            var chant_cx = state_x;
+            var chant_cy = state_owner.y - 74 + sin(state_t * 0.65) * 3;
+            var chant_rot = state_t * 0.72;
+            var chant_cols = [make_color_rgb(117,76,190), make_color_rgb(174,119,235),
+                make_color_rgb(111,174,226), make_color_rgb(235,207,255)];
+            var chant_glow = make_color_rgb(220,194,255);
+
+            // 三层不闭合的咒文轨道，速度与方向不同；并非电弧，而是缓慢书写的空间轨迹。
+            for (var chant_ring = 0; chant_ring < 3; chant_ring++)
             {
-                var chant_ang = state_rot * 38 + chant_i * 72;
-                var chant_x = state_x + lengthdir_x(25, chant_ang);
-                var chant_yy = chant_y + lengthdir_y(9, chant_ang);
-                _state_paint_stroke(chant_x, chant_yy, chant_ang + 90, 8, 35, 1.2, state_high, 0.72, 0.4);
+                var chant_rx = 72 + chant_ring * 13;
+                var chant_ry = 25 + chant_ring * 8;
+                var chant_start = chant_rot * (chant_ring == 1 ? -0.62 : 0.48)
+                    + chant_ring * 83;
+                var chant_span = 238 + chant_ring * 21;
+                var chant_prev_x = chant_cx + lengthdir_x(chant_rx, chant_start);
+                var chant_prev_y = chant_cy + lengthdir_y(chant_ry, chant_start);
+                for (var chant_seg = 1; chant_seg <= 32; chant_seg++)
+                {
+                    var chant_a = chant_start + chant_span * chant_seg / 32;
+                    var chant_px = chant_cx + lengthdir_x(chant_rx, chant_a);
+                    var chant_py = chant_cy + lengthdir_y(chant_ry, chant_a);
+                    draw_set_alpha(0.22 + 0.10 * sin(state_t * 1.3 + chant_ring));
+                    draw_set_color(chant_cols[chant_ring]);
+                    draw_line_width(chant_prev_x, chant_prev_y, chant_px, chant_py, 3.2 - chant_ring * 0.55);
+                    if (chant_seg mod 4 == 0)
+                    {
+                        draw_set_alpha(0.68);
+                        draw_set_color(chant_glow);
+                        draw_circle(chant_px, chant_py, 1.2, false);
+                    }
+                    chant_prev_x = chant_px;
+                    chant_prev_y = chant_py;
+                }
+            }
+
+            // 八枚漂浮符文沿轨道传递；每枚由不同笔画构成，避免雷电形状。
+            for (var chant_i = 0; chant_i < 8; chant_i++)
+            {
+                var chant_ang = chant_rot * (chant_i mod 2 == 0 ? 34 : -29) + chant_i * 45;
+                var chant_x = chant_cx + lengthdir_x(66 + (chant_i mod 3) * 9, chant_ang);
+                var chant_y2 = chant_cy + lengthdir_y(29 + (chant_i mod 2) * 7, chant_ang);
+                var chant_size = 5.5 + 1.2 * sin(state_t * 1.6 + chant_i);
+                var chant_col = chant_cols[chant_i mod 3];
+                draw_set_alpha(0.22);
+                draw_set_color(chant_col);
+                draw_circle(chant_x, chant_y2, chant_size * 2.3, false);
+                draw_set_alpha(0.92);
+                draw_set_color(chant_glow);
+                draw_line_width(chant_x - chant_size, chant_y2, chant_x, chant_y2 - chant_size, 1.5);
+                draw_line_width(chant_x, chant_y2 - chant_size, chant_x + chant_size, chant_y2, 1.5);
+                draw_line_width(chant_x + chant_size, chant_y2, chant_x, chant_y2 + chant_size, 1.5);
+                draw_line_width(chant_x, chant_y2 + chant_size, chant_x - chant_size, chant_y2, 1.5);
+                draw_line_width(chant_x - chant_size * 0.45, chant_y2,
+                    chant_x + chant_size * 0.45, chant_y2, 1.0);
+                draw_circle(chant_x, chant_y2, 1.25, false);
+            }
+
+            // 中央浮现一段正在自动续写的咒文：短横、点阵与弯曲书写线。
+            for (var chant_line = 0; chant_line < 4; chant_line++)
+            {
+                var chant_line_y = chant_cy - 13 + chant_line * 9;
+                var chant_shift = sin(state_t * 0.8 + chant_line * 1.4) * 7;
+                draw_set_alpha(0.5 + 0.18 * sin(state_t * 1.1 + chant_line));
+                draw_set_color((chant_line mod 2 == 0) ? chant_glow : chant_cols[1]);
+                draw_line_width(chant_cx - 23 + chant_shift, chant_line_y,
+                    chant_cx + 18 - chant_shift * 0.35, chant_line_y - 2, 1.35);
+                draw_circle(chant_cx - 29 + chant_shift, chant_line_y, 1.4, false);
+                draw_circle(chant_cx + 25 - chant_shift * 0.35, chant_line_y - 2, 1.1, false);
+            }
+
+            // 咒语碎光从一侧消散、另一侧重新出现，形成持续不断的接续感。
+            for (var chant_dust = 0; chant_dust < 12; chant_dust++)
+            {
+                var chant_phase = (state_t * 0.018 + chant_dust / 12) mod 1;
+                var chant_a2 = chant_dust * 137.5 + state_t * 1.7;
+                var chant_dist = 34 + chant_phase * 67;
+                var chant_dx = chant_cx + lengthdir_x(chant_dist, chant_a2);
+                var chant_dy = chant_cy + lengthdir_y(chant_dist * 0.42, chant_a2)
+                    - chant_phase * 15;
+                draw_set_alpha((1 - chant_phase) * 0.7);
+                draw_set_color((chant_dust mod 3 == 0) ? chant_glow : chant_cols[chant_dust mod 3]);
+                draw_circle(chant_dx, chant_dy, 1.1 + (chant_dust mod 3) * 0.45, false);
             }
         }
         break;
