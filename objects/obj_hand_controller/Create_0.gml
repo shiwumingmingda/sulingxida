@@ -243,6 +243,8 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false)
     if (_kind == "element_summon" || _kind == "starter_discover") duration = 48;
     if (_kind == "mana_channel" || _kind == "energy_pulse") duration = 42;
     if (_kind == "fireball_enhance" || _kind == "wind_draw") duration = 44;
+    if (_kind == "focus_aura" || _kind == "starfire" || _kind == "tomorrow_vision") duration = 58;
+    if (_kind == "star_orbit") duration = 48;
     if (_kind == "cover_casting" && _complex) duration = 50;
 
     card_vfx[array_length(card_vfx)] = {
