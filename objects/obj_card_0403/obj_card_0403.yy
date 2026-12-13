@@ -1,15 +1,15 @@
 {
   "$GMObject":"",
-  "%Name":"obj_card_0056",
+  "%Name":"obj_card_0403",
   "eventList":[
     {"$GMEvent":"v1","%Name":"","collisionObjectId":null,"eventNum":0,"eventType":0,"isDnD":false,"name":"","resourceType":"GMEvent","resourceVersion":"2.0",},
   ],
   "managed":true,
-  "name":"obj_card_0056",
+  "name":"obj_card_0403",
   "overriddenProperties":[],
   "parent":{
-    "name":"sulingxi",
-    "path":"folders/card/sulingxi.yy",
+    "name":"异常牌",
+    "path":"folders/card/异常牌.yy",
   },
   "parentObjectId":{
     "name":"obj_card_parent",
