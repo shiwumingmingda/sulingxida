@@ -89,6 +89,7 @@ scry_bottom = [];
 scry_drag_card = noone;
 scry_hover_card = noone;
 scry_followups = [];
+scry_starters_to_hand_free = false;
 draw_after_scry = 0;
 scry_scale = 0.58;
 scry_confirm_x1 = room_width * 0.40;
@@ -631,11 +632,17 @@ scry_finish = function()
     var bottom_entries = [];
     var to_hand = [];
     var bottom_count = 0;
+    var take_starters_free = scry_starters_to_hand_free;
 
     for (var i = 0; i < array_length(scry_top); i++)
     {
         var c = scry_top[i];
-        if (instance_exists(c)) top_entries[array_length(top_entries)] = card_entry_from_instance(c);
+        if (!instance_exists(c)) continue;
+        var top_entry = card_entry_from_instance(c);
+        if (take_starters_free && c.card_id >= 1 && c.card_id <= 4)
+            to_hand[array_length(to_hand)] = top_entry;
+        else
+            top_entries[array_length(top_entries)] = top_entry;
     }
 
     for (var i = 0; i < array_length(scry_bottom); i++)
@@ -643,6 +650,12 @@ scry_finish = function()
         var c = scry_bottom[i];
         if (!instance_exists(c)) continue;
         var entry = card_entry_from_instance(c);
+
+        if (take_starters_free && c.card_id >= 1 && c.card_id <= 4)
+        {
+            to_hand[array_length(to_hand)] = entry;
+            continue;
+        }
 
         // 步天、贯索：放到牌堆底时改为置入手牌。
         if (c.card_id == 116 || c.card_id == 127)
@@ -686,11 +699,17 @@ scry_finish = function()
         else
         {
             var returned = card_spawn_from_entry(to_hand[i], room_width * 0.5, room_height - 115);
+            if (take_starters_free && to_hand[i].card_id >= 1 && to_hand[i].card_id <= 4)
+            {
+                returned.cost = 0;
+                returned.cost_temporary = true;
+            }
             returned.is_dealing = true;
             hand[array_length(hand)] = returned;
         }
     }
 
+    scry_starters_to_hand_free = false;
     last_scry_bottom_count = bottom_count;
     scry_top = [];
     scry_bottom = [];
@@ -795,7 +814,10 @@ check_merge = function()
                 for (var t2 = 0; t2 < 3; t2++)
                 {
                     if (group[t2] != best)
+                    {
+                        card_record_element_ember(group[t2].card_id);
                         remove_card_from_hand(group[t2]);
+                    }
                 }
 
                 card_double_effects(best);
@@ -831,6 +853,16 @@ reset_cards_to_battle_start = function()
 	countdowns = [];
 turn_played_ids = [];
 combo_previous_card_id = -1;
+starter_actions_this_turn = 0;
+scry_starters_to_hand_free = false;
+element_embers_active = false;
+element_embers_count = 0;
+campfire_active = false;
+campfire_heal_amount = 0;
+campfire_repeat_left = 0;
+focus_guard_active = false;
+relax_discard_count = 0;
+if (instance_exists(char_1)) char_1.friendship_active = false;
 discover_queue = [];
 attack_used_this_turn = array_create(5, false);
 attack_used_last_turn = array_create(5, false);
@@ -1089,7 +1121,8 @@ selection_finish = function()
     {
         case "fireball_aoe":
         {
-            var damage = card_current_damage(picked[0]);
+            var damage = card_current_damage(picked[0]) + 4;
+            card_record_element_ember(picked[0].card_id);
             remove_card_from_hand(picked[0]);
             var all_en = copy_array(enemies);
             for (var i = 0; i < array_length(all_en); i++)
@@ -1106,7 +1139,11 @@ selection_finish = function()
             {
                 if (instance_exists(picked[i])) total += card_current_damage(picked[i]);
             }
-            for (var i = 0; i < array_length(picked); i++) remove_card_from_hand(picked[i]);
+            for (var i = 0; i < array_length(picked); i++)
+            {
+                if (instance_exists(picked[i])) card_record_element_ember(picked[i].card_id);
+                remove_card_from_hand(picked[i]);
+            }
 
             // 零张风刃时不产生护甲，也不单独触发敏捷或全局护甲加成
             if (array_length(picked) > 0)
@@ -1122,6 +1159,7 @@ selection_finish = function()
 
         case "wind_feather":
         {
+            card_record_element_ember(picked[0].card_id);
             remove_card_from_hand(picked[0]);
             if (array_length(enemies) > 1)
             {
@@ -1168,6 +1206,7 @@ selection_finish = function()
         case "compress":
         {
             var chosen = picked[0];
+            card_record_element_ember(chosen.card_id);
             var entry = card_entry_from_instance(chosen);
             var upgraded = card_spawn_from_entry(entry, -1000, -1000);
             card_double_effects(upgraded);
@@ -1229,6 +1268,28 @@ end_player_turn = function()
 
     if (char_is_alive(char_2) && char_2.star_walk_active)
         mark_random_deck_card();
+
+    // 星星之火：本回合结束恢复4点；连携后接下来三个回合依次恢复3、2、1点。
+    if (campfire_active && char_is_alive(char_1))
+    {
+        heal_hp(char_1, campfire_heal_amount);
+        if (campfire_repeat_left > 0)
+        {
+            campfire_heal_amount = max(campfire_heal_amount - 1, 0);
+            campfire_repeat_left--;
+        }
+        else
+        {
+            campfire_active = false;
+            campfire_heal_amount = 0;
+        }
+    }
+
+    // 元素余烬：本回合使用或消耗的初始牌数量转为下回合额外费用。
+    if (element_embers_active)
+        next_turn_energy_bonus += element_embers_count;
+    element_embers_active = false;
+    element_embers_count = 0;
 
     for (var ei = 0; ei < array_length(hand); ei++)
     {
@@ -1420,7 +1481,10 @@ check_merge = function()
                 for (var t2 = 0; t2 < 3; t2++)
                 {
                     if (group[t2] != best)
+                    {
+                        card_record_element_ember(group[t2].card_id);
                         remove_card_from_hand(group[t2]);
+                    }
                 }
 
                 card_double_effects(best);
@@ -1536,6 +1600,11 @@ pick_discover = function(_chosen)
         if (discover_tag == "reading") _chosen.reading_bonus = true;
         // 祈愿发现的牌保留一回合。
         if (discover_tag == "retain_once") _chosen.retain_once = true;
+        if (discover_tag == "tomorrow_free")
+        {
+            _chosen.cost = 0;
+            _chosen.cost_temporary = true;
+        }
 
         check_merge();
     }
@@ -1610,6 +1679,14 @@ for (var p2 = 0; p2 < array_length(party_insts); p2++)
 countdowns = [];          // { owner: 角色编号, turns: 剩余回合, effects: [效果] }
 turn_played_ids = [];     // 本回合打出过的牌编号
 combo_previous_card_id = -1; // 最近一次使用的牌，用于下一张牌的连携判定
+starter_actions_this_turn = 0;
+element_embers_active = false;
+element_embers_count = 0;
+campfire_active = false;
+campfire_heal_amount = 0;
+campfire_repeat_left = 0;
+focus_guard_active = false;
+relax_discard_count = 0;
 attack_used_this_turn = array_create(5, false);
 attack_used_last_turn = array_create(5, false);
 witch_chant_used = false;
