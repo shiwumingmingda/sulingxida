@@ -897,18 +897,18 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
                 draw_set_alpha(alpha * 0.22);
                 draw_set_color(make_color_rgb(50, 155, 255));
-                draw_line_width(spear_back_x, spear_back_y, spear_tip_x, spear_tip_y, 30);
+                draw_line_width(spear_back_x, spear_back_y, spear_tip_x, spear_tip_y, 46);
                 draw_set_alpha(alpha);
                 draw_set_color(make_color_rgb(45, 155, 245));
                 draw_triangle(spear_tip_x, spear_tip_y, spear_left_x, spear_left_y, spear_back_x, spear_back_y, false);
                 draw_triangle(spear_tip_x, spear_tip_y, spear_back_x, spear_back_y, spear_right_x, spear_right_y, false);
                 draw_set_color(make_color_rgb(175, 235, 255));
-                draw_line_width(spear_back_x, spear_back_y, spear_tip_x, spear_tip_y, 8);
+                draw_line_width(spear_back_x, spear_back_y, spear_tip_x, spear_tip_y, 12);
                 draw_set_color(c_white);
                 draw_line_width(
                     px + lengthdir_x(13, fall_angle + 90),
                     py + lengthdir_y(13, fall_angle + 90),
-                    spear_tip_x, spear_tip_y, 4);
+                    spear_tip_x, spear_tip_y, 6);
 
                 draw_set_alpha(alpha * 0.5);
                 draw_set_color(make_color_rgb(115, 220, 255));
@@ -929,7 +929,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                     var ice_x = px - lengthdir_x(ice_offset, fall_angle)
                         + lengthdir_x((falling_ice - 1) * 26, fall_angle + 90);
                     var ice_y = py - lengthdir_y(ice_offset, fall_angle)
-                        + lengthdir_y((falling_ice - 1) * 17, fall_angle + 90);
+                        + lengthdir_y((falling_ice - 1) * 26, fall_angle + 90);
                     draw_set_alpha(alpha * 0.7);
                     draw_set_color(make_color_rgb(135, 225, 255));
                     draw_circle(ice_x, ice_y, 9 + falling_ice * 3, false);
@@ -953,7 +953,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                     draw_line_width(
                         fx.tx + lengthdir_x(28, ice_dir), fx.ty + lengthdir_y(28, ice_dir),
                         fx.tx + lengthdir_x(48 + frost_hit * 72, ice_dir),
-                        fx.ty + lengthdir_y(30 + frost_hit * 48, ice_dir), 5);
+                        fx.ty + lengthdir_y(48 + frost_hit * 72, ice_dir), 6);
                 }
             }
         }
@@ -986,7 +986,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                     draw_line_width(
                         fx.tx + lengthdir_x(12, flame_dir), fx.ty + lengthdir_y(12, flame_dir),
                         fx.tx + lengthdir_x(40 + ignite_hit * 68, flame_dir),
-                        fx.ty + lengthdir_y(25 + ignite_hit * 45, flame_dir), 3);
+                        fx.ty + lengthdir_y(40 + ignite_hit * 68, flame_dir), 5);
                 }
             }
         }
@@ -1008,7 +1008,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             draw_circle(cover_x, cover_y, 13, true);
             draw_line_width(
                 cover_x + lengthdir_x(43, cover_dir + 145), cover_y + lengthdir_y(43, cover_dir + 145),
-                cover_x + lengthdir_x(43, cover_dir - 145), cover_y + lengthdir_y(43, cover_dir - 145), 3);
+                cover_x + lengthdir_x(43, cover_dir - 145), cover_y + lengthdir_y(43, cover_dir - 145), 5);
 
             if (fx.complex)
             {
@@ -1037,7 +1037,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                         ally_x_now + lengthdir_x(shield_radius, shield_a1),
                         ally_y_now + lengthdir_y(shield_radius, shield_a1),
                         ally_x_now + lengthdir_x(shield_radius, shield_a2),
-                        ally_y_now + lengthdir_y(shield_radius, shield_a2), 3);
+                        ally_y_now + lengthdir_y(shield_radius, shield_a2), 5);
                 }
                 draw_set_alpha(alpha * 0.7);
                 draw_set_color(make_color_rgb(135, 220, 255));
