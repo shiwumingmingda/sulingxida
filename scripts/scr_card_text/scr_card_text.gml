@@ -340,10 +340,43 @@ function card_display_cost(_inst)
 
     return c;
 }
+// 按效果数据自动生成连携条件说明；具体附加效果文字放在 combo_text 字段。
+function card_get_combo_description(_inst)
+{
+    var effects = card_current_effects(_inst);
+    var result = "";
+
+    for (var i = 0; i < array_length(effects); i++)
+    {
+        var e = effects[i];
+        if (!variable_struct_exists(e, "combo_owner")) continue;
+
+        var condition_text;
+        if (e.combo_owner == -1)
+        {
+            condition_text = "连携：若本回合上一张牌由其他友方角色使用，";
+        }
+        else
+        {
+            var who = variable_struct_exists(e, "combo_name")
+                ? e.combo_name : "角色" + string(e.combo_owner);
+            condition_text = "连携（" + who + "）：若本回合上一张牌属于该角色，";
+        }
+
+        var effect_text = variable_struct_exists(e, "combo_text")
+            ? e.combo_text : "触发连携效果";
+        result += (result == "" ? "" : "\\n") + condition_text + effect_text;
+    }
+
+    return result;
+}
+
 function card_draw_text(_inst, _spr, _x, _y, _xs, _ys, _a)
 {
-    // 没有写描述的牌不画字
     var desc = card_get_description(_inst);
+    var combo_desc = card_get_combo_description(_inst);
+    if (combo_desc != "")
+        desc = (desc == "") ? combo_desc : desc + "\\n" + combo_desc;
     if (desc == "") return;
 
     // ===== 可调参数 =====
