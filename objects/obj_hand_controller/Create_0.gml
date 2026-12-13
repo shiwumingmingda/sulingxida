@@ -233,7 +233,7 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false)
     if (_kind == "wind_blade") duration = 42;
     if (_kind == "frost_fall") duration = 54;
     if (_kind == "fireball_volley") duration = 58;
-    if (_kind == "super_fireball") duration = 64;
+    if (_kind == "super_fireball") duration = 156;
     if (_kind == "frost_chain") duration = 58;
     if (_kind == "cover_casting" && _complex) duration = 50;
 
@@ -667,15 +667,15 @@ pending_effects = [];
 // 合成火球分步演出的临时信息
 // 超级火球统一演出时间轴：Step 粒子与 Draw GUI 使用同一组帧数。
 merge_fire_timing = {
-    hand_end: 10,
-    deck_start: 8,
-    deck_end: 16,
-    orbit_start: 16,
-    orbit_end: 28,
-    gather_burst_start: 42,
-    launch_frame: 54,
-    hit_ratio: 0.70,
-    hit_min_frame: 56
+    hand_end: 24,
+    deck_start: 18,
+    deck_end: 42,
+    orbit_start: 42,
+    orbit_end: 82,
+    gather_burst_start: 118,
+    launch_frame: 128,
+    hit_ratio: 0.90,
+    hit_min_frame: 140
 };
 merge_fire_info = noone;
 
