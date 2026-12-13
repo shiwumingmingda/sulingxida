@@ -63,7 +63,8 @@ for (var state_vfx_i = array_length(state_card_vfx) - 1; state_vfx_i >= 0; state
     state_card_vfx[state_vfx_i] = state_fx;
 }
 
-// 阅读：每回合只播放一次翻书动画，结束后进行一次发现。
+// 阅读：先完整播放翻书动画；动画结束后留出短暂停顿，再打开发现界面。
+// Draw_64 中翻书动画持续 42 帧，额外等待 18 帧，避免动画与发现界面同帧出现。
 if (!reading_flip_active && reading_flip_pending)
 {
     reading_flip_active = true;
@@ -74,7 +75,7 @@ if (!reading_flip_active && reading_flip_pending)
 if (reading_flip_active)
 {
     reading_flip_timer += 1;
-    if (reading_flip_timer >= 42)
+    if (reading_flip_timer >= 60)
     {
         reading_flip_active = false;
         reading_flip_timer = 0;
