@@ -4357,21 +4357,6 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
         }
         break;
 
-        case 57: // 友谊：两道柔软的粉色丝带彼此靠近、交织后分开
-        {
-            var friend_y = state_y - 12 + sin(state_t * 1.0) * 2;
-            _state_paint_stroke(state_x - 12, friend_y, 345, 31, 55, 3.0, state_color, 0.88, 0.6);
-            _state_paint_stroke(state_x + 12, friend_y, 195, 31, -55, 3.0, state_color, 0.88, -0.6);
-            _state_paint_stroke(state_x, friend_y + 2, 90, 17, 12, 1.1, state_high, 0.72, 0.3);
-            draw_set_alpha(0.85);
-            draw_set_color(state_high);
-            draw_circle(state_x - 22, friend_y - 3, 2.2, false);
-            draw_circle(state_x + 22, friend_y - 3, 2.2, false);
-            draw_set_color(state_color);
-            draw_circle(state_x, friend_y + 4, 1.8, false);
-        }
-        break;
-
         default:
             _state_paint_stroke(state_x, state_y - 10, state_rot * 20, 25, 35, 2.0, state_color, 0.65, 0.4);
         break;
