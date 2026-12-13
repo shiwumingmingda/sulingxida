@@ -149,6 +149,11 @@ function deal_damage(_target, _amount, _dtype)
     var t = instance_create_layer(cx, cy, "Instances", obj_damage_text);
     t.text = "-" + string(_amount);
 
+    // 物理伤害使用暖橙色，法术伤害使用冷蓝色；所有通过 deal_damage 结算的伤害统一适用。
+    t.col = (_dtype == DamageType.PHYSICAL)
+        ? make_color_rgb(255, 165, 70)
+        : make_color_rgb(105, 190, 255);
+
     // 熔岩加护：损失护甲后，将一张火球置入抽牌堆
     if (unit_armor_total(_target) < armor_before && get_status(_target, StatusType.LAVA_WARD) > 0)
     {
