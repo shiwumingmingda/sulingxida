@@ -4,7 +4,27 @@
 var mx = device_mouse_x_to_gui(0);
 var my = device_mouse_y_to_gui(0);
 
+// 查看牌堆时暂停其他战斗操作。
+if (pile_view_active)
+{
+    if (mouse_wheel_up()) pile_view_scroll = max(0, pile_view_scroll - 1);
+    if (mouse_wheel_down())
+    {
+        var visible_rows = max(1, floor((room_height - 230) / 132));
+        var total_rows = ceil(array_length(pile_view_cards) / pile_view_columns);
+        pile_view_scroll = min(max(0, total_rows - visible_rows), pile_view_scroll + 1);
+    }
 
+    if (mouse_check_button_pressed(mb_left))
+    {
+        if (mx >= room_width * 0.42 && mx <= room_width * 0.58
+        && my >= room_height * 0.88 && my <= room_height * 0.96)
+            pile_view_close();
+        else if (mx < 18 || mx > room_width - 18 || my < 18 || my > room_height - 18)
+            pile_view_close();
+    }
+    exit;
+}
 
 if (discard_choice_active)
 {
@@ -579,6 +599,18 @@ if (turn_state == "player" && !selection_active && !hand_collapsed && drag_card 
 
     if (turn_state == "player" && !selection_was_active && !selection_active && mouse_check_button_pressed(mb_left))
 {
+    // 点击两叠牌，查看其中的内容。
+if (mx >= deck_pile_x - 48 && mx <= deck_pile_x + 48
+&& my >= deck_pile_y - 62 && my <= deck_pile_y + 62)
+{
+    pile_view_open("deck");
+}
+else if (mx >= discard_pile_x - 48 && mx <= discard_pile_x + 48
+&& my >= discard_pile_y - 62 && my <= discard_pile_y + 62)
+{
+    pile_view_open("discard");
+}
+else
 	// 测试按钮：发现一张场上角色的牌（临时）
 if (mx >= test_x1 && mx <= test_x2
 &&  my >= test_y1 && my <= test_y2)
