@@ -1909,6 +1909,121 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         }
         break;
 
+        case "leisure_discard":
+        {
+            // 休闲时光：手牌化作散落的纸页碎片，旋入弃置涡流，
+            // 随后两股暖金色能量从涡流中抽出，回流至苏灵兮。
+            var leisure_p = clamp(t, 0, 1);
+            var leisure_cx = fx.tx;
+            var leisure_cy = fx.ty + 8;
+            var leisure_fade = clamp((leisure_p - 0.88) / 0.12, 0, 1);
+            var leisure_paper_alpha = alpha * (1 - clamp((leisure_p - 0.56) / 0.24, 0, 1));
+            var leisure_vortex_x = leisure_cx - 92;
+            var leisure_vortex_y = leisure_cy + 82;
+
+            // 纸页碎片从角色周围不同位置散开，再沿不规则弧线向弃牌涡流坠落。
+            for (var leisure_i = 0; leisure_i < 9; leisure_i++)
+            {
+                var leisure_seed = leisure_i * 40;
+                var leisure_angle = leisure_seed + sin(leisure_p * 9 + leisure_i * 1.7) * 22;
+                var leisure_start_x = leisure_cx + lengthdir_x(66 + (leisure_i mod 3) * 20, leisure_angle);
+                var leisure_start_y = leisure_cy - 20 + lengthdir_y(42 + (leisure_i mod 4) * 12, leisure_angle);
+                var leisure_u = clamp(leisure_p * 1.48 - (leisure_i mod 3) * 0.035, 0, 1);
+                var leisure_x = lerp(leisure_start_x, leisure_vortex_x, leisure_u)
+                    + sin(leisure_u * pi * 2 + leisure_i) * (22 * (1 - leisure_u));
+                var leisure_y = lerp(leisure_start_y, leisure_vortex_y, leisure_u)
+                    - sin(leisure_u * pi) * (28 + (leisure_i mod 3) * 9);
+                var leisure_w = 10 + (leisure_i mod 3) * 3;
+                var leisure_h = 15 + (leisure_i mod 4) * 3;
+                var leisure_rot = leisure_p * (210 + leisure_i * 19) + leisure_i * 37;
+                var leisure_tip_x = leisure_x + lengthdir_x(leisure_h, leisure_rot);
+                var leisure_tip_y = leisure_y + lengthdir_y(leisure_h, leisure_rot);
+                var leisure_left_x = leisure_x + lengthdir_x(leisure_w, leisure_rot + 145);
+                var leisure_left_y = leisure_y + lengthdir_y(leisure_w, leisure_rot + 145);
+                var leisure_right_x = leisure_x + lengthdir_x(leisure_w * 0.72, leisure_rot - 128);
+                var leisure_right_y = leisure_y + lengthdir_y(leisure_w * 0.72, leisure_rot - 128);
+                var leisure_paper_col = [make_color_rgb(224, 210, 177),
+                    make_color_rgb(190, 205, 214), make_color_rgb(238, 226, 199),
+                    make_color_rgb(171, 184, 195)][leisure_i mod 4];
+
+                draw_set_alpha(leisure_paper_alpha * 0.76);
+                draw_set_color(leisure_paper_col);
+                draw_triangle(leisure_tip_x, leisure_tip_y, leisure_left_x, leisure_left_y,
+                    leisure_right_x, leisure_right_y, false);
+                draw_set_alpha(leisure_paper_alpha * 0.92);
+                draw_set_color(make_color_rgb(248, 239, 215));
+                draw_line_width(leisure_x + lengthdir_x(3, leisure_rot),
+                    leisure_y + lengthdir_y(3, leisure_rot), leisure_tip_x, leisure_tip_y, 1.15);
+                draw_set_color(make_color_rgb(139, 151, 157));
+                draw_line_width(leisure_x, leisure_y,
+                    leisure_x + lengthdir_x(leisure_h * 0.52, leisure_rot + 18),
+                    leisure_y + lengthdir_y(leisure_h * 0.52, leisure_rot + 18), 0.8);
+                draw_set_color(make_color_rgb(255, 246, 220));
+                draw_circle(leisure_tip_x, leisure_tip_y, 1.2 + (leisure_i mod 2), false);
+            }
+
+            // 弃牌涡流不是完整圆环，而是三段错位的旋转弧线与逐渐收束的细线。
+            for (var leisure_ring = 0; leisure_ring < 3; leisure_ring++)
+            {
+                var leisure_radius = 25 + leisure_ring * 15;
+                var leisure_start = leisure_p * (210 + leisure_ring * 32) + leisure_ring * 118;
+                var leisure_prev_x = leisure_vortex_x + lengthdir_x(leisure_radius, leisure_start);
+                var leisure_prev_y = leisure_vortex_y + lengthdir_y(leisure_radius * 0.48, leisure_start);
+                for (var leisure_seg = 1; leisure_seg <= 12; leisure_seg++)
+                {
+                    var leisure_a = leisure_start + leisure_seg * 13;
+                    var leisure_r = leisure_radius + sin(leisure_seg * 0.7 + leisure_p * 18) * 4;
+                    var leisure_next_x = leisure_vortex_x + lengthdir_x(leisure_r, leisure_a);
+                    var leisure_next_y = leisure_vortex_y + lengthdir_y(leisure_r * 0.48, leisure_a);
+                    draw_set_alpha(alpha * (1 - leisure_fade) * (0.58 - leisure_ring * 0.12));
+                    draw_set_color(leisure_ring == 1 ? make_color_rgb(183, 194, 202)
+                        : make_color_rgb(226, 210, 174));
+                    draw_line_width(leisure_prev_x, leisure_prev_y, leisure_next_x, leisure_next_y,
+                        leisure_ring == 0 ? 2.2 : 1.15);
+                    leisure_prev_x = leisure_next_x;
+                    leisure_prev_y = leisure_next_y;
+                }
+            }
+
+            // 两点费用化为两股不同节奏的金色能量，穿过涡流后回到施法者胸前。
+            if (leisure_p > 0.34)
+            {
+                var leisure_energy_p = clamp((leisure_p - 0.34) / 0.62, 0, 1);
+                for (var leisure_stream = 0; leisure_stream < 2; leisure_stream++)
+                {
+                    var leisure_side = leisure_stream == 0 ? -1 : 1;
+                    var leisure_prev_x = leisure_vortex_x + leisure_side * 5;
+                    var leisure_prev_y = leisure_vortex_y;
+                    for (var leisure_seg = 1; leisure_seg <= 13; leisure_seg++)
+                    {
+                        var leisure_u = leisure_seg / 13;
+                        var leisure_x = lerp(leisure_vortex_x + leisure_side * 5,
+                            leisure_cx + leisure_side * 13, leisure_u)
+                            + sin(leisure_u * pi * 2 + leisure_stream * 1.4 + leisure_p * 8) * 13;
+                        var leisure_y = lerp(leisure_vortex_y,
+                            leisure_cy - 28, leisure_u) - sin(leisure_u * pi) * 42;
+                        draw_set_alpha(alpha * (1 - leisure_fade) * (0.2 + 0.68 * leisure_u));
+                        draw_set_color(leisure_stream == 0 ? make_color_rgb(190, 126, 45)
+                            : make_color_rgb(245, 203, 105));
+                        draw_line_width(leisure_prev_x, leisure_prev_y, leisure_x, leisure_y,
+                            4.2 * (1 - leisure_u) + 0.7);
+                        draw_set_color(make_color_rgb(255, 239, 183));
+                        draw_line_width(leisure_prev_x, leisure_prev_y, leisure_x, leisure_y, 1);
+                        leisure_prev_x = leisure_x;
+                        leisure_prev_y = leisure_y;
+                    }
+                    var leisure_orb_x = leisure_cx + leisure_side * 13;
+                    var leisure_orb_y = leisure_cy - 28;
+                    draw_set_alpha(alpha * (1 - leisure_fade) * 0.9);
+                    draw_set_color(make_color_rgb(255, 218, 129));
+                    draw_circle(leisure_orb_x, leisure_orb_y, 3.2, false);
+                    draw_set_color(c_white);
+                    draw_circle(leisure_orb_x, leisure_orb_y, 1.2, false);
+                }
+            }
+        }
+        break;
+
         case "card_retain":
         {
             // 保留/友谊：不用卡片矩形表示，而以环绕角色的柔光丝带和羽状光片表现“牵系、留存”。
