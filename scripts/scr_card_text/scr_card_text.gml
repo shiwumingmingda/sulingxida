@@ -109,7 +109,7 @@ function card_get_description(_inst)
         case 5:  return "抽" + string(card_current_draw(_inst)) + "张牌。倒计时1：获得2费";
         case 7:  return "每回合开始时，倒计时1：将一张随机的元素牌洗入你的抽牌堆";
         case 11: return "获得" + string(card_current_armor_of(_inst, ArmorType.GENERAL)) + "点护甲和"
-                      + string(card_current_armor_of(_inst, ArmorType.MAGIC)) + "点魔法护甲";
+                      + string(card_current_armor_of(_inst, ArmorType.MAGIC)) + "点法术护甲";
         case 12: return "获得" + string(card_current_armor_of(_inst, ArmorType.GENERAL))
                       + "点护甲，直到下回合开始之前，当你损失护甲后，将一张【火球】置入抽牌堆";
         case 13: return "获得" + string(card_current_armor_of(_inst, ArmorType.GENERAL))
@@ -118,35 +118,46 @@ function card_get_description(_inst)
         case 15: return "获得1费。倒计时1：获得1费";
         case 16: return "消耗，获得1点魔力，倒计时1：获得1点魔力。倒计时2：获得1点魔力";
         case 17: return "移动，获得" + string(card_current_armor_of(_inst, ArmorType.GENERAL)) + "点护甲。若你本回合使用过【风刃】，抽一张牌";
-        case 18: return "选择一张初始牌并将其置入你的手牌";
+        case 18: return "选择并获得两张初始牌";
         case 19: return "对敌方角色造成" + string(card_current_damage(_inst)) + "点伤害。若击杀目标则将一张0费的【火球】置入手牌";
         case 21: return "抽" + string(card_current_draw(_inst)) + "张牌，获得" + string(card_current_status(_inst, StatusType.TEMP_MAGIC)) + "点临时魔力。若你本回合使用过两种不同的初始牌，获得" + string(card_current_value(_inst, EffectType.GAIN_ENERGY)) + "点费用";
         case 22: return "造成" + string(card_effect_at(_inst, 0)) + "点魔法伤害。若目标被冻结，则额外造成"
                       + string(card_effect_at(_inst, 1)) + "点魔法伤害";
-        case 24: return "消耗一张【风刃】，令你手牌中的所有【火球】造成的伤害+3";
-        case 25: return "从抽牌堆抽取五张【风刃】";
+        case 24: return "消耗一张【风刃】，令你手牌、抽牌堆和弃牌堆中的所有【火球】伤害+3";
+        case 25: return "从抽牌堆抽取所有【风刃】";
         case 26: return "本角色使用的下一张技能牌额外结算1次";
         case 27: return "倒计时2：将三张【火球】置入手牌，并令其均变为0费和伤害+2";
-        case 23: return "你每回合打出的第一张初始牌视为进行一次合成强化";
+        case 23: return "虚无。每回合打出的第一张初始牌中的数字翻倍";
         case 28: return "获得五张伤害-2的【火球】，并将其依次打出";
-        case 29: return "消耗一张【火球】，对所有敌人造成等同于该【火球】的伤害";
+        case 29: return "消耗一张【火球】，对所有敌人造成等同于该【火球】伤害+4的魔法伤害";
         case 30: return "消耗任意张【风刃】，获得等同于其伤害总和两倍的护甲";
         case 31: return "消耗一张【风刃】，令敌方前排移动。本回合【风刃】伤害+2";
-        case 32: return "你使用的下一张【霜落】会对其他敌方角色各重复一次";
-        case 33: return "消耗一张【霜落】，令一名敌人获得冻结";
+        case 32: return "你使用的下一张【霜落】会对所有敌方角色各重复一次";
+        case 33: return "消耗一张【霜落】，令一名敌人获得3层寒冷";
         case 34: return "消耗一张【岩盾】，造成等同于你所有护甲总和的物理伤害";
         case 36: return "令你手中的所有牌获得保留一回合";
         case 35: return "将你的一张手牌变为【岩盾】。本回合【岩盾】还会令角色移动至前场，且获得的所有护甲翻倍";
         case 37: return "回合开始时，发现一张本角色的牌，若你在本回合使用，获得1费";
-        case 39: return "令本角色所有的倒计时-1";
+        case 39: return "令本角色所有的倒计时-1，抽一张牌";
         case 38: return "随机视为使用一张本角色的初始牌，并将该初始牌的复制置入手牌";
         case 41: return "消耗，将本角色的所有初始牌各一张置入你的手牌，将其变为0费。然后回复" + string(card_current_value(_inst, EffectType.HEAL)) + "点体力值";
         case 40: return "消耗。令你手牌、抽牌堆、弃牌堆中的所有苏灵兮初始牌各进行一次合成强化";
-        case 42: return "所有友方角色获得倒计时1：若本角色上回合没有使用过攻击牌，获得10点护甲（实际护甲还会受到各角色敏捷影响）";
         case 43: return "在本局对战剩余时间内，每回合当本角色第一次从手牌中打出初始牌时，倒计时1：视为使用该初始牌";
         case 45: return "将你手牌、抽牌堆和弃牌堆中的所有【火球】合成为一张，然后使用并消耗";
         case 46: return "消耗。选择手牌中的一张初始牌，将其消耗。倒计时2：将一张其合成强化后的置入手牌";
         case 44: return "将十张【风刃】置入你的手牌。每回合开始时，将一张【风刃】置入你的手牌";
+        case 20: return "掩护施法\n远程。造成" + string(card_current_damage(_inst)) + "点魔法伤害";
+        case 47: return "明焰照归途\n抽2张牌";
+        case 48: return "烛火\n获得6点护甲和4点临时魔力";
+        case 49: return "元素余烬\n本回合每使用或消耗一张初始牌，下回合额外获得1费";
+        case 50: return "号令元素\n消耗。将四张初始牌置入你的手牌，本回合变为0费，并将一张【脱力】洗入抽牌堆";
+        case 51: return "星星之火\n消耗。在回合结束时，恢复4点体力";
+        case 52: return "聚精会神\n获得1点魔力。每回合开始时，倒计时1：获得5点护甲";
+        case 53: return "休闲时光\n消耗。将所有本角色手牌置入弃牌堆，获得2费";
+        case 54: return "星火照彻永夜\n消耗";
+        case 55: return "描绘下一场明天\n消耗。倒计时1：抽2张牌，获得1费";
+        case 56: return "脱力\n抽到时消耗，失去1费";
+        case 57: return "友谊\n在本局对战剩余时间内，你的初始牌具有保留";
 
 
         
@@ -340,10 +351,43 @@ function card_display_cost(_inst)
 
     return c;
 }
+// 按效果数据自动生成连携条件说明；具体附加效果文字放在 combo_text 字段。
+function card_get_combo_description(_inst)
+{
+    var effects = card_current_effects(_inst);
+    var result = "";
+
+    for (var i = 0; i < array_length(effects); i++)
+    {
+        var e = effects[i];
+        if (!variable_struct_exists(e, "combo_owner")) continue;
+
+        var condition_text;
+        if (e.combo_owner == -1)
+        {
+            condition_text = "连携：若本回合上一张牌由其他友方角色使用，";
+        }
+        else
+        {
+            var who = variable_struct_exists(e, "combo_name")
+                ? e.combo_name : "角色" + string(e.combo_owner);
+            condition_text = "连携（" + who + "）：若本回合上一张牌属于该角色，";
+        }
+
+        var effect_text = variable_struct_exists(e, "combo_text")
+            ? e.combo_text : "触发连携效果";
+        result += (result == "" ? "" : "\n") + condition_text + effect_text;
+    }
+
+    return result;
+}
+
 function card_draw_text(_inst, _spr, _x, _y, _xs, _ys, _a)
 {
-    // 没有写描述的牌不画字
     var desc = card_get_description(_inst);
+    var combo_desc = card_get_combo_description(_inst);
+    if (combo_desc != "")
+        desc = (desc == "") ? combo_desc : desc + "\n" + combo_desc;
     if (desc == "") return;
 
     // ===== 可调参数 =====
@@ -415,5 +459,83 @@ function card_draw_merge_frame(_inst, _spr, _x, _y, _xs, _ys, _a)
     draw_circle(p3[0], p3[1], lw * 0.5, false);
     draw_circle(p4[0], p4[1], lw * 0.5, false);
 
+    // 强化等级徽记：放在卡牌右上偏下，避开费用数字；随卡牌旋转与缩放。
+    var badge_pos = card_local_to_world(_spr, _x, _y, _xs, _ys, _a, 0.91, 0.205);
+    var badge_size = max(7, min(
+        sprite_get_width(_spr) * abs(_xs),
+        sprite_get_height(_spr) * abs(_ys)
+    ) * 0.045);
+
+    var badge_label = (lvl >= 4) ? "3+" : string(lvl);
+    var badge_col = make_color_rgb(210, 165, 80);
+    if (lvl == 2) badge_col = make_color_rgb(240, 195, 85);
+    if (lvl >= 3) badge_col = make_color_rgb(255, 225, 135);
+
+    // 底色与外圈。
+    draw_set_alpha(0.94);
+    draw_set_color(make_color_rgb(35, 28, 20));
+    draw_circle(badge_pos[0], badge_pos[1], badge_size, false);
+    draw_set_color(badge_col);
+    draw_circle(badge_pos[0], badge_pos[1], badge_size, true);
+
+    // 1 次：单圈与单个顶部宝石。
+    if (lvl == 1)
+    {
+        draw_circle(badge_pos[0], badge_pos[1], badge_size * 0.72, true);
+        draw_circle(
+            badge_pos[0],
+            badge_pos[1] - badge_size * 0.72,
+            max(1.5, badge_size * 0.12),
+            false
+        );
+    }
+    // 2 次：双层内圈与左右双星点。
+    else if (lvl == 2)
+    {
+        draw_circle(badge_pos[0], badge_pos[1], badge_size * 0.70, true);
+        draw_circle(badge_pos[0], badge_pos[1], badge_size * 0.48, true);
+        draw_circle(badge_pos[0] - badge_size * 0.72, badge_pos[1],
+            max(1.2, badge_size * 0.10), false);
+        draw_circle(badge_pos[0] + badge_size * 0.72, badge_pos[1],
+            max(1.2, badge_size * 0.10), false);
+    }
+    // 3 次：放射星芒与亮核。
+    else if (lvl == 3)
+    {
+        for (var badge_ray = 0; badge_ray < 8; badge_ray++)
+        {
+            var badge_angle = badge_ray * 45;
+            draw_line_width(
+                badge_pos[0] + lengthdir_x(badge_size * 0.78, badge_angle),
+                badge_pos[1] + lengthdir_y(badge_size * 0.78, badge_angle),
+                badge_pos[0] + lengthdir_x(badge_size * 1.16, badge_angle),
+                badge_pos[1] + lengthdir_y(badge_size * 1.16, badge_angle),
+                max(1, badge_size * 0.10)
+            );
+        }
+        draw_circle(badge_pos[0], badge_pos[1], badge_size * 0.24, false);
+    }
+    // 4 次及以上：保留简化星芒标记。
+    else if (lvl >= 4)
+    {
+        draw_circle(badge_pos[0], badge_pos[1], badge_size * 0.70, true);
+        draw_circle(badge_pos[0], badge_pos[1], badge_size * 0.22, false);
+    }
+
+    // 数字始终清晰可读；3 次以上显示为 3+。
+    draw_set_font(global.chinese_font);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
     draw_set_color(c_white);
+    var badge_text_scale = max(0.32, badge_size / 19);
+    draw_text_transformed(
+        badge_pos[0], badge_pos[1],
+        badge_label,
+        badge_text_scale, badge_text_scale, _a
+    );
+
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
 }

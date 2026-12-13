@@ -89,6 +89,7 @@ scry_bottom = [];
 scry_drag_card = noone;
 scry_hover_card = noone;
 scry_followups = [];
+scry_starters_to_hand_free = false;
 draw_after_scry = 0;
 scry_scale = 0.58;
 scry_confirm_x1 = room_width * 0.40;
@@ -185,6 +186,15 @@ if (variable_global_exists("party_hp") && p < array_length(global.party_hp))
 {
     inst.max_hp = global.party_max_hp[p];
     inst.hp = global.party_hp[p];
+}
+
+// 苏灵兮生命上限调整；同步修正旧存档携带的旧上限，当前生命不因此被强制回复。
+if (global.party[p] == obj_character_1)
+{
+    inst.max_hp = 40;
+    inst.hp = min(inst.hp, inst.max_hp);
+    if (variable_global_exists("party_max_hp") && p < array_length(global.party_max_hp))
+        global.party_max_hp[p] = 40;
 }
 party_insts[p] = inst;
     if (p == 0)
@@ -622,11 +632,17 @@ scry_finish = function()
     var bottom_entries = [];
     var to_hand = [];
     var bottom_count = 0;
+    var take_starters_free = scry_starters_to_hand_free;
 
     for (var i = 0; i < array_length(scry_top); i++)
     {
         var c = scry_top[i];
-        if (instance_exists(c)) top_entries[array_length(top_entries)] = card_entry_from_instance(c);
+        if (!instance_exists(c)) continue;
+        var top_entry = card_entry_from_instance(c);
+        if (take_starters_free && c.card_id >= 1 && c.card_id <= 4)
+            to_hand[array_length(to_hand)] = top_entry;
+        else
+            top_entries[array_length(top_entries)] = top_entry;
     }
 
     for (var i = 0; i < array_length(scry_bottom); i++)
@@ -634,6 +650,12 @@ scry_finish = function()
         var c = scry_bottom[i];
         if (!instance_exists(c)) continue;
         var entry = card_entry_from_instance(c);
+
+        if (take_starters_free && c.card_id >= 1 && c.card_id <= 4)
+        {
+            to_hand[array_length(to_hand)] = entry;
+            continue;
+        }
 
         // 步天、贯索：放到牌堆底时改为置入手牌。
         if (c.card_id == 116 || c.card_id == 127)
@@ -677,11 +699,17 @@ scry_finish = function()
         else
         {
             var returned = card_spawn_from_entry(to_hand[i], room_width * 0.5, room_height - 115);
+            if (take_starters_free && to_hand[i].card_id >= 1 && to_hand[i].card_id <= 4)
+            {
+                returned.cost = 0;
+                returned.cost_temporary = true;
+            }
             returned.is_dealing = true;
             hand[array_length(hand)] = returned;
         }
     }
 
+    scry_starters_to_hand_free = false;
     last_scry_bottom_count = bottom_count;
     scry_top = [];
     scry_bottom = [];
@@ -738,55 +766,72 @@ check_merge = function()
 {
     var merged_any = true;
 
-    // 合成后可能又凑成新的三张，所以循环到没有可合成的为止
+    // 只有同名且强化等级相同的三张初始牌才能合成。
     while (merged_any)
     {
         merged_any = false;
 
-        for (var cid = 1; cid <= 30; cid++)
+        for (var cid = 1; cid <= 4; cid++)
         {
-            if (!card_can_merge(cid)) continue;
-
-            // 找出手牌里所有这个编号的牌（正在拖动的不算）
             var same = [];
+            var max_lvl = 0;
 
             for (var i = 0; i < array_length(hand); i++)
             {
                 var c = hand[i];
-
                 if (instance_exists(c) && c != drag_card && c.card_id == cid)
                 {
                     same[array_length(same)] = c;
+                    max_lvl = max(max_lvl, card_merge_level(c));
                 }
             }
 
-            if (array_length(same) < 3) continue;
-
-            // 取前三张，其中数值最大的一张翻倍
-            var best = same[0];
-
-            for (var t = 1; t < 3; t++)
+            // 分强化等级检查；不同等级之间不互相计数。
+            for (var lvl = 0; lvl <= max_lvl; lvl++)
             {
-                if (card_power(same[t]) > card_power(best))
+                var group = [];
+                for (var gi = 0; gi < array_length(same); gi++)
                 {
-                    best = same[t];
+                    if (card_merge_level(same[gi]) == lvl)
+                        group[array_length(group)] = same[gi];
                 }
+
+                if (array_length(group) < 3) continue;
+
+                var best = group[0];
+                var reading_bonus_in_group = false;
+
+                // 只取该等级的前三张，保留数值最高的一张。
+                for (var t = 0; t < 3; t++)
+                {
+                    if (variable_instance_exists(group[t], "reading_bonus") && group[t].reading_bonus)
+                        reading_bonus_in_group = true;
+
+                    if (t > 0 && card_power(group[t]) > card_power(best))
+                        best = group[t];
+                }
+
+                for (var t2 = 0; t2 < 3; t2++)
+                {
+                    if (group[t2] != best)
+                    {
+                        card_record_element_ember(group[t2].card_id);
+                        remove_card_from_hand(group[t2]);
+                    }
+                }
+
+                card_double_effects(best);
+                if (reading_bonus_in_group) best.reading_bonus = true;
+
+                // 纯代码合成特效：Draw 事件根据这个时间戳绘制扩散金环与星芒。
+                best.merge_fx_start_time = current_time;
+                best.merge_fx_duration = 1000;
+
+                merged_any = true;
+                break;
             }
 
-            // 另外两张移除
-            for (var t2 = 0; t2 < 3; t2++)
-            {
-                if (same[t2] != best)
-                {
-                    remove_card_from_hand(same[t2]);
-                }
-            }
-
-            card_double_effects(best);
-
-            // 手牌变了，重新检查一遍
-            merged_any = true;
-            break;
+            if (merged_any) break;
         }
     }
 };
@@ -807,6 +852,17 @@ reset_cards_to_battle_start = function()
 {
 	countdowns = [];
 turn_played_ids = [];
+combo_previous_card_id = -1;
+starter_actions_this_turn = 0;
+scry_starters_to_hand_free = false;
+element_embers_active = false;
+element_embers_count = 0;
+campfire_active = false;
+campfire_heal_amount = 0;
+campfire_repeat_left = 0;
+focus_guard_active = false;
+relax_discard_count = 0;
+if (instance_exists(char_1)) char_1.friendship_active = false;
 discover_queue = [];
 attack_used_this_turn = array_create(5, false);
 attack_used_last_turn = array_create(5, false);
@@ -1065,7 +1121,8 @@ selection_finish = function()
     {
         case "fireball_aoe":
         {
-            var damage = card_current_damage(picked[0]);
+            var damage = card_current_damage(picked[0]) + 4;
+            card_record_element_ember(picked[0].card_id);
             remove_card_from_hand(picked[0]);
             var all_en = copy_array(enemies);
             for (var i = 0; i < array_length(all_en); i++)
@@ -1082,7 +1139,11 @@ selection_finish = function()
             {
                 if (instance_exists(picked[i])) total += card_current_damage(picked[i]);
             }
-            for (var i = 0; i < array_length(picked); i++) remove_card_from_hand(picked[i]);
+            for (var i = 0; i < array_length(picked); i++)
+            {
+                if (instance_exists(picked[i])) card_record_element_ember(picked[i].card_id);
+                remove_card_from_hand(picked[i]);
+            }
 
             // 零张风刃时不产生护甲，也不单独触发敏捷或全局护甲加成
             if (array_length(picked) > 0)
@@ -1098,6 +1159,7 @@ selection_finish = function()
 
         case "wind_feather":
         {
+            card_record_element_ember(picked[0].card_id);
             remove_card_from_hand(picked[0]);
             if (array_length(enemies) > 1)
             {
@@ -1144,6 +1206,7 @@ selection_finish = function()
         case "compress":
         {
             var chosen = picked[0];
+            card_record_element_ember(chosen.card_id);
             var entry = card_entry_from_instance(chosen);
             var upgraded = card_spawn_from_entry(entry, -1000, -1000);
             card_double_effects(upgraded);
@@ -1205,6 +1268,28 @@ end_player_turn = function()
 
     if (char_is_alive(char_2) && char_2.star_walk_active)
         mark_random_deck_card();
+
+    // 星星之火：本回合结束恢复4点；连携后接下来三个回合依次恢复3、2、1点。
+    if (campfire_active && char_is_alive(char_1))
+    {
+        heal_hp(char_1, campfire_heal_amount);
+        if (campfire_repeat_left > 0)
+        {
+            campfire_heal_amount = max(campfire_heal_amount - 1, 0);
+            campfire_repeat_left--;
+        }
+        else
+        {
+            campfire_active = false;
+            campfire_heal_amount = 0;
+        }
+    }
+
+    // 元素余烬：本回合使用或消耗的初始牌数量转为下回合额外费用。
+    if (element_embers_active)
+        next_turn_energy_bonus += element_embers_count;
+    element_embers_active = false;
+    element_embers_count = 0;
 
     for (var ei = 0; ei < array_length(hand); ei++)
     {
@@ -1348,23 +1433,19 @@ check_merge = function()
 {
     var merged_any = true;
 
-    // 合成后可能又凑成新的三张，所以循环到没有可合成的为止
+    // 只有同名且强化等级相同的三张初始牌才能合成。
     while (merged_any)
     {
         merged_any = false;
 
-        for (var cid = 1; cid <= 30; cid++)
+        for (var cid = 1; cid <= 4; cid++)
         {
-            if (!card_can_merge(cid)) continue;
-
-            // 找出手牌里这个编号的所有牌（正在拖动的不算），记下最高合成等级
             var same = [];
             var max_lvl = 0;
 
             for (var i = 0; i < array_length(hand); i++)
             {
                 var c = hand[i];
-
                 if (instance_exists(c) && c != drag_card && c.card_id == cid)
                 {
                     same[array_length(same)] = c;
@@ -1372,56 +1453,51 @@ check_merge = function()
                 }
             }
 
-            // 按合成等级分组：只有等级相同的三张才能合成
+            // 分强化等级检查；不同等级之间不互相计数。
             for (var lvl = 0; lvl <= max_lvl; lvl++)
             {
                 var group = [];
-
-                for (var g = 0; g < array_length(same); g++)
+                for (var gi = 0; gi < array_length(same); gi++)
                 {
-                    if (card_merge_level(same[g]) == lvl)
-                    {
-                        group[array_length(group)] = same[g];
-                    }
+                    if (card_merge_level(same[gi]) == lvl)
+                        group[array_length(group)] = same[gi];
                 }
 
                 if (array_length(group) < 3) continue;
 
-                // 取前三张，其中数值最大的一张翻倍
                 var best = group[0];
                 var reading_bonus_in_group = false;
 
+                // 只取该等级的前三张，保留数值最高的一张。
                 for (var t = 0; t < 3; t++)
                 {
                     if (variable_instance_exists(group[t], "reading_bonus") && group[t].reading_bonus)
-                    {
                         reading_bonus_in_group = true;
-                    }
 
                     if (t > 0 && card_power(group[t]) > card_power(best))
-                    {
                         best = group[t];
-                    }
                 }
 
-                // 另外两张移除
                 for (var t2 = 0; t2 < 3; t2++)
                 {
                     if (group[t2] != best)
                     {
+                        card_record_element_ember(group[t2].card_id);
                         remove_card_from_hand(group[t2]);
                     }
                 }
 
-                // 合成等级 +1；如果三张里有阅读发现牌，合成后仍保留本回合的加费资格
                 card_double_effects(best);
                 if (reading_bonus_in_group) best.reading_bonus = true;
+
+                // 纯代码合成特效：Draw 事件根据这个时间戳绘制扩散金环与星芒。
+                best.merge_fx_start_time = current_time;
+                best.merge_fx_duration = 1000;
 
                 merged_any = true;
                 break;
             }
 
-            // 手牌变了，重新检查一遍
             if (merged_any) break;
         }
     }
@@ -1524,6 +1600,11 @@ pick_discover = function(_chosen)
         if (discover_tag == "reading") _chosen.reading_bonus = true;
         // 祈愿发现的牌保留一回合。
         if (discover_tag == "retain_once") _chosen.retain_once = true;
+        if (discover_tag == "tomorrow_free")
+        {
+            _chosen.cost = 0;
+            _chosen.cost_temporary = true;
+        }
 
         check_merge();
     }
@@ -1597,6 +1678,15 @@ for (var p2 = 0; p2 < array_length(party_insts); p2++)
 // ---------- 倒计时 ----------
 countdowns = [];          // { owner: 角色编号, turns: 剩余回合, effects: [效果] }
 turn_played_ids = [];     // 本回合打出过的牌编号
+combo_previous_card_id = -1; // 最近一次使用的牌，用于下一张牌的连携判定
+starter_actions_this_turn = 0;
+element_embers_active = false;
+element_embers_count = 0;
+campfire_active = false;
+campfire_heal_amount = 0;
+campfire_repeat_left = 0;
+focus_guard_active = false;
+relax_discard_count = 0;
 attack_used_this_turn = array_create(5, false);
 attack_used_last_turn = array_create(5, false);
 witch_chant_used = false;
@@ -1659,6 +1749,7 @@ countdown_fire = function(_cd)
         if (counts_as_heart_attack && instance_exists(char_3))
         {
             turn_played_ids[array_length(turn_played_ids)] = 256;
+            combo_previous_card_id = 256;
             attack_used_this_turn[3] = true;
             bring_to_front(char_3);
 
@@ -1981,13 +2072,10 @@ finish_reward = function(_chosen)
     room_goto(rm_map);
 };
 
-// 开局第一回合也触发苏灵兮天赋；后续回合由 Step 中的回合开始逻辑触发。
+// 苏灵兮天赋：战斗开始后倒计时2，发现一张初始牌；触发后会自动安排下一次倒计时。
 if (char_is_alive(char_1))
 {
-    request_discover([
-        card_get_object(1),
-        card_get_object(2),
-        card_get_object(3),
-        card_get_object(4)
-    ], 4, "sulingxi_talent");
+    countdown_add(1, 2, [
+        { type: EffectType.CUSTOM, action: "sulingxi_talent", amount: 1 }
+    ]);
 }

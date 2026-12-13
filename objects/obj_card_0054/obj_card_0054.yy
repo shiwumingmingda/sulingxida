@@ -1,11 +1,11 @@
 {
   "$GMObject":"",
-  "%Name":"obj_card_0042",
+  "%Name":"obj_card_0054",
   "eventList":[
     {"$GMEvent":"v1","%Name":"","collisionObjectId":null,"eventNum":0,"eventType":0,"isDnD":false,"name":"","resourceType":"GMEvent","resourceVersion":"2.0",},
   ],
   "managed":true,
-  "name":"obj_card_0042",
+  "name":"obj_card_0054",
   "overriddenProperties":[],
   "parent":{
     "name":"sulingxi",
