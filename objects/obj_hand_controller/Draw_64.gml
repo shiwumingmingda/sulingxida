@@ -715,7 +715,7 @@ if (pile_view_active)
         var col = i mod cols;
         var r = floor(i / cols) - pile_view_scroll;
         if (r < 0 || r >= visible_rows) continue;
-        var px = first_x + col * gap_x;
+        var px = first_x + col * column_step;
         var py = start_y + r * gap_y;
 
         var pspr = card_get_rarity_sprite(preview_card, preview_card.sprite_index);
