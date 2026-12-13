@@ -727,3 +727,39 @@ if (pile_view_active)
     draw_set_valign(fa_top);
     draw_set_color(c_white);
 }
+
+
+// 洗牌动画：卡背从弃牌堆旋转飞向抽牌堆。
+if (shuffle_fx_timer > 0)
+{
+    var progress = 1 - shuffle_fx_timer / shuffle_fx_duration;
+    var fade = min(1, shuffle_fx_timer / 12);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+
+    // 中央提示随动画淡入淡出。
+    draw_set_alpha(fade);
+    draw_set_color(c_white);
+    draw_text((deck_pile_x + discard_pile_x) * 0.5,
+        room_height - 210, "洗牌中…");
+
+    for (var si = 0; si < shuffle_fx_cards; si++)
+    {
+        var phase = (progress * 1.8 + si / shuffle_fx_cards) mod 1;
+        var wave = sin(phase * pi);
+        var sx = lerp(discard_pile_x, deck_pile_x, phase);
+        var sy = lerp(discard_pile_y - 25, deck_pile_y - 25, phase)
+            - wave * (55 + (si mod 3) * 18);
+        var card_angle = sin(phase * pi * 2 + si) * 24;
+
+        draw_set_color(make_color_rgb(55, 85, 135));
+        draw_rectangle(sx - 12, sy - 18, sx + 12, sy + 18, false);
+        draw_set_color(make_color_rgb(165, 205, 245));
+        draw_rectangle(sx - 12, sy - 18, sx + 12, sy + 18, true);
+        draw_set_color(c_white);
+        draw_text_transformed(sx, sy, "✦", 0.7, 0.7, card_angle);
+    }
+    draw_set_alpha(1);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+}
