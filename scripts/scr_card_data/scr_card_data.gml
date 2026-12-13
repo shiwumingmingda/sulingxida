@@ -3409,6 +3409,90 @@ function card_get_object(_n)
     return -1;
 }
 
+// 获取对象对应的卡牌编号。发现池存放的是对象，因此在进入发现界面前需要反查编号。
+function card_get_id_from_object(_obj)
+{
+    for (var cid = 1; cid <= 304; cid++)
+    {
+        var card_obj = card_get_object(cid);
+        if (card_obj != -1 && card_obj == _obj) return cid;
+    }
+
+    for (var cid = 401; cid <= 403; cid++)
+    {
+        var card_obj = card_get_object(cid);
+        if (card_obj != -1 && card_obj == _obj) return cid;
+    }
+
+    return -1;
+}
+
+// 这张牌是否包含连携效果。
+function card_is_combo_card(_id)
+{
+    var effects = card_get_effects(_id);
+    for (var i = 0; i < array_length(effects); i++)
+    {
+        if (variable_struct_exists(effects[i], "combo_owner")) return true;
+    }
+    return false;
+}
+
+// 检查连携牌是否适合当前队伍。
+// -1 表示需要另一名不同角色；正数表示必须有指定角色参与连携。
+function card_combo_allowed_for_party(_id)
+{
+    if (!card_is_combo_card(_id)) return true;
+    if (!variable_global_exists("party") || array_length(global.party) <= 1) return false;
+
+    var card_owner = card_get_owner(_id);
+    if (card_owner <= 0) return false;
+
+    var owner_present = false;
+    for (var p = 0; p < array_length(global.party); p++)
+    {
+        if (character_get_num(global.party[p]) == card_owner)
+        {
+            owner_present = true;
+            break;
+        }
+    }
+    if (!owner_present) return false;
+
+    var effects = card_get_effects(_id);
+    for (var i = 0; i < array_length(effects); i++)
+    {
+        var e = effects[i];
+        if (!variable_struct_exists(e, "combo_owner")) continue;
+
+        var required_owner = e.combo_owner;
+        var required_present = false;
+
+        for (var p = 0; p < array_length(global.party); p++)
+        {
+            var party_owner = character_get_num(global.party[p]);
+
+            if (required_owner == -1)
+            {
+                if (party_owner > 0 && party_owner != card_owner)
+                {
+                    required_present = true;
+                    break;
+                }
+            }
+            else if (party_owner == required_owner)
+            {
+                required_present = true;
+                break;
+            }
+        }
+
+        if (!required_present) return false;
+    }
+
+    return true;
+}
+
 
 // 按队伍里的角色组牌库，返回卡牌对象数组
 // 角色1 → 1~10，角色2 → 11~20，角色3 → 21~30，角色4 → 不加牌
@@ -3941,7 +4025,12 @@ function reward_pool(_rarity)
         {
             if (card_rarity(cn) == _rarity && card_get_object(cn) != -1)
             {
-                ids[array_length(ids)] = cn;
+                // 不适用于当前队伍的连携牌不进入奖励池；可用连携牌按三倍权重加入。
+                if (!card_combo_allowed_for_party(cn)) continue;
+
+                var weight = card_is_combo_card(cn) ? 3 : 1;
+                repeat (weight)
+                    ids[array_length(ids)] = cn;
             }
         }
     }
