@@ -665,6 +665,18 @@ for (var i = 0; i < 5 && deck_index < array_length(deck); i++)
 pending_effects = [];
 
 // 合成火球分步演出的临时信息
+// 超级火球统一演出时间轴：Step 粒子与 Draw GUI 使用同一组帧数。
+merge_fire_timing = {
+    hand_end: 10,
+    deck_start: 8,
+    deck_end: 16,
+    orbit_start: 16,
+    orbit_end: 28,
+    gather_burst_start: 42,
+    launch_frame: 54,
+    hit_ratio: 0.70,
+    hit_min_frame: 56
+};
 merge_fire_info = noone;
 
 // 下回合额外获得的费用（抽牌效果之外的加费）
