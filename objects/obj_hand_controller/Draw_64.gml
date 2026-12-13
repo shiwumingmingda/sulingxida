@@ -698,12 +698,12 @@ if (pile_view_active)
         sample_h = sprite_get_height(pile_view_cards[0].sprite_index) * pile_view_card_scale;
     }
 
-    // 固定三列：卡牌之间保留适度空隙，整组严格居中。
+    // 固定五列：卡牌之间保留适度空隙，整组严格居中。
     var gap_x = 28;
     var column_step = sample_w + gap_x;
     var first_x = room_width * 0.5 - (cols - 1) * column_step * 0.5;
     var gap_y = max(pile_view_row_height, sample_h + 28);
-    var start_y = 230;
+    var start_y = 280;
     var bottom_limit = room_height * 0.84;
     var visible_rows = max(1, floor((bottom_limit - start_y - sample_h * 0.5) / gap_y) + 1);
 
