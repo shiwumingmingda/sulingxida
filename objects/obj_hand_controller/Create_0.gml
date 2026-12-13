@@ -747,55 +747,69 @@ check_merge = function()
 {
     var merged_any = true;
 
-    // 合成后可能又凑成新的三张，所以循环到没有可合成的为止
+    // 只有同名且强化等级相同的三张初始牌才能合成。
     while (merged_any)
     {
         merged_any = false;
 
-        for (var cid = 1; cid <= 30; cid++)
+        for (var cid = 1; cid <= 4; cid++)
         {
-            if (!card_can_merge(cid)) continue;
-
-            // 找出手牌里所有这个编号的牌（正在拖动的不算）
             var same = [];
+            var max_lvl = 0;
 
             for (var i = 0; i < array_length(hand); i++)
             {
                 var c = hand[i];
-
                 if (instance_exists(c) && c != drag_card && c.card_id == cid)
                 {
                     same[array_length(same)] = c;
+                    max_lvl = max(max_lvl, card_merge_level(c));
                 }
             }
 
-            if (array_length(same) < 3) continue;
-
-            // 取前三张，其中数值最大的一张翻倍
-            var best = same[0];
-
-            for (var t = 1; t < 3; t++)
+            // 分强化等级检查；不同等级之间不互相计数。
+            for (var lvl = 0; lvl <= max_lvl; lvl++)
             {
-                if (card_power(same[t]) > card_power(best))
+                var group = [];
+                for (var gi = 0; gi < array_length(same); gi++)
                 {
-                    best = same[t];
+                    if (card_merge_level(same[gi]) == lvl)
+                        group[array_length(group)] = same[gi];
                 }
+
+                if (array_length(group) < 3) continue;
+
+                var best = group[0];
+                var reading_bonus_in_group = false;
+
+                // 只取该等级的前三张，保留数值最高的一张。
+                for (var t = 0; t < 3; t++)
+                {
+                    if (variable_instance_exists(group[t], "reading_bonus") && group[t].reading_bonus)
+                        reading_bonus_in_group = true;
+
+                    if (t > 0 && card_power(group[t]) > card_power(best))
+                        best = group[t];
+                }
+
+                for (var t2 = 0; t2 < 3; t2++)
+                {
+                    if (group[t2] != best)
+                        remove_card_from_hand(group[t2]);
+                }
+
+                card_double_effects(best);
+                if (reading_bonus_in_group) best.reading_bonus = true;
+
+                // 纯代码合成特效：Draw 事件根据这个时间戳绘制扩散金环与星芒。
+                best.merge_fx_start_time = current_time;
+                best.merge_fx_duration = 1000;
+
+                merged_any = true;
+                break;
             }
 
-            // 另外两张移除
-            for (var t2 = 0; t2 < 3; t2++)
-            {
-                if (same[t2] != best)
-                {
-                    remove_card_from_hand(same[t2]);
-                }
-            }
-
-            card_double_effects(best);
-
-            // 手牌变了，重新检查一遍
-            merged_any = true;
-            break;
+            if (merged_any) break;
         }
     }
 };
@@ -1358,7 +1372,7 @@ check_merge = function()
 {
     var merged_any = true;
 
-    // 每次合成后重新扫描；同名初始牌不限制原有强化等级。
+    // 只有同名且强化等级相同的三张初始牌才能合成。
     while (merged_any)
     {
         merged_any = false;
@@ -1366,39 +1380,61 @@ check_merge = function()
         for (var cid = 1; cid <= 4; cid++)
         {
             var same = [];
+            var max_lvl = 0;
+
             for (var i = 0; i < array_length(hand); i++)
             {
                 var c = hand[i];
                 if (instance_exists(c) && c != drag_card && c.card_id == cid)
+                {
                     same[array_length(same)] = c;
+                    max_lvl = max(max_lvl, card_merge_level(c));
+                }
             }
 
-            if (array_length(same) < 3) continue;
-
-            // 保留当前数值最高的一张，再强化一次；费用不参与翻倍。
-            var best = same[0];
-            var reading_bonus_in_group = false;
-
-            for (var t = 0; t < 3; t++)
+            // 分强化等级检查；不同等级之间不互相计数。
+            for (var lvl = 0; lvl <= max_lvl; lvl++)
             {
-                if (variable_instance_exists(same[t], "reading_bonus") && same[t].reading_bonus)
-                    reading_bonus_in_group = true;
+                var group = [];
+                for (var gi = 0; gi < array_length(same); gi++)
+                {
+                    if (card_merge_level(same[gi]) == lvl)
+                        group[array_length(group)] = same[gi];
+                }
 
-                if (t > 0 && card_power(same[t]) > card_power(best))
-                    best = same[t];
+                if (array_length(group) < 3) continue;
+
+                var best = group[0];
+                var reading_bonus_in_group = false;
+
+                // 只取该等级的前三张，保留数值最高的一张。
+                for (var t = 0; t < 3; t++)
+                {
+                    if (variable_instance_exists(group[t], "reading_bonus") && group[t].reading_bonus)
+                        reading_bonus_in_group = true;
+
+                    if (t > 0 && card_power(group[t]) > card_power(best))
+                        best = group[t];
+                }
+
+                for (var t2 = 0; t2 < 3; t2++)
+                {
+                    if (group[t2] != best)
+                        remove_card_from_hand(group[t2]);
+                }
+
+                card_double_effects(best);
+                if (reading_bonus_in_group) best.reading_bonus = true;
+
+                // 纯代码合成特效：Draw 事件根据这个时间戳绘制扩散金环与星芒。
+                best.merge_fx_start_time = current_time;
+                best.merge_fx_duration = 1000;
+
+                merged_any = true;
+                break;
             }
 
-            for (var t2 = 0; t2 < 3; t2++)
-            {
-                if (same[t2] != best)
-                    remove_card_from_hand(same[t2]);
-            }
-
-            card_double_effects(best);
-            if (reading_bonus_in_group) best.reading_bonus = true;
-
-            merged_any = true;
-            break;
+            if (merged_any) break;
         }
     }
 };
