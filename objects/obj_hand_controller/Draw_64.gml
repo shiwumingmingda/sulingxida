@@ -1379,28 +1379,6 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         }
         break;
 
-        case "fire_volley":
-        {
-            // 火凝连珠：五枚火星依次点亮，沿弧线飞向前方。
-            var volley_p = clamp(t, 0, 1);
-            for (var volley_i = 0; volley_i < 5; volley_i++)
-            {
-                var volley_local = clamp(volley_p * 1.45 - volley_i * 0.17, 0, 1);
-                if (volley_local <= 0) continue;
-                var volley_x = lerp(fx.tx + 24, fx.tx + 175, volley_local);
-                var volley_y = lerp(fx.ty - 22, fx.ty - 18, volley_local)
-                    - sin(volley_local * 180) * 34;
-                draw_set_alpha(alpha * (1 - volley_local * 0.7));
-                draw_set_color(make_color_rgb(255, 85, 25));
-                draw_circle(volley_x, volley_y, 10, false);
-                draw_set_color(make_color_rgb(255, 205, 95));
-                draw_circle(volley_x, volley_y, 5, false);
-                draw_set_color(c_white);
-                draw_circle(volley_x - 2, volley_y - 2, 2, false);
-            }
-        }
-        break;
-
         case "element_ember":
         {
             // 元素余烬：不同颜色的微小火种留在角色周围，逐渐升空。
