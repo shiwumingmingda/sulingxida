@@ -3215,6 +3215,11 @@ break;
 // _target：我方角色（指定的，或前场角色）；_enemy：被打的敌人
 function card_play_effects(_card, _target, _enemy)
 {
+    // 本局战斗持续的状态牌是一次性激活：重复打出同一张不再叠加能力或常驻效果。
+    if (card_state_is_permanent(_card.card_id)
+    && obj_hand_controller.battle_permanent_card_seen(_card.card_id))
+        return;
+
     if (card_is_starter(_card.card_id) && !variable_instance_exists(_card, "element_ember_counted"))
     {
         _card.element_ember_counted = true;
