@@ -875,8 +875,10 @@ if (char_is_alive(char_1))
     // 风息庭：每回合开始，将一张风刃置入手牌
     repeat (get_status(char_1, StatusType.WIND_COURT))
     {
-        state_card_vfx_trigger(char_1, 44, 1.15);
+        // 风庭先向内收束，再将新生成的风刃送入手牌。
+        state_card_vfx_trigger(char_1, 44, 1.35);
         add_card_to_hand_id(2, -1, 0);
+        card_vfx_add("wind_draw", noone, char_1);
     }
 }
 
