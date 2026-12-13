@@ -1355,6 +1355,118 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         }
         break;
 
+        case "focus_aura":
+        {
+            // 专注：细密光环由散乱逐渐归于角色眉心，表现注意力凝聚。
+            var focus_p = clamp(t, 0, 1);
+            var focus_fade = clamp((focus_p - 0.78) / 0.22, 0, 1);
+            for (var focus_i = 0; focus_i < 3; focus_i++)
+            {
+                var focus_r = 78 - focus_i * 19 - focus_p * 34;
+                draw_set_alpha(alpha * (1 - focus_fade) * (0.35 + focus_i * 0.12));
+                draw_set_color(make_color_rgb(145, 205, 255));
+                draw_circle(fx.tx, fx.ty - 28, focus_r + sin(t * 16 + focus_i) * 3, true);
+            }
+            for (var focus_j = 0; focus_j < 9; focus_j++)
+            {
+                var focus_a = focus_j * 40 + focus_p * 95;
+                var focus_x = fx.tx + lengthdir_x(60 - focus_p * 35, focus_a);
+                var focus_y = fx.ty - 32 + lengthdir_y(34 - focus_p * 18, focus_a);
+                draw_set_alpha(alpha * (1 - focus_fade) * 0.8);
+                draw_set_color(c_white);
+                draw_circle(focus_x, focus_y, 2 + focus_p * 2, false);
+            }
+            draw_set_alpha(alpha * (1 - focus_fade) * 0.8);
+            draw_set_color(make_color_rgb(185, 225, 255));
+            draw_circle(fx.tx, fx.ty - 54, 5 + sin(t * 22) * 3, false);
+        }
+        break;
+
+        case "star_orbit":
+        {
+            // 星象：几颗星点沿椭圆轨道排列，连成简洁星图。
+            var star_p = clamp(t, 0, 1);
+            var star_fade = clamp((star_p - 0.78) / 0.22, 0, 1);
+            var star_points = [];
+            for (var star_i = 0; star_i < 5; star_i++)
+            {
+                var star_a = -90 + star_i * 72 + star_p * 65;
+                var star_x = fx.tx + lengthdir_x(72, star_a);
+                var star_y = fx.ty - 25 + lengthdir_y(42, star_a);
+                star_points[star_i] = {x: star_x, y: star_y};
+                draw_set_alpha(alpha * (1 - star_fade) * 0.9);
+                draw_set_color(make_color_rgb(150, 195, 255));
+                draw_circle(star_x, star_y, 4 + sin(t * 18 + star_i) * 2, false);
+                draw_set_color(c_white);
+                draw_circle(star_x, star_y, 1.8, false);
+            }
+            draw_set_alpha(alpha * (1 - star_fade) * 0.45);
+            draw_set_color(make_color_rgb(145, 185, 255));
+            for (var star_j = 0; star_j < 5; star_j++)
+            {
+                var star_next = (star_j + 1) mod 5;
+                draw_line_width(star_points[star_j].x, star_points[star_j].y,
+                    star_points[star_next].x, star_points[star_next].y, 1);
+            }
+        }
+        break;
+
+        case "starfire":
+        {
+            // 星火照彻永夜：一颗明亮星火在角色上方点燃，向外散出长短不一的星芒。
+            var starfire_p = clamp(t, 0, 1);
+            var starfire_fade = clamp((starfire_p - 0.82) / 0.18, 0, 1);
+            var starfire_x = fx.tx;
+            var starfire_y = fx.ty - 76;
+            var starfire_r = 10 + sin(t * 22) * 3 + starfire_p * 7;
+            draw_set_alpha(alpha * (1 - starfire_fade) * 0.22);
+            draw_set_color(make_color_rgb(105, 155, 255));
+            draw_circle(starfire_x, starfire_y, 44 + starfire_p * 28, false);
+            draw_set_alpha(alpha * (1 - starfire_fade));
+            draw_set_color(make_color_rgb(125, 175, 255));
+            draw_circle(starfire_x, starfire_y, starfire_r + 7, false);
+            draw_set_color(make_color_rgb(225, 240, 255));
+            draw_circle(starfire_x, starfire_y, starfire_r * 0.55, false);
+            for (var starfire_i = 0; starfire_i < 12; starfire_i++)
+            {
+                var starfire_a = starfire_i * 30 + 15;
+                var starfire_len = 24 + (starfire_i mod 3) * 13 + starfire_p * 22;
+                draw_set_alpha(alpha * (1 - starfire_fade) * 0.8);
+                draw_set_color(make_color_rgb(160, 200, 255));
+                draw_line_width(starfire_x + lengthdir_x(14, starfire_a),
+                    starfire_y + lengthdir_y(14, starfire_a),
+                    starfire_x + lengthdir_x(starfire_len, starfire_a),
+                    starfire_y + lengthdir_y(starfire_len, starfire_a), 2);
+            }
+        }
+        break;
+
+        case "tomorrow_vision":
+        {
+            // 描绘下一场明天：星光在角色周围铺开一道由暗至明的弧形天际线。
+            var vision_p = clamp(t, 0, 1);
+            var vision_fade = clamp((vision_p - 0.8) / 0.2, 0, 1);
+            var vision_r = 30 + vision_p * 92;
+            draw_set_alpha(alpha * (1 - vision_fade) * 0.35);
+            draw_set_color(make_color_rgb(90, 135, 220));
+            draw_circle(fx.tx, fx.ty - 8, vision_r, true);
+            draw_set_alpha(alpha * (1 - vision_fade) * 0.75);
+            draw_set_color(make_color_rgb(180, 210, 255));
+            draw_line_width(fx.tx - vision_r, fx.ty + 18,
+                fx.tx, fx.ty - 48 - vision_p * 22, 2);
+            draw_line_width(fx.tx, fx.ty - 48 - vision_p * 22,
+                fx.tx + vision_r, fx.ty + 18, 2);
+            for (var vision_i = 0; vision_i < 7; vision_i++)
+            {
+                var vision_x = fx.tx - vision_r + vision_i * (vision_r * 2 / 6);
+                var vision_y = fx.ty + 10 - abs(vision_x - fx.tx) * 0.38;
+                draw_set_alpha(alpha * (1 - vision_fade) * 0.85);
+                draw_set_color(c_white);
+                draw_circle(vision_x, vision_y, 2.5, false);
+            }
+        }
+        break;
+
         case "element_summon":
         {
             // 召集元素：四种元素光点绕成环，随后汇聚成一枚元素符印。
