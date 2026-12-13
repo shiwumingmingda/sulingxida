@@ -3240,7 +3240,9 @@ function card_play_effects(_card, _target, _enemy)
                     case 26: obj_hand_controller.card_vfx_add("spell_echo", extra_owner); break;
                     case 32: obj_hand_controller.card_vfx_add("frost_guard", extra_owner); break;
                     case 36: case 53: case 57: obj_hand_controller.card_vfx_add("card_retain", extra_owner); break;
-                    case 37: case 38: case 40: case 41: case 50: obj_hand_controller.card_vfx_add("starter_rush", extra_owner); break;
+                    case 37: case 38: case 41: obj_hand_controller.card_vfx_add("starter_rush", extra_owner); break;
+                    case 40: obj_hand_controller.card_vfx_add("element_affinity", extra_owner); break;
+                    case 50: obj_hand_controller.card_vfx_add("element_command", extra_owner); break;
                     case 39: case 43: case 46: obj_hand_controller.card_vfx_add("countdown_magic", extra_owner); break;
                     case 44: obj_hand_controller.card_vfx_add("wind_garden", extra_owner); break;
                     case 47: case 48: case 51: obj_hand_controller.card_vfx_add("hearth_light", extra_owner); break;
