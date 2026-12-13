@@ -3680,8 +3680,8 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                     var start_x = cd.sx;
                     var start_y = cd.sy;
                     var orbit_a = ci * (360 / max(1, visible_n)) - 90;
-                    var orbit_x = gather_x + lengthdir_x(178, orbit_a);
-                    var orbit_y = gather_y - 88 + lengthdir_y(76, orbit_a);
+                    var orbit_x = gather_x + lengthdir_x(720, orbit_a);
+                    var orbit_y = gather_y - 88 + lengthdir_y(310, orbit_a);
 
                     var px = start_x;
                     var py = start_y;
@@ -3702,8 +3702,8 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                         // 在头顶环绕，卡牌保持完整可辨认。
                         var orbit_t = (raw_timer - timing.orbit_start) / max(1, timing.gather_burst_start - timing.orbit_start);
                         var spin_a = orbit_a + orbit_t * 230;
-                        px = gather_x + lengthdir_x(178 - orbit_t * 28, spin_a);
-                        py = gather_y - 88 + lengthdir_y(76 - orbit_t * 10, spin_a);
+                        px = gather_x + lengthdir_x(720 - orbit_t * 112, spin_a);
+                        py = gather_y - 88 + lengthdir_y(310 - orbit_t * 40, spin_a);
                         prot = sin(orbit_t * 360 + ci * 35) * 8;
                     }
                     else if (raw_timer < timing.launch_frame)
@@ -3713,8 +3713,8 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                             max(1, timing.launch_frame - timing.orbit_end), 0, 1);
                         var gather_ease = gather_t * gather_t * (3 - 2 * gather_t);
                         var final_a = orbit_a + gather_t * 300;
-                        var ring_x = gather_x + lengthdir_x(150 * (1 - gather_ease), final_a);
-                        var ring_y = gather_y - 65 + lengthdir_y(65 * (1 - gather_ease), final_a);
+                        var ring_x = gather_x + lengthdir_x(600 * (1 - gather_ease), final_a);
+                        var ring_y = gather_y - 65 + lengthdir_y(260 * (1 - gather_ease), final_a);
                         px = lerp(ring_x, gather_x, gather_ease);
                         py = lerp(ring_y, gather_y, gather_ease);
                         pscale = lerp(0.42, 0.035, gather_ease);
@@ -3765,7 +3765,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 var super_y = lerp(fx.sy, fx.ty, super_p);
                 draw_set_alpha(alpha * 0.48);
                 draw_set_color(make_color_rgb(255, 55, 10));
-                draw_circle(super_x, super_y, 62 + sin(t * 20) * 9, false);
+                draw_circle(super_x, super_y, 68, false);
                 draw_set_alpha(alpha);
                 draw_set_color(make_color_rgb(255, 105, 20));
                 draw_circle(super_x, super_y, 48, false);
