@@ -2748,6 +2748,80 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         }
         break;
 
+        case "gourmet_pause":
+        {
+            // 品尝美食：以温热料理和层层香气表现“准备享用”，与元素发现的灵光完全区分。
+            var gourmet_p = clamp(t, 0, 1);
+            var gourmet_fade = clamp((gourmet_p - 0.78) / 0.22, 0, 1);
+            var gourmet_bob = sin(gourmet_p * 18) * 3;
+            var gourmet_x = fx.tx;
+            var gourmet_y = fx.ty - 24 + gourmet_bob;
+            var gourmet_a = alpha * (1 - gourmet_fade);
+
+            // 盘沿：双层椭圆与局部釉面高光。
+            draw_set_alpha(gourmet_a * 0.62);
+            draw_set_color(make_color_rgb(218, 194, 157));
+            draw_ellipse(gourmet_x - 39, gourmet_y + 17, gourmet_x + 39, gourmet_y + 34, true);
+            draw_set_alpha(gourmet_a * 0.9);
+            draw_set_color(make_color_rgb(246, 232, 205));
+            draw_ellipse(gourmet_x - 35, gourmet_y + 15, gourmet_x + 35, gourmet_y + 29, false);
+            draw_set_alpha(gourmet_a * 0.48);
+            draw_set_color(make_color_rgb(173, 139, 102));
+            draw_arc(gourmet_x - 29, gourmet_y + 17, gourmet_x + 29, gourmet_y + 29, 190, 350, false);
+
+            // 料理本身有琥珀色主层、浅金中心和青绿、朱红配料。
+            draw_set_alpha(gourmet_a * 0.82);
+            draw_set_color(make_color_rgb(218, 145, 70));
+            draw_ellipse(gourmet_x - 24, gourmet_y + 5, gourmet_x + 24, gourmet_y + 23, true);
+            draw_set_alpha(gourmet_a * 0.86);
+            draw_set_color(make_color_rgb(245, 196, 111));
+            draw_ellipse(gourmet_x - 15, gourmet_y + 7, gourmet_x + 12, gourmet_y + 19, true);
+            for (var gourmet_g = 0; gourmet_g < 5; gourmet_g++)
+            {
+                var gourmet_ga = 205 + gourmet_g * 37 + sin(gourmet_p * 13 + gourmet_g) * 9;
+                var gourmet_gx = gourmet_x + lengthdir_x(17 + (gourmet_g mod 3) * 4, gourmet_ga);
+                var gourmet_gy = gourmet_y + 13 + lengthdir_y(6, gourmet_ga);
+                draw_set_alpha(gourmet_a * 0.82);
+                draw_set_color((gourmet_g mod 2 == 0) ? make_color_rgb(123, 174, 112) : make_color_rgb(213, 103, 78));
+                draw_ellipse(gourmet_gx - 3, gourmet_gy - 1, gourmet_gx + 3, gourmet_gy + 2, true);
+            }
+
+            // 三缕不同节奏的蒸汽：乳白、淡金、浅青，逐渐上升散开。
+            for (var gourmet_s = 0; gourmet_s < 3; gourmet_s++)
+            {
+                var gourmet_sx = gourmet_x + (gourmet_s - 1) * 13;
+                var gourmet_phase = gourmet_p * (210 + gourmet_s * 24) + gourmet_s * 73;
+                var gourmet_prev_x = gourmet_sx;
+                var gourmet_prev_y = gourmet_y + 5;
+                for (var gourmet_seg = 1; gourmet_seg <= 7; gourmet_seg++)
+                {
+                    var gourmet_u = gourmet_seg / 7;
+                    var gourmet_nx = gourmet_sx + sin(gourmet_phase + gourmet_u * 190) * (4 + gourmet_u * 8);
+                    var gourmet_ny = gourmet_y - 4 - gourmet_u * (31 + gourmet_s * 4);
+                    draw_set_alpha(gourmet_a * (0.72 - gourmet_u * 0.42));
+                    draw_set_color((gourmet_s == 0) ? make_color_rgb(255, 242, 216)
+                        : ((gourmet_s == 1) ? make_color_rgb(242, 194, 126) : make_color_rgb(190, 222, 205)));
+                    draw_line_width(gourmet_prev_x, gourmet_prev_y, gourmet_nx, gourmet_ny, 3.2 - gourmet_u * 1.7);
+                    gourmet_prev_x = gourmet_nx;
+                    gourmet_prev_y = gourmet_ny;
+                }
+            }
+
+            // 香料碎屑和细小暖光采用不对称分布。
+            for (var gourmet_k = 0; gourmet_k < 9; gourmet_k++)
+            {
+                var gourmet_ka = gourmet_k * 41 + 17;
+                var gourmet_kr = 28 + (gourmet_k mod 4) * 9;
+                var gourmet_kx = gourmet_x + lengthdir_x(gourmet_kr, gourmet_ka + gourmet_p * 34);
+                var gourmet_ky = gourmet_y - 5 + lengthdir_y(gourmet_kr * 0.62, gourmet_ka);
+                draw_set_alpha(gourmet_a * (0.38 + 0.28 * sin(gourmet_p * 22 + gourmet_k)));
+                draw_set_color((gourmet_k mod 3 == 0) ? make_color_rgb(255, 224, 153)
+                    : ((gourmet_k mod 3 == 1) ? make_color_rgb(192, 211, 164) : make_color_rgb(239, 174, 130)));
+                draw_line_width(gourmet_kx - 2, gourmet_ky + 2, gourmet_kx + 2, gourmet_ky - 2, 1.5);
+            }
+        }
+        break;
+
         case "starter_discover":
         {
             // 初始牌发现：四种元素灵光从角色身侧散开，不再以小矩形卡牌占位。
