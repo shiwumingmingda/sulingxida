@@ -1736,15 +1736,60 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "spell_echo":
         {
-            // 法术回响：两层错位的符环向外扩散，象征技能再次结算。
+            // 法术回响：施法残影分裂成错位的符文碎片，随后沿弧线向外荡开。
             var echo_p = clamp(t, 0, 1);
-            for (var echo_i = 0; echo_i < 2; echo_i++)
+            var echo_fade = 1 - echo_p;
+            var echo_cx = fx.tx;
+            var echo_cy = fx.ty - 18;
+            var echo_cols = [make_color_rgb(115, 175, 245), make_color_rgb(185, 155, 250),
+                make_color_rgb(225, 215, 255), make_color_rgb(120, 220, 225)];
+
+            // 三段不闭合的回响弧，每段有不同半径与旋转方向。
+            for (var echo_arc = 0; echo_arc < 3; echo_arc++)
             {
-                var echo_r = 18 + echo_p * 82 + echo_i * 22;
-                draw_set_alpha(alpha * (1 - echo_p) * (0.7 - echo_i * 0.18));
-                draw_set_color(echo_i == 0 ? make_color_rgb(145, 205, 255) : make_color_rgb(205, 170, 255));
-                draw_circle(fx.tx, fx.ty - 14, echo_r, true);
+                var echo_start = echo_arc * 113 + t * (echo_arc == 1 ? -34 : 48);
+                var echo_r = 22 + echo_p * (55 + echo_arc * 13);
+                var echo_prev_x = echo_cx + lengthdir_x(echo_r, echo_start);
+                var echo_prev_y = echo_cy + lengthdir_y(echo_r * 0.56, echo_start);
+                for (var echo_seg = 1; echo_seg <= 8; echo_seg++)
+                {
+                    var echo_u = echo_seg / 8;
+                    var echo_a = echo_start + echo_u * (58 + echo_arc * 9);
+                    var echo_rr = echo_r + sin(echo_u * pi) * (5 + echo_arc);
+                    var echo_x = echo_cx + lengthdir_x(echo_rr, echo_a);
+                    var echo_y = echo_cy + lengthdir_y(echo_rr * 0.56, echo_a);
+                    draw_set_alpha(alpha * echo_fade * (0.16 + 0.5 * sin(echo_u * pi)));
+                    draw_set_color(echo_cols[echo_arc]);
+                    draw_line_width(echo_prev_x, echo_prev_y, echo_x, echo_y, 3.2 - echo_u * 1.8);
+                    echo_prev_x = echo_x;
+                    echo_prev_y = echo_y;
+                }
             }
+
+            // 断裂符文：短横、斜钩与菱形亮点，不使用整齐的圆形光环。
+            for (var echo_mark = 0; echo_mark < 7; echo_mark++)
+            {
+                var echo_a = echo_mark * 51 + t * (echo_mark mod 2 == 0 ? 62 : -47);
+                var echo_d = 30 + echo_p * 52 + (echo_mark mod 3) * 7;
+                var echo_x = echo_cx + lengthdir_x(echo_d, echo_a);
+                var echo_y = echo_cy + lengthdir_y(echo_d * 0.58, echo_a);
+                var echo_spin = echo_a + 90 + (echo_mark mod 2) * 35;
+                draw_set_alpha(alpha * echo_fade * 0.78);
+                draw_set_color(echo_cols[(echo_mark + 1) mod 4]);
+                draw_line_width(echo_x, echo_y,
+                    echo_x + lengthdir_x(7 + (echo_mark mod 3) * 2, echo_spin),
+                    echo_y + lengthdir_y(5 + (echo_mark mod 2) * 2, echo_spin), 1.8);
+                draw_set_color(c_white);
+                draw_circle(echo_x, echo_y, 1.3 + (echo_mark mod 2) * 0.7, false);
+            }
+
+            // 中心残影短暂分成两层，第二层稍微偏移，形成“回声”。
+            draw_set_alpha(alpha * echo_fade * 0.32);
+            draw_set_color(make_color_rgb(125, 175, 250));
+            draw_circle(echo_cx - 5 * echo_p, echo_cy + 2, 8 + echo_p * 8, false);
+            draw_set_alpha(alpha * echo_fade * 0.72);
+            draw_set_color(make_color_rgb(225, 215, 255));
+            draw_circle(echo_cx + 4 * echo_p, echo_cy - 2, 4 + echo_p * 3, false);
         }
         break;
 
@@ -1996,25 +2041,58 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         case "energy_pulse":
         case "mana_channel":
         {
-            // 费用/魔力聚集：暖金色能量与紫蓝色魔力分别沿身体向上汇流。
+            // 能量/魔力不再表现为相同圆点：能量是金色碎光上涌，魔力是紫蓝丝带盘绕。
             var channel_p = clamp(t, 0, 1);
             var channel_fade = clamp((channel_p - 0.76) / 0.24, 0, 1);
-            var channel_col = (fx.kind == "energy_pulse")
-                ? make_color_rgb(255, 205, 100) : make_color_rgb(160, 145, 255);
+            var channel_energy = (fx.kind == "energy_pulse");
+            var channel_cols = channel_energy
+                ? [make_color_rgb(210, 125, 45), make_color_rgb(255, 190, 75), make_color_rgb(255, 235, 165), make_color_rgb(255, 250, 220)]
+                : [make_color_rgb(85, 95, 205), make_color_rgb(145, 125, 245), make_color_rgb(195, 180, 255), make_color_rgb(225, 225, 255)];
+
             for (var channel_i = 0; channel_i < 6; channel_i++)
             {
-                var channel_x = fx.tx + lengthdir_x(48, channel_i * 60 + channel_p * 120);
-                var channel_y = fx.ty + 35 - channel_p * 100 + sin(t * 16 + channel_i) * 8;
-                draw_set_alpha(alpha * (1 - channel_fade) * 0.85);
-                draw_set_color(channel_col);
-                draw_circle(channel_x, channel_y, 4 + (channel_i mod 2) * 2, false);
-                draw_line_width(channel_x, channel_y + 12, fx.tx, fx.ty - 18, 2);
+                var channel_phase = t * (channel_energy ? 115 : 82) + channel_i * 59;
+                var channel_side = (channel_i mod 2 == 0) ? -1 : 1;
+                var channel_start_x = fx.tx + channel_side * (35 + (channel_i mod 3) * 8);
+                var channel_start_y = fx.ty + 42 + (channel_i mod 2) * 12;
+                var channel_prev_x = channel_start_x;
+                var channel_prev_y = channel_start_y;
+                for (var channel_j = 1; channel_j <= 7; channel_j++)
+                {
+                    var channel_u = channel_j / 7;
+                    var channel_x = fx.tx + channel_side * (35 * (1 - channel_u))
+                        + sin(channel_phase + channel_u * 155) * (channel_energy ? 5 : 12) * (1 - channel_u * 0.35);
+                    var channel_y = fx.ty + 42 - channel_u * 104
+                        + cos(channel_phase * 0.7 + channel_u * 110) * 4;
+                    draw_set_alpha(alpha * (1 - channel_fade) * (0.18 + 0.5 * sin(channel_u * pi)));
+                    draw_set_color(channel_cols[(channel_i + channel_j) mod 4]);
+                    draw_line_width(channel_prev_x, channel_prev_y, channel_x, channel_y,
+                        (channel_energy ? 3.4 : 4.2) * (1 - channel_u * 0.72));
+                    channel_prev_x = channel_x;
+                    channel_prev_y = channel_y;
+                }
+
+                // 每道流光末端有不同形狀的能量碎片。
+                draw_set_alpha(alpha * (1 - channel_fade) * 0.82);
+                draw_set_color(channel_cols[channel_i mod 4]);
+                if (channel_i mod 3 == 0)
+                    draw_triangle(channel_prev_x - 3, channel_prev_y + 3, channel_prev_x + 4, channel_prev_y,
+                        channel_prev_x + 1, channel_prev_y - 7, false);
+                else
+                    draw_ellipse(channel_prev_x - 2, channel_prev_y - 4, channel_prev_x + 2, channel_prev_y + 4, false);
+                draw_set_color(c_white);
+                draw_circle(channel_prev_x, channel_prev_y, 1.2, false);
             }
-            draw_set_alpha(alpha * (1 - channel_fade) * 0.45);
-            draw_set_color(channel_col);
-            draw_circle(fx.tx, fx.ty - 18, 48 + sin(t * 18) * 5, true);
+
+            // 汇聚核心：金色能量呈短促脉冲；紫蓝魔力则有偏心双层光核。
+            draw_set_alpha(alpha * (1 - channel_fade) * 0.38);
+            draw_set_color(channel_cols[1]);
+            draw_circle(fx.tx, fx.ty - 18, (channel_energy ? 20 : 27) + sin(t * 18) * 4, true);
+            draw_set_alpha(alpha * (1 - channel_fade) * 0.88);
+            draw_set_color(channel_cols[2]);
+            draw_circle(fx.tx + (channel_energy ? 0 : 5), fx.ty - 18, channel_energy ? 5 : 7, false);
             draw_set_color(c_white);
-            draw_circle(fx.tx, fx.ty - 18, 8, false);
+            draw_circle(fx.tx - 2, fx.ty - 20, 2.2, false);
         }
         break;
 
