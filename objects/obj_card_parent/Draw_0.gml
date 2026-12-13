@@ -21,10 +21,16 @@ if (variable_instance_exists(id, "merge_fx_start_time")
             draw_circle(x, y, ring_radius, true);
         }
 
-        // 中心闪光与八道放射光线。
-        draw_set_alpha(0.75 * merge_fade);
-        draw_set_color(make_color_rgb(255, 245, 190));
-        draw_circle(x, y, 8 + 22 * merge_fade, true);
+        // 中心柔和光团与一圈亮核。
+        draw_set_alpha(0.16 * merge_fade);
+        draw_set_color(make_color_rgb(255, 205, 90));
+        draw_circle(x, y, 30 + 12 * merge_fade, false);
+        draw_set_alpha(0.9 * merge_fade);
+        draw_set_color(make_color_rgb(255, 250, 215));
+        draw_circle(x, y, 5 + 7 * merge_fade, false);
+
+        // 八道放射光线。
+
 
         for (var ray = 0; ray < 8; ray++)
         {
