@@ -189,7 +189,7 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
             hand_alive_step = hand_alive_step && array_length(live_fire_cards_step) > 0;
 
             // Phase 1: 手牌火球从真实卡牌位置飞出 (0-10帧)
-            if (sf_t < 10)
+            if (sf_t < merge_fire_timing.hand_end)
             {
                 var hand_show = min(inf.hand_count, max_fire_show);
                 for (var hi = 0; hi < hand_show; hi++)
@@ -204,7 +204,7 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
                     {
                         h_sx = gather_x; h_sy = gather_y - 120;
                     }
-                    var h_u = sf_t / 10;
+                    var h_u = sf_t / merge_fire_timing.hand_end;
                     var h_x = lerp(h_sx, h_sx + 20, h_u);
                     var h_y = lerp(h_sy, h_sy - 50, h_u);
                     if (sf_t mod 2 == 0) vfx_burst_fire(h_x, h_y, 2, 0.6);
@@ -212,14 +212,14 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
             }
 
             // Phase 2: 抽/弃牌堆火球飞来 (8-16帧)
-            if (sf_t >= 8 && sf_t < 16)
+            if (sf_t >= merge_fire_timing.deck_start && sf_t < merge_fire_timing.deck_end)
             {
                 var deck_show = min(inf.deck_count, max_fire_show);
                 for (var di = 0; di < deck_show; di++)
                 {
                     var d_start_x = 100 + di * 24;
                     var d_start_y = 200;
-                    var d_u = clamp((sf_t - 8) / 8, 0, 1);
+                    var d_u = clamp((sf_t - merge_fire_timing.deck_start) / (merge_fire_timing.deck_end - merge_fire_timing.deck_start), 0, 1);
                     var d_x = lerp(d_start_x, d_start_x + 40, d_u);
                     var d_y = lerp(d_start_y, d_start_y + 30, d_u);
                     if (sf_t mod 2 == 0) vfx_burst_fire(d_x, d_y, 1, 0.5);
@@ -229,7 +229,7 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
                 {
                     var dc_start_x = room_width - 100 - dci * 24;
                     var dc_start_y = 200;
-                    var dc_u = clamp((sf_t - 9) / 7, 0, 1);
+                    var dc_u = clamp((sf_t - merge_fire_timing.deck_start - 1) / (merge_fire_timing.deck_end - merge_fire_timing.deck_start - 1), 0, 1);
                     var dc_x = lerp(dc_start_x, dc_start_x - 40, dc_u);
                     var dc_y = lerp(dc_start_y, dc_start_y + 30, dc_u);
                     if (sf_t mod 2 == 1) vfx_burst_fire(dc_x, dc_y, 1, 0.5);
@@ -237,10 +237,10 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
             }
 
             // Phase 3: 所有火球在苏灵兮头顶环绕旋转 (16-28帧)
-            if (sf_t >= 16 && sf_t < 28)
+            if (sf_t >= merge_fire_timing.orbit_start && sf_t < merge_fire_timing.orbit_end)
             {
                 var total_show = min(inf.total, max_fire_show);
-                var orbit_t = (sf_t - 16) / 12;  // 0→1
+                var orbit_t = (sf_t - merge_fire_timing.orbit_start) / (merge_fire_timing.orbit_end - merge_fire_timing.orbit_start);  // 0→1
                 var orbit_speed = 8 * 3.14159265;  // 转 4 圈
                 var orbit_radius = 60 + sin(orbit_t * 3.14159265) * 10;  // 椭圆变化
                 for (var oi = 0; oi < total_show; oi++)
@@ -254,10 +254,10 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
             }
 
             // Phase 4: 火球从环绕位置飞向聚点，一边飞一边燃烧 (28-42帧)
-            if (sf_t >= 28 && sf_t < 42)
+            if (sf_t >= merge_fire_timing.orbit_end && sf_t < merge_fire_timing.gather_burst_start)
             {
                 var total_show2 = min(inf.total, max_fire_show);
-                var fly_t = (sf_t - 28) / 14;  // 0→1
+                var fly_t = (sf_t - merge_fire_timing.orbit_end) / (merge_fire_timing.gather_burst_start - merge_fire_timing.orbit_end);  // 0→1
                 // 所有火球先环绕最后一点然后一起飞向聚点
                 var fly_speed = 4 * 3.14159265;
                 for (var fi = 0; fi < total_show2; fi++)
@@ -275,7 +275,7 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
             }
 
             // Phase 5: 聚点剧烈燃烧膨胀 (42-54帧)
-            if (sf_t >= 42 && sf_t < 54)
+            if (sf_t >= merge_fire_timing.gather_burst_start && sf_t < merge_fire_timing.launch_frame)
             {
                 vfx_burst_fire(gather_x + random_range(-25, 25), gather_y + random_range(-15, 15),
                     4 + inf.total / 2, 1.8);
@@ -284,14 +284,14 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
         }
 
         // ===== 超级火球发射后：原有的飞行 + 命中逻辑 =====
-        if (sf_t >= 54 && fx_t < 0.7)
+        if (sf_t >= merge_fire_timing.launch_frame && fx_t < merge_fire_timing.hit_ratio)
         {
-            var sf_x = lerp(active_vfx.sx, active_vfx.tx, (sf_t - 54) / (sf_duration * 0.7 - 54));
+            var sf_x = lerp(active_vfx.sx, active_vfx.tx, (sf_t - merge_fire_timing.launch_frame) / (sf_duration * merge_fire_timing.hit_ratio - merge_fire_timing.launch_frame));
             var sf_y = lerp(active_vfx.sy, active_vfx.ty, (sf_t - 54) / (sf_duration * 0.7 - 54));
             vfx_burst_fire(sf_x, sf_y, 8, 2);
         }
         // 命中爆炸（要确保不早于 54 帧之后才会触发）
-        var sf_hit_frame = max(floor(sf_duration * 0.7), 56);
+        var sf_hit_frame = max(floor(sf_duration * merge_fire_timing.hit_ratio), merge_fire_timing.hit_min_frame);
         if (sf_t == sf_hit_frame)
         {
             vfx_burst_explosion(active_vfx.tx, active_vfx.ty, 70, "fire");
