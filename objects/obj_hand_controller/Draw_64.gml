@@ -904,7 +904,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                     var arc_u = arc_i / 16;
                     var arc_side = (arc_u - 0.5) * 2;
                     var arc_forward = (1 - arc_side * arc_side) * 25;
-                    var arc_width = sin(arc_u * pi) * 1;
+                    var arc_width = sin(arc_u * 3.14159265) * 1;
                     var arc_x = slash_x + lengthdir_x(112 * arc_side, slash_angle + 90)
                         + lengthdir_x(arc_forward, slash_angle);
                     var arc_y = slash_y + lengthdir_y(112 * arc_side, slash_angle + 90)
@@ -913,9 +913,9 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                     {
                         draw_set_alpha(alpha * (1 - first_phase * 0.25));
                         draw_set_color(make_color_rgb(45, 205, 235));
-                        draw_line_width(arc_prev_x, arc_prev_y, arc_x, arc_y, 16 * sin(arc_u * pi) + 2);
+                        draw_line_width(arc_prev_x, arc_prev_y, arc_x, arc_y, 16 * sin(arc_u * 3.14159265) + 2);
                         draw_set_color(make_color_rgb(210, 255, 255));
-                        draw_line_width(arc_inner_prev_x, arc_inner_prev_y, arc_x, arc_y, 4 * sin(arc_u * pi) + 1);
+                        draw_line_width(arc_inner_prev_x, arc_inner_prev_y, arc_x, arc_y, 4 * sin(arc_u * 3.14159265) + 1);
                     }
                     arc_prev_x = arc_x;
                     arc_prev_y = arc_y;
@@ -959,9 +959,9 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                     {
                         draw_set_alpha(alpha * (1 - second_phase * 0.2));
                         draw_set_color(make_color_rgb(125, 235, 255));
-                        draw_line_width(second_prev_x, second_prev_y, second_arc_x, second_arc_y, 12 * sin(second_u * pi) + 2);
+                        draw_line_width(second_prev_x, second_prev_y, second_arc_x, second_arc_y, 12 * sin(second_u * 3.14159265) + 2);
                         draw_set_color(c_white);
-                        draw_line_width(second_prev_x, second_prev_y, second_arc_x, second_arc_y, 3 * sin(second_u * pi) + 1);
+                        draw_line_width(second_prev_x, second_prev_y, second_arc_x, second_arc_y, 3 * sin(second_u * 3.14159265) + 1);
                     }
                     second_prev_x = second_arc_x;
                     second_prev_y = second_arc_y;
