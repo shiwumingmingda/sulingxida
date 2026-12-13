@@ -3334,21 +3334,45 @@ function card_play_effects(_card, _target, _enemy)
         {
             var rock_owner = instance_exists(_target) ? _target : obj_hand_controller.char_1;
             if (instance_exists(rock_owner))
+            {
                 obj_hand_controller.card_vfx_add("rock_shield", rock_owner);
+                var rock_merge_level = card_merge_level(_card);
+                if (rock_merge_level > 0)
+                    obj_hand_controller.card_vfx_add("starter_upgrade", rock_owner,
+                        obj_hand_controller.char_1, false, rock_merge_level, _card.card_id);
+            }
         }
         break;
 
         case 1:
+        {
             obj_hand_controller.card_vfx_add("fireball", _enemy);
-            break;
+            var fire_merge_level = card_merge_level(_card);
+            if (fire_merge_level > 0)
+                obj_hand_controller.card_vfx_add("starter_upgrade", _enemy,
+                    obj_hand_controller.char_1, false, fire_merge_level, _card.card_id);
+        }
+        break;
 
         case 2:
+        {
             obj_hand_controller.card_vfx_add("wind_blade", _enemy);
-            break;
+            var wind_merge_level = card_merge_level(_card);
+            if (wind_merge_level > 0)
+                obj_hand_controller.card_vfx_add("starter_upgrade", _enemy,
+                    obj_hand_controller.char_1, false, wind_merge_level, _card.card_id);
+        }
+        break;
 
         case 3:
+        {
             obj_hand_controller.card_vfx_add("frost_fall", _enemy);
-            break;
+            var frost_merge_level = card_merge_level(_card);
+            if (frost_merge_level > 0)
+                obj_hand_controller.card_vfx_add("starter_upgrade", _enemy,
+                    obj_hand_controller.char_1, false, frost_merge_level, _card.card_id);
+        }
+        break;
 
         case 19:
             obj_hand_controller.card_vfx_add("ignite", _enemy);
