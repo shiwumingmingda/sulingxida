@@ -107,8 +107,8 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false)
     // 霜落从目标左上方的高空斜向落下，而不是从苏灵兮身边发射。
     if (_kind == "frost_fall")
     {
-        sx = tx - 280;
-        sy = ty - 420;
+        sx = tx - 360;
+        sy = ty - 620;
     }
 
     var ally_x = instance_exists(_ally) ? _ally.x : sx;
@@ -117,9 +117,9 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false)
     if (!instance_exists(_target) && !instance_exists(_ally)) return;
 
     var duration = 28;
-    if (_kind == "wind_blade") duration = 36;
-    if (_kind == "frost_fall") duration = 44;
-    if (_kind == "cover_casting" && _complex) duration = 42;
+    if (_kind == "wind_blade") duration = 42;
+    if (_kind == "frost_fall") duration = 54;
+    if (_kind == "cover_casting" && _complex) duration = 50;
 
     card_vfx[array_length(card_vfx)] = {
         kind: _kind,
