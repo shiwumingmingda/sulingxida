@@ -690,10 +690,11 @@ if (pile_view_active)
         "共 " + string(array_length(pile_view_cards)) + " 张 · 使用鼠标滚轮浏览");
 
     var cols = pile_view_columns;
-    var card_w = 76;
-    var card_h = 112;
-    var gap_x = min(card_w + 28, (room_width - 80) / cols);
-    var gap_y = max(card_h + 20, 132);
+    var sample_w = 76;
+    if (array_length(pile_view_cards) > 0 && instance_exists(pile_view_cards[0]))
+        sample_w = sprite_get_width(pile_view_cards[0].sprite_index) * pile_view_card_scale;
+    var gap_x = min(sample_w + 24, (room_width - 80) / cols);
+    var gap_y = pile_view_row_height;
     var start_y = 165;
 
     for (var i = 0; i < array_length(pile_view_cards); i++)
