@@ -2258,6 +2258,104 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 }
 
 // ============================================================
+// 苏灵兮初始牌三合一：共鸣、汇聚、融合光爆的独立视觉层。
+// ============================================================
+for (var merge_draw_i = 0; merge_draw_i < array_length(merge_sequences); merge_draw_i++)
+{
+    var draw_seq = merge_sequences[merge_draw_i];
+    var merge_p = clamp((current_time - draw_seq.start_time) / max(1, draw_seq.duration), 0, 1);
+    var merge_alpha = 1;
+
+    if (merge_p < 0.25)
+    {
+        // 第一阶段：三枚共鸣光环分别围绕三张牌，细线连接彼此。
+        var resonance_p = merge_p / 0.25;
+        for (var resonance_i = 0; resonance_i < array_length(draw_seq.cards); resonance_i++)
+        {
+            var resonance_card = draw_seq.cards[resonance_i].card;
+            if (!instance_exists(resonance_card)) continue;
+            var resonance_r = 34 + sin(resonance_p * pi * 2 + resonance_i * 2) * 5;
+            draw_set_alpha(0.72);
+            draw_set_color(make_color_rgb(135, 205, 255));
+            draw_circle(resonance_card.x, resonance_card.y, resonance_r, true);
+            draw_set_alpha(0.8);
+            draw_set_color(make_color_rgb(220, 240, 255));
+            draw_circle(resonance_card.x, resonance_card.y, 4 + sin(resonance_p * pi * 4) * 1.5, false);
+        }
+        draw_set_alpha(0.45);
+        draw_set_color(make_color_rgb(160, 215, 255));
+        for (var resonance_link = 0; resonance_link < 3; resonance_link++)
+        {
+            var link_a = draw_seq.cards[resonance_link].card;
+            var link_b = draw_seq.cards[(resonance_link + 1) mod 3].card;
+            if (instance_exists(link_a) && instance_exists(link_b))
+                draw_line_width(link_a.x, link_a.y, link_b.x, link_b.y, 2);
+        }
+    }
+    else if (merge_p < 0.78)
+    {
+        // 第二阶段：能量丝线被牵引至中心，中心符环逐渐收紧。
+        var gather_p = (merge_p - 0.25) / 0.53;
+        var gather_ease = 1 - power(1 - gather_p, 2);
+        var gather_r = lerp(72, 22, gather_ease);
+        draw_set_alpha(0.55 * (1 - gather_ease * 0.35));
+        draw_set_color(make_color_rgb(100, 185, 255));
+        draw_circle(draw_seq.center_x, draw_seq.center_y, gather_r, true);
+        draw_set_alpha(0.85);
+        draw_set_color(make_color_rgb(195, 230, 255));
+        draw_circle(draw_seq.center_x, draw_seq.center_y, gather_r * 0.52, true);
+
+        for (var gather_i = 0; gather_i < array_length(draw_seq.cards); gather_i++)
+        {
+            var gather_card = draw_seq.cards[gather_i].card;
+            if (!instance_exists(gather_card)) continue;
+            draw_set_alpha(0.75);
+            draw_set_color(make_color_rgb(145, 210, 255));
+            draw_line_width(gather_card.x, gather_card.y, draw_seq.center_x, draw_seq.center_y, 3);
+            for (var gather_dot = 0; gather_dot < 3; gather_dot++)
+            {
+                var dot_t = frac(gather_p * 1.7 + gather_dot * 0.31 + gather_i * 0.17);
+                var dot_x = lerp(gather_card.x, draw_seq.center_x, dot_t);
+                var dot_y = lerp(gather_card.y, draw_seq.center_y, dot_t);
+                draw_set_alpha(0.9);
+                draw_set_color(c_white);
+                draw_circle(dot_x, dot_y, 2.5 + (1 - dot_t) * 2, false);
+            }
+        }
+    }
+    else
+    {
+        // 第三阶段：中心先凝成亮核，再迅速向外绽放成融合光爆。
+        var burst_p = (merge_p - 0.78) / 0.22;
+        var burst_radius = 18 + burst_p * 118;
+        var burst_fade = 1 - burst_p;
+        draw_set_alpha(0.24 * burst_fade);
+        draw_set_color(make_color_rgb(115, 185, 255));
+        draw_circle(draw_seq.center_x, draw_seq.center_y, burst_radius, false);
+        draw_set_alpha(0.9 * burst_fade);
+        draw_set_color(make_color_rgb(225, 245, 255));
+        draw_circle(draw_seq.center_x, draw_seq.center_y, max(2, 20 * (1 - burst_p)), false);
+        draw_set_alpha(0.85 * burst_fade);
+        draw_set_color(make_color_rgb(175, 220, 255));
+        for (var burst_ray = 0; burst_ray < 12; burst_ray++)
+        {
+            var burst_angle = burst_ray * 30 + burst_p * 15;
+            var ray_inner = 12 + burst_p * 18;
+            var ray_outer = 28 + burst_p * 105;
+            draw_line_width(
+                draw_seq.center_x + lengthdir_x(ray_inner, burst_angle),
+                draw_seq.center_y + lengthdir_y(ray_inner, burst_angle),
+                draw_seq.center_x + lengthdir_x(ray_outer, burst_angle),
+                draw_seq.center_y + lengthdir_y(ray_outer, burst_angle),
+                max(1, 4 * burst_fade)
+            );
+        }
+    }
+}
+draw_set_alpha(1);
+draw_set_color(c_white);
+
+// ============================================================
 // 粒子系统绘制（在 card_vfx 之后）
 // 使用加法混合模式实现真正的发光效果
 // ============================================================
