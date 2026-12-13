@@ -1407,25 +1407,80 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "frost_guard":
         {
-            // 霜雨蓄势：冰晶在角色周围升起，形成短暂的寒霜环。
-            var frost_p = clamp(t, 0, 1);
-            var frost_fade = clamp((frost_p - 0.78) / 0.22, 0, 1);
-            for (var frost_i = 0; frost_i < 10; frost_i++)
+            // 冰寒·落雨：寒气先在角色上方凝成冰云，随后悬起一圈朝下的冰棱，
+            // 冰棱向外散开并落下细密冰雨，表示下一张霜落将扩散至所有敌人。
+            var rain_p = clamp(t, 0, 1);
+            var rain_fade = clamp((rain_p - 0.78) / 0.22, 0, 1);
+            var rain_alpha = alpha * (1 - rain_fade);
+            var cloud_y = fx.ty - 92;
+            var cloud_rise = clamp(rain_p / 0.22, 0, 1);
+            var cloud_breathe = sin(t * 20) * 3;
+
+            // 上方凝结的冷雾：由数段弧线组成，不做普通圆形护盾。
+            draw_set_alpha(rain_alpha * 0.18);
+            draw_set_color(make_color_rgb(70, 165, 225));
+            draw_circle(fx.tx, cloud_y, 48 + cloud_rise * 12 + cloud_breathe, false);
+            draw_set_alpha(rain_alpha * 0.62);
+            draw_set_color(make_color_rgb(150, 220, 250));
+            for (var rain_cloud_seg = 0; rain_cloud_seg < 7; rain_cloud_seg++)
             {
-                var frost_a = frost_i * 36 + frost_p * 45;
-                var frost_r = 48 + (frost_i mod 3) * 13;
-                var frost_x = fx.tx + lengthdir_x(frost_r, frost_a);
-                var frost_y = fx.ty - 10 + lengthdir_y(frost_r * 0.72, frost_a);
-                draw_set_alpha(alpha * (1 - frost_fade) * 0.85);
-                draw_set_color(make_color_rgb(110, 205, 245));
-                draw_line_width(frost_x, frost_y - 9, frost_x + 5, frost_y + 8, 3);
-                draw_line_width(frost_x - 6, frost_y, frost_x + 6, frost_y, 2);
-                draw_set_color(c_white);
-                draw_circle(frost_x, frost_y, 2, false);
+                var cloud_a1 = 198 + rain_cloud_seg * 24;
+                var cloud_a2 = cloud_a1 + 17;
+                var cloud_r = 43 + sin(t * 13 + rain_cloud_seg) * 3;
+                draw_line_width(
+                    fx.tx + lengthdir_x(cloud_r, cloud_a1),
+                    cloud_y + lengthdir_y(cloud_r * 0.42, cloud_a1),
+                    fx.tx + lengthdir_x(cloud_r, cloud_a2),
+                    cloud_y + lengthdir_y(cloud_r * 0.42, cloud_a2), 4);
             }
-            draw_set_alpha(alpha * (1 - frost_fade) * 0.35);
-            draw_set_color(make_color_rgb(130, 220, 255));
-            draw_circle(fx.tx, fx.ty - 8, 74, true);
+
+            // 冰棱围绕云层悬停，尖端朝下，轮廓逐渐清晰。
+            for (var rain_shard = 0; rain_shard < 9; rain_shard++)
+            {
+                var shard_a = rain_shard * 40 + rain_p * 16;
+                var shard_x = fx.tx + lengthdir_x(58, shard_a);
+                var shard_y = cloud_y + lengthdir_y(18, shard_a);
+                var shard_len = 18 + (rain_shard mod 3) * 6;
+                var shard_w = 5 + (rain_shard mod 2) * 2;
+                var shard_tip_x = shard_x + lengthdir_x(shard_len, 90);
+                var shard_tip_y = shard_y + lengthdir_y(shard_len, 90);
+                draw_set_alpha(rain_alpha * 0.78);
+                draw_set_color(make_color_rgb(75, 175, 235));
+                draw_triangle(shard_x - shard_w, shard_y - 3,
+                    shard_x + shard_w, shard_y - 3, shard_tip_x, shard_tip_y, false);
+                draw_set_color(make_color_rgb(205, 245, 255));
+                draw_line_width(shard_x, shard_y - 2, shard_tip_x, shard_tip_y, 2);
+            }
+
+            // 细小冰雨分批落下，轨迹从云层向外张开，避免看起来像攻击敌人的投射物。
+            for (var rain_drop = 0; rain_drop < 15; rain_drop++)
+            {
+                var drop_phase = frac(rain_p * 1.8 + rain_drop * 0.137);
+                var drop_side = (rain_drop - 7) * 12;
+                var drop_x = fx.tx + drop_side + sin(t * 17 + rain_drop * 2) * 5;
+                var drop_y = cloud_y + 12 + drop_phase * 78;
+                var drop_len = 8 + (rain_drop mod 3) * 3;
+                draw_set_alpha(rain_alpha * (0.72 - drop_phase * 0.22));
+                draw_set_color(make_color_rgb(115, 205, 250));
+                draw_line_width(drop_x, drop_y, drop_x - 3, drop_y + drop_len, 3);
+                draw_set_color(c_white);
+                draw_circle(drop_x, drop_y + drop_len, 1.8, false);
+            }
+
+            // 脚下出现淡淡的霜纹，与上方冰云呼应，强调这是持续待发的状态。
+            draw_set_alpha(rain_alpha * 0.42);
+            draw_set_color(make_color_rgb(110, 205, 245));
+            draw_circle(fx.tx, fx.ty + 34, 42 + sin(t * 18) * 4, true);
+            draw_set_alpha(rain_alpha * 0.72);
+            draw_set_color(make_color_rgb(195, 240, 255));
+            for (var rain_rune = 0; rain_rune < 6; rain_rune++)
+            {
+                var rune_a = rain_rune * 60 + rain_p * 22;
+                var rune_x = fx.tx + lengthdir_x(42, rune_a);
+                var rune_y = fx.ty + 34 + lengthdir_y(15, rune_a);
+                draw_line_width(rune_x - 5, rune_y, rune_x + 5, rune_y, 2);
+                draw_line_width(rune_x, rune_y - 5, rune_x, rune_y + 5, 2);
+            }
         }
         break;
 
