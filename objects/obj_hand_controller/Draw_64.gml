@@ -1788,26 +1788,45 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "starter_discover":
         {
-            // 初始牌发现：四张微型符牌从角色身侧展开，形成短暂扇形。
+            // 初始牌发现：四种元素灵光从角色身侧散开，不再以小矩形卡牌占位。
             var discover_p = clamp(t, 0, 1);
             var discover_fade = clamp((discover_p - 0.72) / 0.28, 0, 1);
+            var discover_cols = [make_color_rgb(255, 155, 90), make_color_rgb(120, 210, 250),
+                                 make_color_rgb(155, 225, 170), make_color_rgb(205, 165, 255)];
             for (var discover_i = 0; discover_i < 4; discover_i++)
             {
                 var discover_a = -135 + discover_i * 30;
                 var discover_r = lerp(18, 88, clamp(discover_p / 0.55, 0, 1));
                 var discover_x = fx.tx + lengthdir_x(discover_r, discover_a);
                 var discover_y = fx.ty - 30 + lengthdir_y(discover_r * 0.7, discover_a);
-                var discover_w = 13;
-                var discover_h = 22;
-                draw_set_alpha(alpha * (1 - discover_fade) * 0.72);
-                draw_set_color(make_color_rgb(93 + discover_i * 25, 135 + discover_i * 14, 190 + discover_i * 12));
-                draw_rectangle(discover_x - discover_w, discover_y - discover_h,
-                    discover_x + discover_w, discover_y + discover_h, false);
+                var discover_col = discover_cols[discover_i];
+                var discover_spin = discover_a + discover_p * 150 + discover_i * 19;
+
+                // 每道灵光由两段交错弧线和尖端光点组成，形成流动的元素花瓣。
+                var discover_prev_x = discover_x + lengthdir_x(-10, discover_spin);
+                var discover_prev_y = discover_y + lengthdir_y(-5, discover_spin);
+                for (var discover_seg = 1; discover_seg <= 5; discover_seg++)
+                {
+                    var discover_u = discover_seg / 5;
+                    var discover_curve_a = discover_spin + discover_u * 48;
+                    var discover_curve_r = 10 + 5 * sin(discover_u * pi);
+                    var discover_next_x = discover_x + lengthdir_x(discover_curve_r, discover_curve_a);
+                    var discover_next_y = discover_y + lengthdir_y(discover_curve_r * 0.55, discover_curve_a);
+                    draw_set_alpha(alpha * (1 - discover_fade) * (0.35 + 0.55 * sin(discover_u * pi)));
+                    draw_set_color(discover_col);
+                    draw_line_width(discover_prev_x, discover_prev_y, discover_next_x, discover_next_y, 3.5 - discover_u * 2);
+                    discover_prev_x = discover_next_x;
+                    discover_prev_y = discover_next_y;
+                }
+                draw_set_alpha(alpha * (1 - discover_fade) * 0.9);
                 draw_set_color(c_white);
-                draw_line_width(discover_x, discover_y - 13, discover_x, discover_y + 13, 2);
-                draw_circle(discover_x, discover_y, 3, false);
+                draw_circle(discover_x + lengthdir_x(13, discover_spin + 48),
+                            discover_y + lengthdir_y(7, discover_spin + 48), 2.5, false);
+                draw_set_alpha(alpha * (1 - discover_fade) * 0.62);
+                draw_set_color(discover_col);
+                draw_circle(discover_x, discover_y, 3.5 + sin(discover_p * 24 + discover_i) * 1.2, false);
             }
-            draw_set_alpha(alpha * (1 - discover_fade) * 0.5);
+            draw_set_alpha(alpha * (1 - discover_fade) * 0.42);
             draw_set_color(make_color_rgb(165, 210, 255));
             draw_circle(fx.tx, fx.ty - 28, 92, true);
         }
