@@ -12,7 +12,12 @@ if (pile_view_active)
     if (mouse_wheel_up()) pile_view_scroll = max(0, pile_view_scroll - 1);
     if (mouse_wheel_down())
     {
-        var visible_rows = max(1, floor((room_height - 230) / pile_view_row_height));
+        var card_h = 220;
+        if (array_length(pile_view_cards) > 0 && instance_exists(pile_view_cards[0]))
+            card_h = sprite_get_height(pile_view_cards[0].sprite_index) * pile_view_card_scale;
+        var start_y = 230;
+        var bottom_limit = room_height * 0.84;
+        var visible_rows = max(1, floor((bottom_limit - start_y - card_h * 0.5) / pile_view_row_height) + 1);
         var total_rows = ceil(array_length(pile_view_cards) / pile_view_columns);
         pile_view_scroll = min(max(0, total_rows - visible_rows), pile_view_scroll + 1);
     }
