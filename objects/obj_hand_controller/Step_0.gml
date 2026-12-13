@@ -1493,12 +1493,24 @@ if (char_is_alive(char_3) && ctype == CardType.ATTACK && attack_owner_n == 3)
 // 4. 手牌扇形排列
 // ---------------------------------
 
-// 初始牌三合一：三张牌汇聚、缩小并淡出，结束后才真正合成。
+// 初始牌三合一：共鸣浮起 → 三牌汇聚化为能量 → 中心融合光爆。
+// 动画完成前不删除任何牌，也不执行强化。
 for (var merge_i = array_length(merge_sequences) - 1; merge_i >= 0; merge_i--)
 {
     var seq = merge_sequences[merge_i];
     var progress = clamp((current_time - seq.start_time) / max(1, seq.duration), 0, 1);
-    var ease = progress * progress * (3 - 2 * progress);
+
+    // 第一阶段：三张牌各自浮起，保持完整可见，建立共鸣。
+    var float_t = clamp(progress / 0.25, 0, 1);
+    var float_wave = sin(float_t * pi);
+    
+    // 第二阶段：三张牌向中心收束，逐渐缩小并化为能量。
+    var converge_t = clamp((progress - 0.25) / 0.53, 0, 1);
+    var converge_ease = 1 - power(1 - converge_t, 3);
+
+    // 第三阶段：中心融合光爆，牌影完全融入光核。
+    var flash_t = clamp((progress - 0.78) / 0.22, 0, 1);
+    var flash_ease = flash_t * flash_t * (3 - 2 * flash_t);
 
     for (var merge_j = 0; merge_j < array_length(seq.cards); merge_j++)
     {
@@ -1506,16 +1518,43 @@ for (var merge_i = array_length(merge_sequences) - 1; merge_i >= 0; merge_i--)
         var mc = item.card;
         if (!instance_exists(mc)) continue;
 
-        var side_offset = (merge_j - 1) * (1 - ease) * 13;
-        mc.x = lerp(item.sx, seq.center_x + side_offset, ease);
-        mc.y = lerp(item.sy, seq.center_y, ease);
-        mc.image_xscale = lerp(item.scale_x, item.scale_x * 0.08, ease);
-        mc.image_yscale = lerp(item.scale_y, item.scale_y * 0.08, ease);
-        mc.image_alpha = item.alpha * (1 - ease);
+        var float_x = item.sx + sin(float_t * pi + merge_j * 2.1) * 5;
+        var float_y = item.sy - 24 * float_wave;
+
+        var converge_x = lerp(float_x, seq.center_x + (merge_j - 1) * 13 * (1 - converge_ease), converge_ease);
+        var converge_y = lerp(float_y, seq.center_y, converge_ease);
+
+        if (progress < 0.25)
+        {
+            mc.x = float_x;
+            mc.y = float_y;
+            mc.image_xscale = item.scale_x * (1 + 0.025 * float_wave);
+            mc.image_yscale = item.scale_y * (1 + 0.025 * float_wave);
+            mc.image_alpha = item.alpha;
+        }
+        else if (progress < 0.78)
+        {
+            mc.x = converge_x;
+            mc.y = converge_y;
+            var card_scale = lerp(1, 0.10, converge_ease);
+            mc.image_xscale = item.scale_x * card_scale;
+            mc.image_yscale = item.scale_y * card_scale;
+            mc.image_alpha = lerp(item.alpha, 0.22, converge_ease);
+        }
+        else
+        {
+            mc.x = seq.center_x;
+            mc.y = seq.center_y;
+            var final_scale = lerp(0.10, 0.015, flash_ease);
+            mc.image_xscale = item.scale_x * final_scale;
+            mc.image_yscale = item.scale_y * final_scale;
+            mc.image_alpha = 0.22 * (1 - flash_ease);
+        }
     }
 
     if (progress >= 1)
     {
+        // 只有完整播放完三阶段后，才真正移除另外两张牌并强化保留牌。
         for (var merge_k = 0; merge_k < array_length(seq.cards); merge_k++)
         {
             var finished_card = seq.cards[merge_k].card;
@@ -1531,9 +1570,6 @@ for (var merge_i = array_length(merge_sequences) - 1; merge_i >= 0; merge_i--)
         {
             seq.best.merge_anim_active = false;
             seq.best.image_alpha = 1;
-            seq.best.image_xscale = seq.cards[0].scale_x;
-            seq.best.image_yscale = seq.cards[0].scale_y;
-            // 保留牌使用自己的原始缩放，避免三张牌尺寸不同导致跳变。
             for (var restore_i = 0; restore_i < array_length(seq.cards); restore_i++)
             {
                 if (seq.cards[restore_i].card == seq.best)
@@ -1548,7 +1584,7 @@ for (var merge_i = array_length(merge_sequences) - 1; merge_i >= 0; merge_i--)
             card_double_effects(seq.best);
             if (seq.reading_bonus) seq.best.reading_bonus = true;
             seq.best.merge_fx_start_time = current_time;
-            seq.best.merge_fx_duration = 260;
+            seq.best.merge_fx_duration = 420;
         }
         array_delete(merge_sequences, merge_i, 1);
     }
