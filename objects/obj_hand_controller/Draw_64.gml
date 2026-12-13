@@ -1355,6 +1355,181 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         }
         break;
 
+        case "frost_guard":
+        {
+            // 霜雨蓄势：冰晶在角色周围升起，形成短暂的寒霜环。
+            var frost_p = clamp(t, 0, 1);
+            var frost_fade = clamp((frost_p - 0.78) / 0.22, 0, 1);
+            for (var frost_i = 0; frost_i < 10; frost_i++)
+            {
+                var frost_a = frost_i * 36 + frost_p * 45;
+                var frost_r = 48 + (frost_i mod 3) * 13;
+                var frost_x = fx.tx + lengthdir_x(frost_r, frost_a);
+                var frost_y = fx.ty - 10 + lengthdir_y(frost_r * 0.72, frost_a);
+                draw_set_alpha(alpha * (1 - frost_fade) * 0.85);
+                draw_set_color(make_color_rgb(110, 205, 245));
+                draw_line_width(frost_x, frost_y - 9, frost_x + 5, frost_y + 8, 3);
+                draw_line_width(frost_x - 6, frost_y, frost_x + 6, frost_y, 2);
+                draw_set_color(c_white);
+                draw_circle(frost_x, frost_y, 2, false);
+            }
+            draw_set_alpha(alpha * (1 - frost_fade) * 0.35);
+            draw_set_color(make_color_rgb(130, 220, 255));
+            draw_circle(fx.tx, fx.ty - 8, 74, true);
+        }
+        break;
+
+        case "fire_volley":
+        {
+            // 火凝连珠：五枚火星依次点亮，沿弧线飞向前方。
+            var volley_p = clamp(t, 0, 1);
+            for (var volley_i = 0; volley_i < 5; volley_i++)
+            {
+                var volley_local = clamp(volley_p * 1.45 - volley_i * 0.17, 0, 1);
+                if (volley_local <= 0) continue;
+                var volley_x = lerp(fx.tx + 24, fx.tx + 175, volley_local);
+                var volley_y = lerp(fx.ty - 22, fx.ty - 18, volley_local)
+                    - sin(volley_local * 180) * 34;
+                draw_set_alpha(alpha * (1 - volley_local * 0.7));
+                draw_set_color(make_color_rgb(255, 85, 25));
+                draw_circle(volley_x, volley_y, 10, false);
+                draw_set_color(make_color_rgb(255, 205, 95));
+                draw_circle(volley_x, volley_y, 5, false);
+                draw_set_color(c_white);
+                draw_circle(volley_x - 2, volley_y - 2, 2, false);
+            }
+        }
+        break;
+
+        case "element_ember":
+        {
+            // 元素余烬：不同颜色的微小火种留在角色周围，逐渐升空。
+            var ember_p = clamp(t, 0, 1);
+            var ember_fade = clamp((ember_p - 0.78) / 0.22, 0, 1);
+            for (var ember_i = 0; ember_i < 12; ember_i++)
+            {
+                var ember_a = ember_i * 30 + ember_p * 42;
+                var ember_r = 30 + (ember_i mod 4) * 16;
+                var ember_x = fx.tx + lengthdir_x(ember_r, ember_a);
+                var ember_y = fx.ty + 24 - ember_p * (28 + (ember_i mod 3) * 9)
+                    + lengthdir_y(ember_r * 0.45, ember_a);
+                var ember_col = (ember_i mod 3 == 0) ? make_color_rgb(255, 145, 65)
+                    : ((ember_i mod 3 == 1) ? make_color_rgb(115, 205, 245) : make_color_rgb(235, 205, 125));
+                draw_set_alpha(alpha * (1 - ember_fade) * 0.85);
+                draw_set_color(ember_col);
+                draw_circle(ember_x, ember_y, 3 + (ember_i mod 2) * 2, false);
+            }
+        }
+        break;
+
+        case "card_retain":
+        {
+            // 保留/友谊：几张半透明符牌被柔和的光线串联，随后安定在角色身边。
+            var retain_p = clamp(t, 0, 1);
+            var retain_fade = clamp((retain_p - 0.8) / 0.2, 0, 1);
+            for (var retain_i = 0; retain_i < 5; retain_i++)
+            {
+                var retain_a = -120 + retain_i * 30;
+                var retain_x = fx.tx + lengthdir_x(58, retain_a);
+                var retain_y = fx.ty - 22 + lengthdir_y(38, retain_a);
+                draw_set_alpha(alpha * (1 - retain_fade) * 0.68);
+                draw_set_color(make_color_rgb(175, 205, 245));
+                draw_rectangle(retain_x - 8, retain_y - 13, retain_x + 8, retain_y + 13, false);
+                draw_set_color(c_white);
+                draw_line_width(retain_x, retain_y - 7, retain_x, retain_y + 7, 2);
+                if (retain_i < 4)
+                {
+                    var next_a = -120 + (retain_i + 1) * 30;
+                    draw_line_width(retain_x, retain_y,
+                        fx.tx + lengthdir_x(58, next_a),
+                        fx.ty - 22 + lengthdir_y(38, next_a), 1);
+                }
+            }
+        }
+        break;
+
+        case "starter_rush":
+        {
+            // 初始牌涌现：四道不同颜色的元素流从角色周围汇聚，再向外绽开。
+            var rush_p = clamp(t, 0, 1);
+            var rush_fade = clamp((rush_p - 0.78) / 0.22, 0, 1);
+            for (var rush_i = 0; rush_i < 4; rush_i++)
+            {
+                var rush_a = rush_i * 90 + rush_p * 180;
+                var rush_r = lerp(92, 34, rush_p);
+                var rush_x = fx.tx + lengthdir_x(rush_r, rush_a);
+                var rush_y = fx.ty - 12 + lengthdir_y(rush_r * 0.65, rush_a);
+                var rush_col = [make_color_rgb(255, 145, 75), make_color_rgb(120, 210, 245),
+                    make_color_rgb(170, 220, 150), make_color_rgb(190, 165, 255)][rush_i];
+                draw_set_alpha(alpha * (1 - rush_fade) * 0.85);
+                draw_set_color(rush_col);
+                draw_line_width(rush_x, rush_y, fx.tx, fx.ty - 12, 4);
+                draw_circle(rush_x, rush_y, 6, false);
+            }
+        }
+        break;
+
+        case "countdown_magic":
+        {
+            // 倒计时法术：环形刻度逆向转动，中央光点逐渐明亮。
+            var clock_p = clamp(t, 0, 1);
+            var clock_fade = clamp((clock_p - 0.8) / 0.2, 0, 1);
+            draw_set_alpha(alpha * (1 - clock_fade) * 0.55);
+            draw_set_color(make_color_rgb(150, 170, 235));
+            draw_circle(fx.tx, fx.ty - 24, 58 + sin(t * 18) * 3, true);
+            for (var clock_i = 0; clock_i < 12; clock_i++)
+            {
+                var clock_a = clock_i * 30 - clock_p * 240;
+                var clock_x1 = fx.tx + lengthdir_x(48, clock_a);
+                var clock_y1 = fx.ty - 24 + lengthdir_y(48, clock_a);
+                var clock_x2 = fx.tx + lengthdir_x(58, clock_a);
+                var clock_y2 = fx.ty - 24 + lengthdir_y(58, clock_a);
+                draw_set_alpha(alpha * (1 - clock_fade) * 0.85);
+                draw_set_color(make_color_rgb(195, 205, 255));
+                draw_line_width(clock_x1, clock_y1, clock_x2, clock_y2, 3);
+            }
+            draw_set_alpha(alpha * (1 - clock_fade));
+            draw_set_color(c_white);
+            draw_circle(fx.tx, fx.ty - 24, 7 + sin(t * 20) * 3, false);
+        }
+        break;
+
+        case "hearth_light":
+        {
+            // 明焰与烛火：一簇稳定的暖光在角色身前点燃，外层光晕缓慢扩散。
+            var hearth_p = clamp(t, 0, 1);
+            var hearth_fade = clamp((hearth_p - 0.78) / 0.22, 0, 1);
+            var hearth_x = fx.tx + 30;
+            var hearth_y = fx.ty - 26;
+            draw_set_alpha(alpha * (1 - hearth_fade) * 0.25);
+            draw_set_color(make_color_rgb(255, 155, 55));
+            draw_circle(hearth_x, hearth_y, 48 + sin(t * 16) * 5, false);
+            draw_set_alpha(alpha * (1 - hearth_fade));
+            draw_set_color(make_color_rgb(255, 110, 35));
+            draw_triangle(hearth_x - 13, hearth_y + 17, hearth_x, hearth_y - 29 - sin(t * 18) * 5,
+                hearth_x + 13, hearth_y + 17, false);
+            draw_set_color(make_color_rgb(255, 215, 120));
+            draw_triangle(hearth_x - 6, hearth_y + 12, hearth_x, hearth_y - 14,
+                hearth_x + 6, hearth_y + 12, false);
+            draw_set_color(c_white);
+            draw_circle(hearth_x, hearth_y + 5, 4, false);
+        }
+        break;
+
+        case "spell_echo":
+        {
+            // 法术回响：两层错位的符环向外扩散，象征技能再次结算。
+            var echo_p = clamp(t, 0, 1);
+            for (var echo_i = 0; echo_i < 2; echo_i++)
+            {
+                var echo_r = 18 + echo_p * 82 + echo_i * 22;
+                draw_set_alpha(alpha * (1 - echo_p) * (0.7 - echo_i * 0.18));
+                draw_set_color(echo_i == 0 ? make_color_rgb(145, 205, 255) : make_color_rgb(205, 170, 255));
+                draw_circle(fx.tx, fx.ty - 14, echo_r, true);
+            }
+        }
+        break;
+
         case "focus_aura":
         {
             // 专注：细密光环由散乱逐渐归于角色眉心，表现注意力凝聚。
