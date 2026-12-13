@@ -2024,6 +2024,80 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         }
         break;
 
+        case "friendship_oath":
+        {
+            // 友谊：四枚初始元素印记依次显现，随后由誓约丝线连接到苏灵兮。
+            var oath_p = clamp(t, 0, 1);
+            var oath_fade = clamp((oath_p - 0.84) / 0.16, 0, 1);
+            var oath_cx = fx.tx;
+            var oath_cy = fx.ty - 28;
+            var oath_cols = [make_color_rgb(244, 139, 165), make_color_rgb(235, 190, 112),
+                make_color_rgb(145, 202, 238), make_color_rgb(177, 213, 178)];
+            var oath_highs = [make_color_rgb(255, 225, 232), make_color_rgb(255, 241, 205),
+                make_color_rgb(226, 244, 255), make_color_rgb(232, 250, 224)];
+
+            // 四枚印记并非规则圆环，而是围绕肩部错落展开。
+            for (var oath_i = 0; oath_i < 4; oath_i++)
+            {
+                var oath_ang = -145 + oath_i * 82 + sin(oath_p * 7 + oath_i) * 8;
+                var oath_dist = lerp(18, 72, clamp(oath_p * 1.45 - oath_i * 0.055, 0, 1));
+                var oath_x = oath_cx + lengthdir_x(oath_dist, oath_ang);
+                var oath_y = oath_cy + lengthdir_y(oath_dist * 0.58, oath_ang);
+                var oath_size = 5 + sin(oath_p * 12 + oath_i * 1.8) * 1.1;
+
+                draw_set_alpha(alpha * (1 - oath_fade) * 0.22);
+                draw_set_color(oath_cols[oath_i]);
+                draw_circle(oath_x, oath_y, oath_size * 2.4, false);
+                draw_set_alpha(alpha * (1 - oath_fade) * 0.9);
+                draw_set_color(oath_cols[oath_i]);
+                draw_line_width(oath_x - oath_size, oath_y,
+                    oath_x, oath_y - oath_size * 1.5, 1.7);
+                draw_line_width(oath_x, oath_y - oath_size * 1.5,
+                    oath_x + oath_size, oath_y, 1.7);
+                draw_line_width(oath_x + oath_size, oath_y,
+                    oath_x, oath_y + oath_size * 1.2, 1.7);
+                draw_line_width(oath_x, oath_y + oath_size * 1.2,
+                    oath_x - oath_size, oath_y, 1.7);
+                draw_set_color(oath_highs[oath_i]);
+                draw_circle(oath_x, oath_y, 1.8, false);
+            }
+
+            // 四条不等长的誓约丝线从印记交错回系到胸口，逐渐形成稳定连接。
+            for (var oath_stream = 0; oath_stream < 4; oath_stream++)
+            {
+                var oath_ang = -145 + oath_stream * 82;
+                var oath_dist = lerp(18, 72, clamp(oath_p * 1.45 - oath_stream * 0.055, 0, 1));
+                var oath_start_x = oath_cx + lengthdir_x(oath_dist, oath_ang);
+                var oath_start_y = oath_cy + lengthdir_y(oath_dist * 0.58, oath_ang);
+                var oath_prev_x = oath_start_x;
+                var oath_prev_y = oath_start_y;
+                for (var oath_seg = 1; oath_seg <= 9; oath_seg++)
+                {
+                    var oath_u = oath_seg / 9;
+                    var oath_x = lerp(oath_start_x, oath_cx, oath_u)
+                        + sin(oath_u * pi + oath_stream * 0.8 + oath_p * 5) * (9 + oath_stream * 1.5);
+                    var oath_y = lerp(oath_start_y, oath_cy + 22, oath_u)
+                        + sin(oath_u * pi * 2 + oath_stream) * 5;
+                    draw_set_alpha(alpha * (1 - oath_fade) * 0.7 * (1 - oath_u * 0.45));
+                    draw_set_color(oath_cols[oath_stream]);
+                    draw_line_width(oath_prev_x, oath_prev_y, oath_x, oath_y, 2.1 - oath_u);
+                    draw_set_color(oath_highs[oath_stream]);
+                    draw_line_width(oath_prev_x, oath_prev_y, oath_x, oath_y, 0.65);
+                    oath_prev_x = oath_x;
+                    oath_prev_y = oath_y;
+                }
+            }
+
+            // 誓约完成时，胸前出现短暂的暖白交汇光。
+            draw_set_alpha(alpha * (1 - oath_fade) * (0.25 + 0.55 * sin(oath_p * pi)));
+            draw_set_color(make_color_rgb(255, 204, 196));
+            draw_circle(oath_cx, oath_cy + 22, 15 + sin(oath_p * pi) * 9, false);
+            draw_set_alpha(alpha * (1 - oath_fade) * 0.92);
+            draw_set_color(c_white);
+            draw_circle(oath_cx, oath_cy + 22, 2.5, false);
+        }
+        break;
+
         case "card_retain":
         {
             // 保留/友谊：不用卡片矩形表示，而以环绕角色的柔光丝带和羽状光片表现“牵系、留存”。
@@ -3815,6 +3889,90 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
                 var chant_yy = chant_y + lengthdir_y(9, chant_ang);
                 _state_paint_stroke(chant_x, chant_yy, chant_ang + 90, 8, 35, 1.2, state_high, 0.72, 0.4);
             }
+        }
+        break;
+
+        case 57: // 友谊：四枚初始元素印记由誓约丝线相连，持续守护苏灵兮。
+        {
+            var oath_state_cy = state_y - 57 + sin(state_t * 0.72) * 2;
+            var oath_state_cols = [make_color_rgb(239, 133, 160), make_color_rgb(232, 185, 108),
+                make_color_rgb(133, 192, 232), make_color_rgb(157, 207, 164)];
+            var oath_state_highs = [make_color_rgb(255, 226, 235), make_color_rgb(255, 240, 205),
+                make_color_rgb(225, 244, 255), make_color_rgb(231, 250, 225)];
+
+            // 四枚不同形状的微型印记分别悬在肩侧与腰侧，轨道彼此错开。
+            for (var oath_state_i = 0; oath_state_i < 4; oath_state_i++)
+            {
+                var oath_state_ang = -138 + oath_state_i * 79
+                    + sin(state_t * (0.34 + oath_state_i * 0.035) + oath_state_i) * 7;
+                var oath_state_rx = 31 + (oath_state_i mod 2) * 8;
+                var oath_state_ry = 19 + (oath_state_i mod 3) * 3;
+                var oath_state_x = state_x + lengthdir_x(oath_state_rx, oath_state_ang);
+                var oath_state_yy = oath_state_cy + lengthdir_y(oath_state_ry, oath_state_ang);
+                var oath_state_size = 4.2 + sin(state_t * 1.1 + oath_state_i * 1.7) * 0.6;
+
+                draw_set_alpha(0.13 + state_breathe * 0.07 + state_pulse * 0.12);
+                draw_set_color(oath_state_cols[oath_state_i]);
+                draw_circle(oath_state_x, oath_state_yy, oath_state_size * 2.2, false);
+
+                draw_set_alpha(0.78 + state_pulse * 0.12);
+                draw_set_color(oath_state_cols[oath_state_i]);
+                if (oath_state_i == 0)
+                {
+                    _state_paint_stroke(oath_state_x, oath_state_yy, 20 + state_t * 0.2,
+                        12, 35, 1.8, oath_state_cols[oath_state_i], 0.82, 0.4);
+                    _state_paint_stroke(oath_state_x - 2, oath_state_yy + 1, 205,
+                        7, -18, 0.8, oath_state_highs[oath_state_i], 0.8, -0.2);
+                }
+                else if (oath_state_i == 1)
+                {
+                    draw_line_width(oath_state_x - 5, oath_state_yy - 3,
+                        oath_state_x + 5, oath_state_yy + 3, 1.7);
+                    draw_line_width(oath_state_x - 4, oath_state_yy + 4,
+                        oath_state_x + 4, oath_state_yy - 4, 1.1);
+                }
+                else if (oath_state_i == 2)
+                {
+                    draw_line_width(oath_state_x - 5, oath_state_yy,
+                        oath_state_x, oath_state_yy - 6, 1.5);
+                    draw_line_width(oath_state_x, oath_state_yy - 6,
+                        oath_state_x + 5, oath_state_yy, 1.5);
+                    draw_line_width(oath_state_x + 5, oath_state_yy,
+                        oath_state_x, oath_state_yy + 5, 1.5);
+                }
+                else
+                {
+                    _state_paint_stroke(oath_state_x, oath_state_yy, 285 - state_t * 0.3,
+                        11, -28, 1.7, oath_state_cols[oath_state_i], 0.8, -0.4);
+                }
+                draw_set_alpha(0.82);
+                draw_set_color(oath_state_highs[oath_state_i]);
+                draw_circle(oath_state_x, oath_state_yy, 1.35, false);
+            }
+
+            // 丝线以不同弧度交织，表示四张初始牌被同一份誓约系在一起。
+            for (var oath_link = 0; oath_link < 4; oath_link++)
+            {
+                var oath_link_a = -138 + oath_link * 79
+                    + sin(state_t * (0.34 + oath_link * 0.035) + oath_link) * 7;
+                var oath_link_x = state_x + lengthdir_x(31 + (oath_link mod 2) * 8, oath_link_a);
+                var oath_link_y = oath_state_cy + lengthdir_y(19 + (oath_link mod 3) * 3, oath_link_a);
+                _state_paint_stroke((oath_link_x + state_x) * 0.5,
+                    (oath_link_y + oath_state_cy + 13) * 0.5,
+                    point_direction(oath_link_x, oath_link_y, state_x, oath_state_cy + 13)
+                        + sin(state_t * 0.45 + oath_link) * 12,
+                    point_distance(oath_link_x, oath_link_y, state_x, oath_state_cy + 13) * 0.76,
+                    17 + oath_link * 5, 1.0 + (oath_link mod 2) * 0.45,
+                    oath_state_cols[oath_link], 0.42 + state_breathe * 0.12, oath_link * 0.3);
+            }
+
+            // 中央结点轻微呼吸，不使用完整圆环或大面积光罩。
+            draw_set_alpha(0.14 + state_breathe * 0.08 + state_pulse * 0.12);
+            draw_set_color(make_color_rgb(245, 174, 174));
+            draw_circle(state_x, oath_state_cy + 13, 8 + state_breathe * 2, false);
+            draw_set_alpha(0.82);
+            draw_set_color(make_color_rgb(255, 238, 224));
+            draw_circle(state_x, oath_state_cy + 13, 1.8, false);
         }
         break;
 
