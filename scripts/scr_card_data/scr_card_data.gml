@@ -3122,6 +3122,46 @@ function card_play_effects(_card, _target, _enemy)
     }
     var effects = card_current_effects(_card);
 
+    // 苏灵兮前五张重点卡牌的代码绘制特效；不参与实际伤害结算。
+    switch (_card.card_id)
+    {
+        case 1:
+            obj_hand_controller.card_vfx_add("fireball", _enemy);
+            break;
+
+        case 2:
+            obj_hand_controller.card_vfx_add("wind_blade", _enemy);
+            break;
+
+        case 3:
+            obj_hand_controller.card_vfx_add("frost_fall", _enemy);
+            break;
+
+        case 19:
+            obj_hand_controller.card_vfx_add("ignite", _enemy);
+            break;
+
+        case 20:
+        {
+            var cover_combo_active = false;
+            for (var cover_effect_index = 0; cover_effect_index < array_length(effects); cover_effect_index++)
+            {
+                var cover_effect = effects[cover_effect_index];
+                if (variable_struct_exists(cover_effect, "combo_owner")
+                && card_combo_condition_met(_card, cover_effect.combo_owner))
+                {
+                    cover_combo_active = true;
+                    break;
+                }
+            }
+
+            var cover_linked_ally = cover_combo_active
+                ? card_get_owner_instance(obj_hand_controller.combo_previous_card_id) : noone;
+            obj_hand_controller.card_vfx_add("cover_casting", _enemy, cover_linked_ally, cover_combo_active);
+        }
+        break;
+    }
+
     for (var i = 0; i < array_length(effects); i++)
     {
         var e = effects[i];
