@@ -3225,6 +3225,14 @@ function card_play_effects(_card, _target, _enemy)
     // 苏灵兮前五张重点卡牌的代码绘制特效；不参与实际伤害结算。
     switch (_card.card_id)
     {
+        case 4:
+        {
+            var rock_owner = instance_exists(_target) ? _target : obj_hand_controller.char_1;
+            if (instance_exists(rock_owner))
+                obj_hand_controller.card_vfx_add("rock_shield", rock_owner);
+        }
+        break;
+
         case 1:
             obj_hand_controller.card_vfx_add("fireball", _enemy);
             break;
