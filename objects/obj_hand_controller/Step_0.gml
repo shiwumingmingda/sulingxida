@@ -6,6 +6,18 @@ var my = device_mouse_y_to_gui(0);
 
 if (shuffle_fx_timer > 0) shuffle_fx_timer = max(0, shuffle_fx_timer - 1);
 
+// 卡牌特效独立计时，即使发现或查看牌堆界面打开也能自然播放完毕。
+for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; vfx_update_index--)
+{
+    var active_vfx = card_vfx[vfx_update_index];
+    active_vfx.timer += 1;
+
+    if (active_vfx.timer >= active_vfx.duration)
+        array_delete(card_vfx, vfx_update_index, 1);
+    else
+        card_vfx[vfx_update_index] = active_vfx;
+}
+
 // 查看牌堆时暂停其他战斗操作。
 if (pile_view_active)
 {
