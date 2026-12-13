@@ -249,6 +249,7 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
     if (_kind == "frost_guard" || _kind == "element_ember") duration = 52;
     if (_kind == "card_retain" || _kind == "starter_rush" || _kind == "countdown_magic") duration = 48;
     if (_kind == "compress_card") duration = 66;
+    if (_kind == "compress_release") duration = 82;
     if (_kind == "feast_of_magic") duration = 72;
     if (_kind == "leisure_discard") duration = 66;
     if (_kind == "friendship_oath") duration = 58;
@@ -1970,8 +1971,12 @@ countdown_fire = function(_cd)
     if (!char_is_alive(owner_inst)) return;
 
     // 倒计时真正归零时，先在倒计时所属角色身上播放释放特效。
-    // 放在效果结算前，避免发现界面或后续效果打断视觉反馈。
-    card_vfx_add("countdown_magic", noone, owner_inst);
+    // 「压缩」是金卡：封存的强化初始牌解封时使用专属的黄金棱晶爆发。
+    // 其他倒计时仍使用通用法术释放效果。
+    if (variable_struct_exists(_cd, "name") && _cd.name == "压缩")
+        card_vfx_add("compress_release", noone, owner_inst);
+    else
+        card_vfx_add("countdown_magic", noone, owner_inst);
 
     for (var k = 0; k < array_length(_cd.effects); k++)
     {
