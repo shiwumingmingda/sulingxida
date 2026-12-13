@@ -1355,6 +1355,56 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         }
         break;
 
+        case "wind_garden":
+        {
+            // 风息庭：风场在苏灵兮脚下展开，羽片沿着环形气流缓缓盘旋。
+            var garden_p = clamp(t, 0, 1);
+            var garden_fade = clamp((garden_p - 0.82) / 0.18, 0, 1);
+            var garden_cx = fx.tx;
+            var garden_cy = fx.ty + 18;
+
+            // 地面上的两道错位风环，缓慢旋转而非一次性爆发。
+            for (var garden_ring = 0; garden_ring < 2; garden_ring++)
+            {
+                var garden_r = 62 + garden_ring * 23 + sin(t * 18 + garden_ring) * 4;
+                draw_set_alpha(alpha * (1 - garden_fade) * (0.38 - garden_ring * 0.1));
+                draw_set_color(garden_ring == 0 ? make_color_rgb(115, 215, 235) : make_color_rgb(185, 230, 245));
+                draw_circle(garden_cx, garden_cy, garden_r, true);
+            }
+
+            // 八片羽状风痕绕身盘旋，尖端始终顺着气流方向。
+            for (var garden_i = 0; garden_i < 8; garden_i++)
+            {
+                var garden_a = garden_i * 45 + t * 210;
+                var garden_r = 48 + (garden_i mod 3) * 18;
+                var garden_x = garden_cx + lengthdir_x(garden_r, garden_a);
+                var garden_y = garden_cy - 24 + lengthdir_y(garden_r * 0.58, garden_a);
+                var garden_tip_x = garden_x + lengthdir_x(18, garden_a + 72);
+                var garden_tip_y = garden_y + lengthdir_y(18, garden_a + 72);
+
+                draw_set_alpha(alpha * (1 - garden_fade) * 0.82);
+                draw_set_color(make_color_rgb(145, 225, 240));
+                draw_line_width(garden_x, garden_y, garden_tip_x, garden_tip_y, 4);
+                draw_set_color(c_white);
+                draw_line_width(garden_x - 4, garden_y + 2, garden_tip_x, garden_tip_y, 1);
+            }
+
+            // 细小风流从地面升起，在角色肩侧交汇。
+            for (var garden_stream = 0; garden_stream < 4; garden_stream++)
+            {
+                var garden_side = (garden_stream < 2) ? -1 : 1;
+                var garden_phase = t * 360 + garden_stream * 90;
+                var garden_sx = garden_cx + garden_side * (34 + sin(garden_phase) * 12);
+                var garden_sy = garden_cy + 30 - garden_p * 22;
+                var garden_ex = garden_cx + garden_side * (16 + sin(garden_phase + 70) * 8);
+                var garden_ey = garden_cy - 74 + sin(garden_phase) * 10;
+                draw_set_alpha(alpha * (1 - garden_fade) * 0.48);
+                draw_set_color(make_color_rgb(170, 230, 245));
+                draw_line_width(garden_sx, garden_sy, garden_ex, garden_ey, 2);
+            }
+        }
+        break;
+
         case "frost_guard":
         {
             // 霜雨蓄势：冰晶在角色周围升起，形成短暂的寒霜环。
