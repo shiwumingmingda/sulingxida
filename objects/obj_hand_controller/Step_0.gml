@@ -1492,6 +1492,67 @@ if (char_is_alive(char_3) && ctype == CardType.ATTACK && attack_owner_n == 3)
 // 4. 手牌扇形排列
 // ---------------------------------
 
+// 初始牌三合一：三张牌汇聚、缩小并淡出，结束后才真正合成。
+for (var merge_i = array_length(merge_sequences) - 1; merge_i >= 0; merge_i--)
+{
+    var seq = merge_sequences[merge_i];
+    var progress = clamp((current_time - seq.start_time) / max(1, seq.duration), 0, 1);
+    var ease = progress * progress * (3 - 2 * progress);
+
+    for (var merge_j = 0; merge_j < array_length(seq.cards); merge_j++)
+    {
+        var item = seq.cards[merge_j];
+        var mc = item.card;
+        if (!instance_exists(mc)) continue;
+
+        var side_offset = (merge_j - 1) * (1 - ease) * 13;
+        mc.x = lerp(item.sx, seq.center_x + side_offset, ease);
+        mc.y = lerp(item.sy, seq.center_y, ease);
+        mc.image_xscale = lerp(item.scale_x, item.scale_x * 0.08, ease);
+        mc.image_yscale = lerp(item.scale_y, item.scale_y * 0.08, ease);
+        mc.image_alpha = item.alpha * (1 - ease);
+    }
+
+    if (progress >= 1)
+    {
+        for (var merge_k = 0; merge_k < array_length(seq.cards); merge_k++)
+        {
+            var finished_card = seq.cards[merge_k].card;
+            if (!instance_exists(finished_card)) continue;
+            if (finished_card != seq.best)
+            {
+                card_record_element_ember(finished_card.card_id);
+                remove_card_from_hand(finished_card);
+            }
+        }
+
+        if (instance_exists(seq.best))
+        {
+            seq.best.merge_anim_active = false;
+            seq.best.image_alpha = 1;
+            seq.best.image_xscale = seq.cards[0].scale_x;
+            seq.best.image_yscale = seq.cards[0].scale_y;
+            // 保留牌使用自己的原始缩放，避免三张牌尺寸不同导致跳变。
+            for (var restore_i = 0; restore_i < array_length(seq.cards); restore_i++)
+            {
+                if (seq.cards[restore_i].card == seq.best)
+                {
+                    seq.best.image_xscale = seq.cards[restore_i].scale_x;
+                    seq.best.image_yscale = seq.cards[restore_i].scale_y;
+                    break;
+                }
+            }
+            seq.best.x = seq.center_x;
+            seq.best.y = seq.center_y;
+            card_double_effects(seq.best);
+            if (seq.reading_bonus) seq.best.reading_bonus = true;
+            seq.best.merge_fx_start_time = current_time;
+            seq.best.merge_fx_duration = 260;
+        }
+        array_delete(merge_sequences, merge_i, 1);
+    }
+}
+
 var count = array_length(hand);
 
 if (count > 0)
@@ -1510,6 +1571,10 @@ if (count > 0)
         {
             continue;
         }
+
+        // 合成动画期间由动画队列接管位置和缩放。
+        if (variable_instance_exists(card, "merge_anim_active") && card.merge_anim_active)
+            continue;
 
         // 被拖动的牌不参与自动排列
         if (card == drag_card)
