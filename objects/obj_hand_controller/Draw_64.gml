@@ -2247,6 +2247,83 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         }
         break;
 
+        case "compress_card":
+        {
+            // 压缩：选中的初始牌被层层折叠成棱晶，随后封入两格倒计时印记。
+            var compress_p = clamp(t, 0, 1);
+            var compress_fade = clamp((compress_p - 0.84) / 0.16, 0, 1);
+            var compress_cx = fx.tx + 12;
+            var compress_cy = fx.ty - 25;
+            var compress_scale = lerp(1.0, 0.42, compress_p);
+            var compress_w = 31 * compress_scale;
+            var compress_h = 43 * compress_scale;
+            var compress_col = make_color_rgb(170, 145, 235);
+            var compress_hi = make_color_rgb(225, 210, 255);
+            var compress_mid = make_color_rgb(105, 115, 205);
+
+            // 四角向中心收拢，留下多段折线而非一块矩形。
+            var compress_left = compress_cx - compress_w;
+            var compress_right = compress_cx + compress_w;
+            var compress_top = compress_cy - compress_h;
+            var compress_bottom = compress_cy + compress_h;
+            var compress_fold = lerp(0, 17, compress_p);
+            draw_set_alpha(alpha * (1 - compress_fade) * 0.88);
+            draw_set_color(compress_col);
+            draw_line_width(compress_left, compress_top, compress_cx - compress_fold, compress_cy - 7, 3);
+            draw_line_width(compress_right, compress_top, compress_cx + compress_fold, compress_cy - 7, 3);
+            draw_line_width(compress_left, compress_bottom, compress_cx - compress_fold, compress_cy + 7, 3);
+            draw_line_width(compress_right, compress_bottom, compress_cx + compress_fold, compress_cy + 7, 3);
+            draw_line_width(compress_left, compress_top, compress_left + 7 * compress_scale, compress_bottom - 4 * compress_scale, 1.5);
+            draw_line_width(compress_right, compress_top, compress_right - 7 * compress_scale, compress_bottom - 4 * compress_scale, 1.5);
+
+            // 逐渐形成的菱形晶核与错位切面。
+            var compress_tip = 12 + compress_p * 10;
+            draw_set_alpha(alpha * (1 - compress_fade) * 0.82);
+            draw_set_color(compress_mid);
+            draw_line_width(compress_cx, compress_cy - compress_tip, compress_cx + compress_tip * 0.72, compress_cy, 2.8);
+            draw_line_width(compress_cx + compress_tip * 0.72, compress_cy, compress_cx, compress_cy + compress_tip, 2.8);
+            draw_line_width(compress_cx, compress_cy + compress_tip, compress_cx - compress_tip * 0.72, compress_cy, 2.8);
+            draw_line_width(compress_cx - compress_tip * 0.72, compress_cy, compress_cx, compress_cy - compress_tip, 2.8);
+            draw_set_color(compress_hi);
+            draw_line_width(compress_cx - 7, compress_cy - 2, compress_cx + 4, compress_cy - 8, 1.6);
+            draw_line_width(compress_cx + 4, compress_cy - 8, compress_cx + 8, compress_cy + 3, 1.6);
+            draw_line_width(compress_cx + 8, compress_cy + 3, compress_cx - 3, compress_cy + 9, 1.6);
+            draw_line_width(compress_cx - 3, compress_cy + 9, compress_cx - 7, compress_cy - 2, 1.6);
+
+            // 两道短促的紫银色压缩波纹，伴随碎裂光屑被吸入晶核。
+            for (var compress_ring = 0; compress_ring < 2; compress_ring++)
+            {
+                var compress_r = lerp(48 + compress_ring * 13, 18 + compress_ring * 8, compress_p);
+                draw_set_alpha(alpha * (1 - compress_fade) * (0.5 - compress_ring * 0.15));
+                draw_set_color(compress_ring == 0 ? compress_hi : compress_col);
+                draw_arc(compress_cx, compress_cy, compress_cx - compress_r, compress_cy - compress_r * 0.72,
+                    compress_cx + compress_r, compress_cy + compress_r * 0.72,
+                    205 + compress_ring * 38, 495 + compress_ring * 22, false);
+            }
+            for (var compress_spark = 0; compress_spark < 7; compress_spark++)
+            {
+                var compress_a = compress_spark * 51 + compress_p * 240;
+                var compress_r = lerp(59, 14, compress_p) + (compress_spark mod 2) * 7;
+                var compress_sx = compress_cx + lengthdir_x(compress_r, compress_a);
+                var compress_sy = compress_cy + lengthdir_y(compress_r * 0.7, compress_a);
+                draw_set_alpha(alpha * (1 - compress_fade) * 0.85);
+                draw_set_color(compress_spark mod 3 == 0 ? c_white : compress_hi);
+                draw_line_width(compress_sx - 3, compress_sy, compress_sx + 3, compress_sy, 1.4);
+                draw_line_width(compress_sx, compress_sy - 3, compress_sx, compress_sy + 3, 1.4);
+            }
+
+            // 两枚倒计时刻痕悬在晶核上方，提示延迟两回合兑现。
+            for (var compress_tick = 0; compress_tick < 2; compress_tick++)
+            {
+                var compress_mark_x = compress_cx - 12 + compress_tick * 24;
+                draw_set_alpha(alpha * (1 - compress_fade) * 0.9);
+                draw_set_color(compress_tick == 0 ? make_color_rgb(195, 175, 255) : make_color_rgb(235, 225, 255));
+                draw_line_width(compress_mark_x - 4, compress_cy - 61, compress_mark_x + 4, compress_cy - 61, 2);
+                draw_line_width(compress_mark_x, compress_cy - 66, compress_mark_x, compress_cy - 56, 2);
+            }
+        }
+        break;
+
         case "countdown_magic":
         {
             // 倒计时法术：数道不规则的紫蓝色流光向眉心盘旋，末端化作微小星屑。
