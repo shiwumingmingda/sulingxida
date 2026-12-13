@@ -90,14 +90,14 @@ pile_view_active = false;
 pile_view_cards = [];
 pile_view_type = "deck";
 pile_view_scroll = 0;
-pile_view_columns = 4;
+pile_view_columns = 3;
 pile_view_card_scale = 1.3;
 pile_view_row_height = 132;
 
 // 洗牌动画状态
 shuffle_fx_timer = 0;
 shuffle_fx_duration = 54;
-shuffle_fx_cards = 7;
+shuffle_fx_cards = 3;
 deck_pile_x = 230;
 deck_pile_y = room_height - 115;
 discard_pile_x = room_width - 90;
@@ -131,7 +131,7 @@ pile_view_open = function(_type)
     }
     if (array_length(pile_view_cards) > 0)
         pile_view_row_height = max(132,
-            sprite_get_height(pile_view_cards[0].sprite_index) * pile_view_card_scale + 20);
+            sprite_get_height(pile_view_cards[0].sprite_index) * pile_view_card_scale + 28);
     else
         pile_view_row_height = 132;
     pile_view_active = true;
