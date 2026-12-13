@@ -96,6 +96,7 @@ pile_view_row_height = 132;
 
 // 纯代码绘制的苏灵兮卡牌特效队列，不依赖新增 Sprite。
 card_vfx = [];
+wind_feather_active = false;
 card_vfx_add = function(_kind, _target, _ally = noone, _complex = false)
 {
     var caster = char_1;
@@ -131,11 +132,12 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false)
     if (_kind == "frost_fall") duration = 54;
     if (_kind == "fireball_volley") duration = 58;
     if (_kind == "super_fireball") duration = 64;
-    if (_kind == "frost_chain") duration = 42;
+    if (_kind == "frost_chain") duration = 58;
     if (_kind == "cover_casting" && _complex) duration = 50;
 
     card_vfx[array_length(card_vfx)] = {
         kind: _kind,
+        target: _target,
         sx: sx, sy: sy,
         tx: tx, ty: ty,
         ally: _ally,
@@ -463,16 +465,15 @@ enemy_die = function(_enemy)
         instance_destroy();
     }
 
-    // 所有敌人阵亡：战斗胜利
-    if (array_length(enemies) == 0)
-    {
-        battle_won();
-    }
+    // 最后一个敌人阵亡后先挂起胜利，等待所有延迟效果与特效播放完成。
+    if (array_length(enemies) == 0) battle_victory_pending = true;
 };
 
-// 战斗胜利（占位：之后在这里接奖励、调用 reset_cards_to_battle_start() 等）
+battle_victory_pending = false;
 battle_won = function()
 {
+    if (!battle_victory_pending) return;
+    battle_victory_pending = false;
     party_save_hp();
     start_reward();
 };
@@ -1296,6 +1297,8 @@ selection_finish = function()
                 enemies[array_length(enemies)] = front_enemy;
             }
             wind_blade_bonus += 2;
+            wind_feather_active = true;
+            // 确认消耗后才出现羽风，不在选择界面打开时提前触发。
         }
         break;
 
@@ -1393,6 +1396,7 @@ selection_finish = function()
 end_player_turn = function()
 {
     if (turn_state != "player") return;
+    wind_feather_active = false;
 
     if (char_is_alive(char_2) && char_2.star_walk_active)
         mark_random_deck_card();
