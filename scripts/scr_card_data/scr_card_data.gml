@@ -1231,6 +1231,8 @@ function character3_play_top_cards(_count)
             continue;
         }
 
+        controller.combo_previous_card_id = (array_length(controller.turn_played_ids) > 0)
+            ? controller.turn_played_ids[array_length(controller.turn_played_ids) - 1] : -1;
         controller.turn_played_ids[array_length(controller.turn_played_ids)] = cid;
 
         if (ctype == CardType.ATTACK && owner_n == 3)
@@ -1289,6 +1291,10 @@ function character3_play_top_cards(_count)
                 add_status(controller.char_3, StatusType.TEMP_STRENGTH, 1);
             add_status(controller.char_3, StatusType.BLOOD, 1);
         }
+
+        // 自动使用结束后，记录最近实际结算的牌（含其效果生成的牌）。
+        if (array_length(controller.turn_played_ids) > 0)
+            controller.combo_previous_card_id = controller.turn_played_ids[array_length(controller.turn_played_ids) - 1];
 
         // 被使用的非消耗牌进入弃牌堆；剑招等消耗牌则直接移出战斗。
         if (!card_is_exhaust(cid))
@@ -2487,7 +2493,10 @@ case EffectType.FIREBALL_VOLLEY:
         {
             var fire_inst = card_spawn_from_entry(fire_entry, -1000, -1000);
 
-            // 这张生成的火球也算实际使用了一张初始牌
+            // 这张生成的火球也算实际使用了一张初始牌，并与触发它的牌建立先后关系。
+            obj_hand_controller.combo_previous_card_id =
+                (array_length(obj_hand_controller.turn_played_ids) > 0)
+                ? obj_hand_controller.turn_played_ids[array_length(obj_hand_controller.turn_played_ids) - 1] : -1;
             obj_hand_controller.turn_played_ids[array_length(obj_hand_controller.turn_played_ids)] = 1;
             obj_hand_controller.attack_used_this_turn[1] = true;
 
@@ -2501,6 +2510,9 @@ case EffectType.FIREBALL_VOLLEY:
 
             var current_volley_target = (array_length(obj_hand_controller.enemies) > 0) ? obj_hand_controller.enemies[0] : noone;
             card_play_effects(fire_inst, _target, current_volley_target);
+            if (array_length(obj_hand_controller.turn_played_ids) > 0)
+                obj_hand_controller.combo_previous_card_id =
+                    obj_hand_controller.turn_played_ids[array_length(obj_hand_controller.turn_played_ids) - 1];
             var used_fire_entry = card_entry_from_instance(fire_inst);
             with (fire_inst) instance_destroy();
             obj_hand_controller.discard_pile[array_length(obj_hand_controller.discard_pile)] = used_fire_entry;
@@ -2538,7 +2550,10 @@ case EffectType.RANDOM_STARTER:
     var random_enemy = (random_id == 4 || array_length(obj_hand_controller.enemies) <= 0)
         ? noone : obj_hand_controller.enemies[0];
 
-    // 视为使用：记录初始牌编号，使其他“本回合使用过初始牌”的效果也能识别
+    // 视为使用：记录初始牌编号，并把触发它的牌作为连携前一张。
+    obj_hand_controller.combo_previous_card_id =
+        (array_length(obj_hand_controller.turn_played_ids) > 0)
+        ? obj_hand_controller.turn_played_ids[array_length(obj_hand_controller.turn_played_ids) - 1] : -1;
     obj_hand_controller.turn_played_ids[array_length(obj_hand_controller.turn_played_ids)] = random_id;
     if (random_id <= 3)
     {
@@ -2573,6 +2588,10 @@ case EffectType.RANDOM_STARTER:
             }
         }
     }
+
+    if (array_length(obj_hand_controller.turn_played_ids) > 0)
+        obj_hand_controller.combo_previous_card_id =
+            obj_hand_controller.turn_played_ids[array_length(obj_hand_controller.turn_played_ids) - 1];
 
     var random_used_entry = card_entry_from_instance(random_inst);
     with (random_inst) instance_destroy();
@@ -2731,7 +2750,10 @@ case EffectType.MERGE_ALL_FIREBALLS:
         var extra_merge_times = max(desired_merge_level - existing_merge_level, 0);
         repeat (extra_merge_times) card_double_effects(merged_inst);
 
-        // 合成后的火球是一次真实的初始牌使用
+        // 合成后的火球是一次真实的初始牌使用；触发它的牌作为前一张牌。
+        obj_hand_controller.combo_previous_card_id =
+            (array_length(obj_hand_controller.turn_played_ids) > 0)
+            ? obj_hand_controller.turn_played_ids[array_length(obj_hand_controller.turn_played_ids) - 1] : -1;
         obj_hand_controller.turn_played_ids[array_length(obj_hand_controller.turn_played_ids)] = 1;
         obj_hand_controller.attack_used_this_turn[1] = true;
 
@@ -2745,6 +2767,9 @@ case EffectType.MERGE_ALL_FIREBALLS:
 
         var merged_target = (array_length(obj_hand_controller.enemies) > 0) ? obj_hand_controller.enemies[0] : noone;
         card_play_effects(merged_inst, _target, merged_target);
+        if (array_length(obj_hand_controller.turn_played_ids) > 0)
+            obj_hand_controller.combo_previous_card_id =
+                obj_hand_controller.turn_played_ids[array_length(obj_hand_controller.turn_played_ids) - 1];
         with (merged_inst) instance_destroy();
     }
 }
@@ -2774,7 +2799,10 @@ case EffectType.REPLAY_STARTER:
     var replay_enemy = (_e.card_id == 4 || array_length(obj_hand_controller.enemies) <= 0)
         ? noone : obj_hand_controller.enemies[0];
 
-    // 倒计时重放也视为本回合使用过这张初始牌
+    // 倒计时重放也视为本回合使用过这张初始牌。
+    obj_hand_controller.combo_previous_card_id =
+        (array_length(obj_hand_controller.turn_played_ids) > 0)
+        ? obj_hand_controller.turn_played_ids[array_length(obj_hand_controller.turn_played_ids) - 1] : -1;
     obj_hand_controller.turn_played_ids[array_length(obj_hand_controller.turn_played_ids)] = _e.card_id;
     if (_e.card_id >= 1 && _e.card_id <= 3)
     {
@@ -2794,6 +2822,10 @@ case EffectType.REPLAY_STARTER:
     }
 
     card_play_effects(replay_inst, replay_owner, replay_enemy);
+
+    if (array_length(obj_hand_controller.turn_played_ids) > 0)
+        obj_hand_controller.combo_previous_card_id =
+            obj_hand_controller.turn_played_ids[array_length(obj_hand_controller.turn_played_ids) - 1];
 
     // 重放霜落时同样会触发冰寒·落雨
     if (_e.card_id == 3 && get_status(replay_owner, StatusType.FROST_RAIN) > 0)
