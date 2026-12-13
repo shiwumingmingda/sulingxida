@@ -248,6 +248,7 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
     if (_kind == "star_orbit") duration = 48;
     if (_kind == "frost_guard" || _kind == "element_ember") duration = 52;
     if (_kind == "card_retain" || _kind == "starter_rush" || _kind == "countdown_magic") duration = 48;
+    if (_kind == "compress_card") duration = 66;
     if (_kind == "feast_of_magic") duration = 72;
     if (_kind == "leisure_discard") duration = 66;
     if (_kind == "friendship_oath") duration = 58;
