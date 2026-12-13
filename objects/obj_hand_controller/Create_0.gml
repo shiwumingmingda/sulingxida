@@ -248,6 +248,7 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false)
     if (_kind == "frost_guard" || _kind == "element_ember") duration = 52;
     if (_kind == "card_retain" || _kind == "starter_rush" || _kind == "countdown_magic") duration = 48;
     if (_kind == "hearth_light" || _kind == "spell_echo") duration = 44;
+    if (_kind == "wind_garden") duration = 64;
     if (_kind == "cover_casting" && _complex) duration = 50;
 
     card_vfx[array_length(card_vfx)] = {
