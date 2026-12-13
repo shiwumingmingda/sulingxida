@@ -2444,9 +2444,11 @@ draw_set_color(c_white);
 
 
  // ============================================================
- // 状态牌常驻光环：角色脚下的符文环 + 身旁的缓慢流动元素。
- // 状态被替换时 state_card_vfx_set 会移除旧条目；战斗结束时控制器销毁。
  // ============================================================
+// 状态牌常驻特效：精细版。
+// 以多层地面法阵、细线刻度、轨道符号和少量浮游光点构成；
+// 常驻层保持低亮度，只有状态实际触发时才短暂增强。
+// ============================================================
 for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_draw_i++)
 {
     var state_fx_draw = state_card_vfx[state_draw_i];
@@ -2459,93 +2461,227 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
     var state_pulse = (state_fx_draw.pulse > 0)
         ? (state_fx_draw.pulse / 18) * state_fx_draw.pulse_strength : 0;
     var state_breathe = 0.5 + 0.5 * sin(state_t * 2.2);
+    var state_rot = state_t * 0.42;
     var state_color = make_color_rgb(120, 190, 255);
+    var state_light = c_white;
 
     switch (state_fx_draw.card_id)
     {
-        case 23: state_color = make_color_rgb(255, 142, 55); break; // 星火与燎原
-        case 7:  state_color = make_color_rgb(105, 205, 225); break; // 元素共鸣
-        case 37: state_color = make_color_rgb(180, 155, 255); break; // 阅读
-        case 43: state_color = make_color_rgb(205, 165, 255); break; // 女巫吟唱
-        case 44: state_color = make_color_rgb(115, 220, 190); break; // 风息庭
-        case 52: state_color = make_color_rgb(255, 218, 125); break; // 聚精会神
-        case 57: state_color = make_color_rgb(255, 170, 195); break; // 友谊
+        case 23: state_color = make_color_rgb(255, 126, 38); state_light = make_color_rgb(255, 224, 150); break;
+        case 7:  state_color = make_color_rgb(90, 200, 220); state_light = make_color_rgb(205, 250, 255); break;
+        case 37: state_color = make_color_rgb(165, 145, 255); state_light = make_color_rgb(230, 220, 255); break;
+        case 43: state_color = make_color_rgb(195, 125, 255); state_light = make_color_rgb(245, 220, 255); break;
+        case 44: state_color = make_color_rgb(100, 220, 190); state_light = make_color_rgb(220, 255, 245); break;
+        case 52: state_color = make_color_rgb(245, 205, 105); state_light = make_color_rgb(255, 248, 205); break;
+        case 57: state_color = make_color_rgb(255, 150, 185); state_light = make_color_rgb(255, 230, 240); break;
     }
 
-    var state_alpha = 0.22 + state_breathe * 0.13 + state_pulse * 0.35;
-    draw_set_alpha(state_alpha);
-    draw_set_color(state_color);
-    draw_ellipse(state_x - 48 - state_pulse * 5, state_y - 9,
-                 state_x + 48 + state_pulse * 5, state_y + 9, false);
-    draw_set_alpha(state_alpha * 0.7);
-    draw_ellipse(state_x - 35, state_y - 5, state_x + 35, state_y + 5, false);
+    var state_a = 0.16 + state_breathe * 0.07 + state_pulse * 0.24;
+    var state_rx = 47 + state_breathe * 2 + state_pulse * 5;
 
-    // 角色两侧的缓慢环绕光点，低亮度常驻，触发时短暂加亮。
-    for (var state_orbit_i = 0; state_orbit_i < 3; state_orbit_i++)
+    // 柔光底层与双重椭圆法阵，避免单一粗线圈。
+    draw_set_alpha(state_a * 0.22);
+    draw_set_color(state_color);
+    draw_ellipse(state_x - state_rx - 8, state_y - 13, state_x + state_rx + 8, state_y + 13, false);
+    draw_set_alpha(state_a);
+    draw_ellipse(state_x - state_rx, state_y - 8, state_x + state_rx, state_y + 8, false);
+    draw_set_alpha(state_a * 0.72);
+    draw_ellipse(state_x - state_rx + 8, state_y - 4, state_x + state_rx - 8, state_y + 4, false);
+
+    // 法阵刻度：长短交错，随状态缓慢旋转。
+    for (var state_tick_i = 0; state_tick_i < 24; state_tick_i++)
     {
-        var state_ang = state_t * 1.8 + state_orbit_i * 120;
-        var state_orbit_x = state_x + lengthdir_x(48, state_ang);
-        var state_orbit_y = state_owner.y - 12 + lengthdir_y(19, state_ang);
-        draw_set_alpha(0.28 + state_pulse * 0.55);
+        var state_tick_ang = state_rot + state_tick_i * 15;
+        var state_tick_len = (state_tick_i mod 3 == 0) ? 7 : 3;
+        var state_tx1 = state_x + lengthdir_x(38, state_tick_ang);
+        var state_ty1 = state_y + lengthdir_y(6, state_tick_ang);
+        var state_tx2 = state_x + lengthdir_x(38 + state_tick_len, state_tick_ang);
+        var state_ty2 = state_y + lengthdir_y(6 + state_tick_len * 0.16, state_tick_ang);
+        draw_set_alpha(state_a * ((state_tick_i mod 3 == 0) ? 1.0 : 0.52));
+        draw_set_color((state_tick_i mod 3 == 0) ? state_light : state_color);
+        draw_line_width(state_tx1, state_ty1, state_tx2, state_ty2,
+                        (state_tick_i mod 3 == 0) ? 1.4 : 1);
+    }
+
+    // 外围轨道光点，错开高度与相位，保持缓慢、克制的运动。
+    for (var state_orbit_i = 0; state_orbit_i < 5; state_orbit_i++)
+    {
+        var state_ang = state_t * (1.05 + state_orbit_i * 0.035) + state_orbit_i * 72;
+        var state_orbit_x = state_x + lengthdir_x(48 + (state_orbit_i mod 2) * 5, state_ang);
+        var state_orbit_y = state_owner.y - 13 + lengthdir_y(20, state_ang);
+        var state_dot_a = 0.22 + state_breathe * 0.12 + state_pulse * 0.4;
+        draw_set_alpha(state_dot_a * 0.35);
         draw_set_color(state_color);
-        draw_circle(state_orbit_x, state_orbit_y, 2.5 + state_pulse * 2, false);
+        draw_circle(state_orbit_x, state_orbit_y, 5 + state_pulse * 2, false);
+        draw_set_alpha(state_dot_a);
+        draw_set_color(state_light);
+        draw_circle(state_orbit_x, state_orbit_y, 1.3 + state_pulse, false);
     }
 
-    // 不同状态使用不同的符文语言，避免所有状态看起来只是换色光圈。
-    draw_set_alpha(0.48 + state_pulse * 0.42);
+    // 状态专属图形：每张牌有自己的构图与运动节奏。
     draw_set_color(state_color);
+    draw_set_alpha(0.42 + state_pulse * 0.38);
     switch (state_fx_draw.card_id)
     {
-        case 23: // 火焰星芒：四道向外张开的火纹
-            for (var si = 0; si < 4; si++)
+        case 23: // 星火与燎原：中心火种、四向火舌、外扩星芒
+        {
+            var sf_core = 5 + state_breathe * 1.5 + state_pulse * 3;
+            draw_set_alpha(0.18 + state_pulse * 0.25);
+            draw_circle(state_x, state_y - 2, sf_core * 2.8, false);
+            draw_set_alpha(0.72 + state_pulse * 0.2);
+            draw_set_color(state_light);
+            draw_circle(state_x, state_y - 2, sf_core * 0.45, false);
+            draw_set_color(state_color);
+            for (var sf_i = 0; sf_i < 8; sf_i++)
             {
-                var sa = state_t * 0.8 + si * 90;
-                draw_line_width(state_x + lengthdir_x(19, sa), state_y + lengthdir_y(6, sa),
-                                state_x + lengthdir_x(34, sa), state_y + lengthdir_y(11, sa), 2);
+                var sf_ang = state_rot * 2 + sf_i * 45;
+                var sf_inner = 12 + state_breathe * 2;
+                var sf_outer = 21 + state_pulse * 7 + (sf_i mod 2) * 4;
+                draw_line_width(state_x + lengthdir_x(sf_inner, sf_ang), state_y - 2 + lengthdir_y(sf_inner * 0.22, sf_ang),
+                                state_x + lengthdir_x(sf_outer, sf_ang), state_y - 2 + lengthdir_y(sf_outer * 0.22, sf_ang), 1.5);
+                draw_circle(state_x + lengthdir_x(sf_outer, sf_ang), state_y - 2 + lengthdir_y(sf_outer * 0.22, sf_ang), 1.2, false);
             }
+        }
         break;
 
-        case 7: // 元素共鸣：四枚元素节点构成环
-            for (var si = 0; si < 4; si++)
+        case 7: // 元素共鸣：四个不同相位的元素节点与中心连线
+        {
+            var el_colors = [make_color_rgb(255,145,85), make_color_rgb(100,205,255),
+                             make_color_rgb(125,225,175), make_color_rgb(195,155,255)];
+            for (var el_i = 0; el_i < 4; el_i++)
             {
-                var sa = state_t * 0.45 + si * 90;
-                draw_circle(state_x + lengthdir_x(27, sa), state_y + lengthdir_y(7, sa), 3, false);
+                var el_ang = state_rot * 0.7 + el_i * 90;
+                var el_x = state_x + lengthdir_x(27, el_ang);
+                var el_y = state_y + lengthdir_y(7, el_ang);
+                draw_set_alpha(0.2 + state_breathe * 0.1);
+                draw_set_color(el_colors[el_i]);
+                draw_circle(el_x, el_y, 7, false);
+                draw_set_alpha(0.85);
+                draw_circle(el_x, el_y, 2.5, false);
+                draw_set_alpha(0.48);
+                draw_line_width(state_x, state_y, el_x, el_y, 1);
             }
+            draw_set_color(state_light);
+            draw_set_alpha(0.75);
+            draw_circle(state_x, state_y, 2.5 + state_breathe, false);
+        }
         break;
 
-        case 37: // 阅读：悬浮书页形
-            draw_line_width(state_x - 15, state_y - 3, state_x, state_y + 3, 2);
-            draw_line_width(state_x, state_y + 3, state_x + 15, state_y - 3, 2);
-            draw_line(state_x, state_y - 3, state_x, state_y + 3);
+        case 37: // 阅读：摊开的书页、书脊与上升的微小文字光点
+        {
+            var rd_y = state_y - 3 + sin(state_t * 1.4) * 2;
+            draw_line_width(state_x - 17, rd_y - 5, state_x - 2, rd_y, 1.6);
+            draw_line_width(state_x - 2, rd_y, state_x - 2, rd_y + 9, 1.2);
+            draw_line_width(state_x - 2, rd_y + 9, state_x - 17, rd_y + 4, 1.6);
+            draw_line_width(state_x + 2, rd_y, state_x + 17, rd_y - 5, 1.6);
+            draw_line_width(state_x + 2, rd_y, state_x + 2, rd_y + 9, 1.2);
+            draw_line_width(state_x + 2, rd_y + 9, state_x + 17, rd_y + 4, 1.6);
+            for (var rd_i = 0; rd_i < 3; rd_i++)
+            {
+                var rd_yy = rd_y - 1 + rd_i * 3;
+                draw_line(state_x - 14, rd_yy, state_x - 6, rd_yy + 2);
+                draw_line(state_x + 6, rd_yy + 2, state_x + 14, rd_yy - 1);
+            }
+            for (var rd_i = 0; rd_i < 3; rd_i++)
+            {
+                var rd_phase = (state_t * 0.035 + rd_i * 0.31) mod 1;
+                draw_set_alpha((1 - rd_phase) * 0.55);
+                draw_circle(state_x + lengthdir_x(13 + rd_i * 5, 250 + rd_i * 45),
+                            state_y - 10 - rd_phase * 22, 1.2, false);
+            }
+        }
         break;
 
-        case 43: // 女巫吟唱：上下交错的符文弧
-            draw_line_width(state_x - 18, state_y - 12, state_x - 8, state_y - 19, 2);
-            draw_line_width(state_x - 8, state_y - 19, state_x + 2, state_y - 12, 2);
-            draw_line_width(state_x + 2, state_y - 12, state_x + 12, state_y - 19, 2);
-            draw_line(state_x + 12, state_y - 19, state_x + 20, state_y - 12);
+        case 43: // 女巫吟唱：三重符文弧、節點與交替亮起的咒文刻痕
+        {
+            draw_set_alpha(0.36);
+            draw_arc(state_x - 25, state_y - 18, state_x + 25, state_y + 18, state_rot * 1.8, state_rot * 1.8 + 245, false);
+            draw_arc(state_x - 19, state_y - 13, state_x + 19, state_y + 13, -state_rot * 1.25, -state_rot * 1.25 + 220, false);
+            draw_set_alpha(0.82);
+            for (var wc_i = 0; wc_i < 6; wc_i++)
+            {
+                var wc_ang = state_rot * 1.8 + wc_i * 60;
+                var wc_x = state_x + lengthdir_x(23, wc_ang);
+                var wc_y = state_y + lengthdir_y(10, wc_ang);
+                draw_circle(wc_x, wc_y, 2.2, false);
+                draw_line_width(wc_x, wc_y, wc_x + lengthdir_x(5, wc_ang + 90), wc_y + lengthdir_y(5, wc_ang + 90), 1);
+            }
+        }
         break;
 
-        case 44: // 风息庭：风环与两片羽形弧线
-            draw_arc(state_x - 23, state_y - 15, state_x + 23, state_y + 15,
-                     state_t * 2, state_t * 2 + 235, false);
-            draw_line_width(state_x - 12, state_y - 2, state_x - 22, state_y - 13, 2);
-            draw_line_width(state_x + 12, state_y + 2, state_x + 22, state_y + 13, 2);
+        case 44: // 风息庭：双向旋转的风轨、羽片與微型气流
+        {
+            draw_set_alpha(0.32);
+            draw_arc(state_x - 34, state_y - 20, state_x + 34, state_y + 20, state_rot * 2.2, state_rot * 2.2 + 205, false);
+            draw_arc(state_x - 25, state_y - 15, state_x + 25, state_y + 15, -state_rot * 1.5, -state_rot * 1.5 + 235, false);
+            for (var wg_i = 0; wg_i < 4; wg_i++)
+            {
+                var wg_ang = state_rot * 1.7 + wg_i * 90;
+                var wg_x = state_x + lengthdir_x(27, wg_ang);
+                var wg_y = state_y + lengthdir_y(9, wg_ang);
+                draw_line_width(wg_x - lengthdir_x(7, wg_ang + 35), wg_y - lengthdir_y(3, wg_ang + 35),
+                                wg_x, wg_y, 1.5);
+                draw_line_width(wg_x, wg_y, wg_x + lengthdir_x(7, wg_ang - 35),
+                                wg_y + lengthdir_y(3, wg_ang - 35), 1);
+            }
+        }
         break;
 
-        case 52: // 聚精会神：稳定的专注光环与中心光点
-            draw_circle(state_x, state_y, 13 + state_breathe * 3, false);
-            draw_circle(state_x, state_y, 3 + state_pulse * 2, false);
+        case 52: // 聚精会神：同心专注环与四枚稳定锚点
+        {
+            var fc_r = 13 + state_breathe * 2 + state_pulse * 4;
+            draw_set_alpha(0.24);
+            draw_circle(state_x, state_y - 2, fc_r + 5, false);
+            draw_set_alpha(0.78);
+            draw_circle(state_x, state_y - 2, fc_r, false);
+            draw_set_alpha(0.9);
+            draw_set_color(state_light);
+            draw_circle(state_x, state_y - 2, 2.2 + state_pulse, false);
+            draw_set_color(state_color);
+            for (var fc_i = 0; fc_i < 4; fc_i++)
+            {
+                var fc_ang = state_rot + fc_i * 90;
+                var fc_x = state_x + lengthdir_x(fc_r + 4, fc_ang);
+                var fc_y = state_y - 2 + lengthdir_y(fc_r + 4, fc_ang);
+                draw_line_width(fc_x - lengthdir_x(4, fc_ang), fc_y - lengthdir_y(4, fc_ang),
+                                fc_x + lengthdir_x(4, fc_ang), fc_y + lengthdir_y(4, fc_ang), 1.4);
+            }
+        }
         break;
 
-        case 57: // 友谊：两侧光点由弧线相连
-            draw_line_width(state_x - 22, state_y - 9, state_x, state_y + 1, 2);
-            draw_line_width(state_x, state_y + 1, state_x + 22, state_y - 9, 2);
+        case 57: // 友谊：双星相望、柔和连接的双弧光带
+        {
+            var fr_left_x = state_x - 21;
+            var fr_right_x = state_x + 21;
+            var fr_y = state_y - 7 + sin(state_t * 1.5) * 2;
+            draw_set_alpha(0.28);
+            draw_arc(state_x - 27, fr_y - 12, state_x + 27, fr_y + 12, 205, 335, false);
+            draw_arc(state_x - 27, fr_y - 12, state_x + 27, fr_y + 12, 25, 155, false);
+            draw_set_alpha(0.72);
+            draw_line_width(fr_left_x, fr_y, state_x, fr_y + 5, 1.4);
+            draw_line_width(state_x, fr_y + 5, fr_right_x, fr_y, 1.4);
+            draw_set_color(state_light);
+            draw_circle(fr_left_x, fr_y, 2.8, false);
+            draw_circle(fr_right_x, fr_y, 2.8, false);
+            draw_set_color(state_color);
+            draw_circle(state_x, fr_y + 5, 2, false);
+        }
         break;
 
-        default: // 其他状态牌使用简洁的稳定符文环
-            draw_circle(state_x, state_y - 2, 17 + state_breathe * 2, false);
+        default:
+            draw_set_alpha(0.55);
+            draw_circle(state_x, state_y - 2, 16 + state_breathe * 2, false);
         break;
+    }
+
+    // 触发时增加一圈短暂扩散的亮环，反馈与常驻层分离。
+    if (state_pulse > 0)
+    {
+        draw_set_alpha(state_pulse * 0.32);
+        draw_set_color(state_light);
+        var state_pulse_r = 18 + (1 - state_fx_draw.pulse / 18) * 34;
+        draw_ellipse(state_x - state_pulse_r, state_y - state_pulse_r * 0.18,
+                     state_x + state_pulse_r, state_y + state_pulse_r * 0.18, false);
     }
 }
 draw_set_alpha(1);
