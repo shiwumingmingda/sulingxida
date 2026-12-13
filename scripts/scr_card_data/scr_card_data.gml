@@ -3242,7 +3242,8 @@ function card_play_effects(_card, _target, _enemy)
                     case 36: obj_hand_controller.card_vfx_add("card_retain", extra_owner); break;
                     case 53: obj_hand_controller.card_vfx_add("leisure_discard", extra_owner); break;
                     case 57: obj_hand_controller.card_vfx_add("friendship_oath", extra_owner); break;
-                    case 37: case 38: case 41: obj_hand_controller.card_vfx_add("starter_rush", extra_owner); break;
+                    case 37: case 38: obj_hand_controller.card_vfx_add("starter_rush", extra_owner); break;
+                    case 41: obj_hand_controller.card_vfx_add("feast_of_magic", extra_owner); break;
                     case 40: obj_hand_controller.card_vfx_add("element_affinity", extra_owner); break;
                     case 50: obj_hand_controller.card_vfx_add("element_command", extra_owner); break;
                     case 39: case 43: case 46: obj_hand_controller.card_vfx_add("countdown_magic", extra_owner); break;
