@@ -110,6 +110,16 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false)
         sx = tx - 360;
         sy = ty - 620;
     }
+    if (_kind == "frost_shatter")
+    {
+        sx = tx - 240;
+        sy = ty - 390;
+    }
+    if (_kind == "super_fireball")
+    {
+        sx = tx - 520;
+        sy = ty + 220;
+    }
 
     var ally_x = instance_exists(_ally) ? _ally.x : sx;
     var ally_y = instance_exists(_ally) ? _ally.y : sy;
@@ -119,6 +129,9 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false)
     var duration = 28;
     if (_kind == "wind_blade") duration = 42;
     if (_kind == "frost_fall") duration = 54;
+    if (_kind == "fireball_volley") duration = 58;
+    if (_kind == "super_fireball") duration = 64;
+    if (_kind == "frost_chain") duration = 42;
     if (_kind == "cover_casting" && _complex) duration = 50;
 
     card_vfx[array_length(card_vfx)] = {
