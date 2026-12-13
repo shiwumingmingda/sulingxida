@@ -361,6 +361,7 @@ function card_get_display_name(_id)
         case 15: return "召集元素";
         case 16: return "凝聚魔力";
         case 27: return "掌中微日";
+        case 52: return "聚精会神";
         case 54: return "星火照彻永夜";
         case 55: return "描绘下一场明天";
         case 141: return "卡牌141";
