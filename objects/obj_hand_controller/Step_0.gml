@@ -63,6 +63,30 @@ for (var state_vfx_i = array_length(state_card_vfx) - 1; state_vfx_i >= 0; state
     state_card_vfx[state_vfx_i] = state_fx;
 }
 
+// 阅读：先播完角色身前的一次翻书动画，再将发现请求送入原有发现队列。
+if (!reading_flip_active && array_length(reading_flip_queue) > 0)
+{
+    reading_flip_active = true;
+    reading_flip_timer = 0;
+    reading_flip_owner = char_1;
+}
+if (reading_flip_active)
+{
+    reading_flip_timer += 1;
+    if (reading_flip_timer >= 42)
+    {
+        reading_flip_active = false;
+        reading_flip_timer = 0;
+        reading_flip_owner = noone;
+        for (var reading_req_i = 0; reading_req_i < array_length(reading_flip_queue); reading_req_i++)
+        {
+            var reading_req = reading_flip_queue[reading_req_i];
+            request_discover(reading_req.pool, reading_req.count, reading_req.tag);
+        }
+        reading_flip_queue = [];
+    }
+}
+
 // 卡牌特效独立计时，即使发现或查看牌堆界面打开也能自然播放完毕。
 for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; vfx_update_index--)
 {
@@ -874,10 +898,14 @@ if (char_is_alive(char_1))
         countdown_add(1, 1, [ { type: EffectType.SHUFFLE_ELEMENT, amount: 1 } ], "元素共鸣");
     }
 
-    // 阅读：每回合开始，发现一张本角色的牌
+    // 阅读：每回合开始先播放一次翻书动画，再进行发现；多层阅读沿用原有发现队列逐次处理。
     repeat (get_status(char_1, StatusType.READING))
     {
-        request_discover(discover_pool_char(1), 3, "reading");
+        reading_flip_queue[array_length(reading_flip_queue)] = {
+            pool: discover_pool_char(1),
+            count: 3,
+            tag: "reading"
+        };
     }
 
     // 风息庭：每回合开始，将一张风刃置入手牌
