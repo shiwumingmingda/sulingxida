@@ -1,4 +1,21 @@
 draw_set_font(global.chinese_font);
+
+// 绘制不闭合椭圆弧：GML 没有内置 draw_arc，统一用短线段近似，避免运行时把它当作未定义变量。
+var _draw_vfx_ellipse_arc = function(_cx, _cy, _rx, _ry, _start, _end, _width)
+{
+    var _steps = max(8, ceil(abs(_end - _start) / 7));
+    var _prev_x = _cx + lengthdir_x(_rx, _start);
+    var _prev_y = _cy + lengthdir_y(_ry, _start);
+    for (var _arc_i = 1; _arc_i <= _steps; _arc_i++)
+    {
+        var _arc_a = lerp(_start, _end, _arc_i / _steps);
+        var _arc_x = _cx + lengthdir_x(_rx, _arc_a);
+        var _arc_y = _cy + lengthdir_y(_ry, _arc_a);
+        draw_line_width(_prev_x, _prev_y, _arc_x, _arc_y, _width);
+        _prev_x = _arc_x;
+        _prev_y = _arc_y;
+    }
+};
 /// obj_hand_controller - Draw GUI Event
 
 // ============================================================
@@ -2238,8 +2255,8 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 var feast_rr = feast_heal_r + feast_ring * 8;
                 draw_set_alpha(alpha * (1 - feast_fade) * (0.58 - feast_ring * 0.13));
                 draw_set_color(feast_ring == 1 ? make_color_rgb(195, 245, 190) : make_color_rgb(105, 215, 165));
-                draw_arc(feast_cx, feast_cy + 5, feast_cx - feast_rr, feast_cy + 5 - feast_rr * 0.48,
-                    feast_cx + feast_rr, feast_cy + 5 + feast_rr * 0.48, 205 + feast_ring * 18, 505 - feast_ring * 24, false);
+                _draw_vfx_ellipse_arc(feast_cx, feast_cy + 5, feast_rr, feast_rr * 0.48,
+                    205 + feast_ring * 18, 505 - feast_ring * 24, 2.2 - feast_ring * 0.35);
             }
             draw_set_alpha(alpha * (1 - feast_fade) * 0.9);
             draw_set_color(make_color_rgb(225, 255, 220));
@@ -2298,9 +2315,8 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 var compress_r = lerp(48 + compress_ring * 13, 18 + compress_ring * 8, compress_p);
                 draw_set_alpha(alpha * (1 - compress_fade) * (0.5 - compress_ring * 0.15));
                 draw_set_color(compress_ring == 0 ? compress_hi : compress_col);
-                draw_arc(compress_cx, compress_cy, compress_cx - compress_r, compress_cy - compress_r * 0.72,
-                    compress_cx + compress_r, compress_cy + compress_r * 0.72,
-                    205 + compress_ring * 38, 495 + compress_ring * 22, false);
+                _draw_vfx_ellipse_arc(compress_cx, compress_cy, compress_r, compress_r * 0.72,
+                    205 + compress_ring * 38, 495 + compress_ring * 22, 1.8 - compress_ring * 0.35);
             }
             for (var compress_spark = 0; compress_spark < 7; compress_spark++)
             {
@@ -2357,9 +2373,8 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 var release_a = release_p * (release_ring mod 2 == 0 ? 110 : -85) + release_ring * 37;
                 draw_set_alpha(alpha * (1 - release_fade) * (0.82 - release_ring * 0.17));
                 draw_set_color(release_ring == 1 ? release_white : release_gold);
-                draw_arc(release_cx, release_cy, release_cx - release_r, release_cy - release_r * 0.68,
-                    release_cx + release_r, release_cy + release_r * 0.68,
-                    24 + release_a, 246 + release_a, false);
+                _draw_vfx_ellipse_arc(release_cx, release_cy, release_r, release_r * 0.68,
+                    24 + release_a, 246 + release_a, 2.8 - release_ring * 0.55);
             }
 
             // 八道长短不一的棱晶射线，金白主光与琥珀副光交错。
@@ -2998,7 +3013,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             draw_ellipse(gourmet_x - 35, gourmet_y + 15, gourmet_x + 35, gourmet_y + 29, false);
             draw_set_alpha(gourmet_a * 0.48);
             draw_set_color(make_color_rgb(173, 139, 102));
-            draw_arc(gourmet_x - 29, gourmet_y + 17, gourmet_x + 29, gourmet_y + 29, 190, 350, false);
+            _draw_vfx_ellipse_arc(gourmet_x, gourmet_y + 23, 29, 6, 190, 350, 1.5);
 
             // 料理本身有琥珀色主层、浅金中心和青绿、朱红配料。
             draw_set_alpha(gourmet_a * 0.82);
