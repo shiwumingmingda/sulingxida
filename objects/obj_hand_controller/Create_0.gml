@@ -1021,77 +1021,79 @@ remove_card_from_hand = function(_c)
     }
 };
 
-// 检查手牌里有没有 3 张同名的可合成牌，有就合成
+// 正在播放的初始牌三合一动画队列
+merge_sequences = [];
+
+// 找到三张同名且强化等级相同的初始牌后，先播放约 1 秒动画，再执行合成。
 check_merge = function()
 {
-    var merged_any = true;
-
-    // 只有同名且强化等级相同的三张初始牌才能合成。
-    while (merged_any)
+    var queued_any = true;
+    while (queued_any)
     {
-        merged_any = false;
-
+        queued_any = false;
         for (var cid = 1; cid <= 4; cid++)
         {
             var same = [];
             var max_lvl = 0;
-
             for (var i = 0; i < array_length(hand); i++)
             {
                 var c = hand[i];
-                if (instance_exists(c) && c != drag_card && c.card_id == cid)
+                if (instance_exists(c) && c != drag_card && c.card_id == cid
+                && !(variable_instance_exists(c, "merge_anim_active") && c.merge_anim_active))
                 {
                     same[array_length(same)] = c;
                     max_lvl = max(max_lvl, card_merge_level(c));
                 }
             }
 
-            // 分强化等级检查；不同等级之间不互相计数。
             for (var lvl = 0; lvl <= max_lvl; lvl++)
             {
                 var group = [];
                 for (var gi = 0; gi < array_length(same); gi++)
-                {
-                    if (card_merge_level(same[gi]) == lvl)
-                        group[array_length(group)] = same[gi];
-                }
+                    if (card_merge_level(same[gi]) == lvl) group[array_length(group)] = same[gi];
 
                 if (array_length(group) < 3) continue;
 
-                var best = group[0];
+                var selected = [group[0], group[1], group[2]];
+                var best = selected[0];
                 var reading_bonus_in_group = false;
-
-                // 只取该等级的前三张，保留数值最高的一张。
                 for (var t = 0; t < 3; t++)
                 {
-                    if (variable_instance_exists(group[t], "reading_bonus") && group[t].reading_bonus)
+                    if (variable_instance_exists(selected[t], "reading_bonus") && selected[t].reading_bonus)
                         reading_bonus_in_group = true;
-
-                    if (t > 0 && card_power(group[t]) > card_power(best))
-                        best = group[t];
+                    if (t > 0 && card_power(selected[t]) > card_power(best)) best = selected[t];
                 }
 
+                var center_x = (selected[0].x + selected[1].x + selected[2].x) / 3;
+                var center_y = (selected[0].y + selected[1].y + selected[2].y) / 3 - 28;
+                var anim_cards = [];
                 for (var t2 = 0; t2 < 3; t2++)
                 {
-                    if (group[t2] != best)
-                    {
-                        card_record_element_ember(group[t2].card_id);
-                        remove_card_from_hand(group[t2]);
-                    }
+                    var merge_card = selected[t2];
+                    merge_card.merge_anim_active = true;
+                    anim_cards[t2] = {
+                        card: merge_card,
+                        sx: merge_card.x,
+                        sy: merge_card.y,
+                        scale_x: merge_card.image_xscale,
+                        scale_y: merge_card.image_yscale,
+                        alpha: merge_card.image_alpha
+                    };
                 }
 
-                card_double_effects(best);
-                if (reading_bonus_in_group) best.reading_bonus = true;
-
-                // 纯代码合成特效：Draw 事件根据这个时间戳绘制扩散金环与星芒。
-                best.merge_fx_start_time = current_time;
-                best.merge_fx_duration = 1000;
-
-                merged_any = true;
+                merge_sequences[array_length(merge_sequences)] = {
+                    cards: anim_cards,
+                    best: best,
+                    reading_bonus: reading_bonus_in_group,
+                    center_x: center_x,
+                    center_y: center_y,
+                    start_time: current_time,
+                    duration: 1000
+                };
+                queued_any = true;
                 break;
             }
-
-            if (merged_any) break;
+            if (queued_any) break;
         }
     }
 };
