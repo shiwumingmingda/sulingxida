@@ -160,14 +160,14 @@ function deal_damage(_target, _amount, _dtype)
         with (obj_hand_controller) shuffle_into_deck(card_get_object(1));
     }
 
-    // 通用伤害震动：只按实际扣除的生命值触发，不按被护甲吸收的数值触发。
-    // 12–30 点为普通震动；超过 30 点为强烈震动。
-    var actual_hp_damage = max(hp_before_damage - _target.hp, 0);
-    if (actual_hp_damage > 30 && instance_exists(obj_hand_controller))
+    // 通用伤害震动：按本次受到的有效伤害触发，包含被护甲抵消的部分。
+    // 不区分敌我；12–30 点为普通震动，超过 30 点为强烈震动。
+    // 此处的 _amount 已包含脆弱等伤害修正，但尚未扣除护甲。
+    if (_amount > 30 && instance_exists(obj_hand_controller))
     {
         with (obj_hand_controller) vfx_do_screen_shake(15, 22);
     }
-    else if (actual_hp_damage >= 12 && instance_exists(obj_hand_controller))
+    else if (_amount >= 12 && instance_exists(obj_hand_controller))
     {
         with (obj_hand_controller) vfx_do_screen_shake(6, 11);
     }
