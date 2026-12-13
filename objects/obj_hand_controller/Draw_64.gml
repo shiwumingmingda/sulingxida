@@ -2182,6 +2182,71 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         }
         break;
 
+        case "feast_of_magic":
+        {
+            // 唯魔法与美食不可辜负：四枚初始元素徽记化作免费卡牌汇入手中，随后暖绿治愈光环收束。
+            var feast_p = clamp(t, 0, 1);
+            var feast_fade = clamp((feast_p - 0.84) / 0.16, 0, 1);
+            var feast_cols = [make_color_rgb(255, 125, 62), make_color_rgb(105, 195, 245),
+                make_color_rgb(150, 210, 145), make_color_rgb(190, 155, 245)];
+            var feast_cx = fx.tx;
+            var feast_cy = fx.ty - 18;
+            for (var feast_i = 0; feast_i < 4; feast_i++)
+            {
+                var feast_angle = feast_i * 90 + sin(t * 8 + feast_i) * 9;
+                var feast_dist = lerp(112, 27, ease(feast_p));
+                var feast_x = feast_cx + lengthdir_x(feast_dist, feast_angle);
+                var feast_y = feast_cy + lengthdir_y(feast_dist * 0.62, feast_angle);
+                var feast_col = feast_cols[feast_i];
+
+                // 每枚徽记有独立的外框、内核和元素纹路。
+                draw_set_alpha(alpha * (1 - feast_fade) * 0.22);
+                draw_set_color(feast_col);
+                draw_circle(feast_x, feast_y, 17 + sin(t * 15 + feast_i) * 2, false);
+                draw_set_alpha(alpha * (1 - feast_fade) * 0.9);
+                draw_set_color(feast_col);
+                draw_line_width(feast_x - 10, feast_y - 7, feast_x, feast_y - 14, 2);
+                draw_line_width(feast_x, feast_y - 14, feast_x + 10, feast_y - 7, 2);
+                draw_line_width(feast_x + 10, feast_y - 7, feast_x + 7, feast_y + 10, 2);
+                draw_line_width(feast_x + 7, feast_y + 10, feast_x - 8, feast_y + 10, 2);
+                draw_line_width(feast_x - 8, feast_y + 10, feast_x - 10, feast_y - 7, 2);
+                draw_set_color(c_white);
+                draw_circle(feast_x, feast_y, 3.5 + sin(t * 17 + feast_i * 2) * 1.2, false);
+
+                // 向中央输送的细线带有分段亮点，四种元素各自保留色彩。
+                var feast_tail_x = feast_x;
+                var feast_tail_y = feast_y;
+                for (var feast_seg = 1; feast_seg <= 5; feast_seg++)
+                {
+                    var feast_u = feast_seg / 5;
+                    var feast_tx = lerp(feast_x, feast_cx, feast_u);
+                    var feast_ty = lerp(feast_y, feast_cy, feast_u)
+                        + sin(feast_u * pi) * (feast_i mod 2 == 0 ? -11 : 11);
+                    draw_set_alpha(alpha * (1 - feast_fade) * (0.62 - feast_u * 0.35));
+                    draw_set_color(feast_col);
+                    draw_line_width(feast_tail_x, feast_tail_y, feast_tx, feast_ty, 2.8 - feast_u * 1.7);
+                    feast_tail_x = feast_tx;
+                    feast_tail_y = feast_ty;
+                }
+            }
+
+            // 回复生命：三道错位的青绿弧光从胸前扩散，不与四枚元素徽记混成同一形状。
+            var feast_heal_r = 12 + feast_p * 44;
+            for (var feast_ring = 0; feast_ring < 3; feast_ring++)
+            {
+                var feast_rr = feast_heal_r + feast_ring * 8;
+                draw_set_alpha(alpha * (1 - feast_fade) * (0.58 - feast_ring * 0.13));
+                draw_set_color(feast_ring == 1 ? make_color_rgb(195, 245, 190) : make_color_rgb(105, 215, 165));
+                draw_arc(feast_cx, feast_cy + 5, feast_cx - feast_rr, feast_cy + 5 - feast_rr * 0.48,
+                    feast_cx + feast_rr, feast_cy + 5 + feast_rr * 0.48, 205 + feast_ring * 18, 505 - feast_ring * 24, false);
+            }
+            draw_set_alpha(alpha * (1 - feast_fade) * 0.9);
+            draw_set_color(make_color_rgb(225, 255, 220));
+            draw_line_width(feast_cx - 8, feast_cy + 5, feast_cx - 2, feast_cy + 11, 3);
+            draw_line_width(feast_cx - 2, feast_cy + 11, feast_cx + 10, feast_cy - 5, 3);
+        }
+        break;
+
         case "countdown_magic":
         {
             // 倒计时法术：数道不规则的紫蓝色流光向眉心盘旋，末端化作微小星屑。
