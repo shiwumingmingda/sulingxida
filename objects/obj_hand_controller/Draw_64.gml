@@ -1827,10 +1827,10 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             for (var rain_shard = 0; rain_shard < 9; rain_shard++)
             {
                 var shard_a = rain_shard * 40 + rain_p * 16;
-                var shard_x = fx.tx + lengthdir_x(58, shard_a);
-                var shard_y = cloud_y + lengthdir_y(18, shard_a);
-                var shard_len = 18 + (rain_shard mod 3) * 6;
-                var shard_w = 5 + (rain_shard mod 2) * 2;
+                var shard_x = fx.tx + lengthdir_x(76, shard_a);
+                var shard_y = cloud_y + lengthdir_y(26, shard_a);
+                var shard_len = 30 + (rain_shard mod 3) * 8;
+                var shard_w = 8 + (rain_shard mod 2) * 3;
                 var shard_tip_x = shard_x + lengthdir_x(shard_len, 90);
                 var shard_tip_y = shard_y + lengthdir_y(shard_len, 90);
                 draw_set_alpha(rain_alpha * 0.78);
@@ -1838,7 +1838,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 draw_triangle(shard_x - shard_w, shard_y - 3,
                     shard_x + shard_w, shard_y - 3, shard_tip_x, shard_tip_y, false);
                 draw_set_color(make_color_rgb(205, 245, 255));
-                draw_line_width(shard_x, shard_y - 2, shard_tip_x, shard_tip_y, 2);
+                draw_line_width(shard_x, shard_y - 2, shard_tip_x, shard_tip_y, 3.8);
             }
 
             // 细小冰雨分批落下，轨迹从云层向外张开，避免看起来像攻击敌人的投射物。
@@ -1848,12 +1848,12 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 var drop_side = (rain_drop - 7) * 12;
                 var drop_x = fx.tx + drop_side + sin(t * 17 + rain_drop * 2) * 5;
                 var drop_y = cloud_y + 12 + drop_phase * 78;
-                var drop_len = 8 + (rain_drop mod 3) * 3;
+                var drop_len = 13 + (rain_drop mod 3) * 5;
                 draw_set_alpha(rain_alpha * (0.72 - drop_phase * 0.22));
                 draw_set_color(make_color_rgb(115, 205, 250));
-                draw_line_width(drop_x, drop_y, drop_x - 3, drop_y + drop_len, 3);
+                draw_line_width(drop_x, drop_y, drop_x - 4, drop_y + drop_len, 4.5);
                 draw_set_color(c_white);
-                draw_circle(drop_x, drop_y + drop_len, 1.8, false);
+                draw_circle(drop_x, drop_y + drop_len, 3.2, false);
             }
 
             // 脚下出现淡淡的霜纹，与上方冰云呼应，强调这是持续待发的状态。
@@ -1958,15 +1958,15 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             {
                 var leisure_seed = leisure_i * 40;
                 var leisure_angle = leisure_seed + sin(leisure_p * 9 + leisure_i * 1.7) * 22;
-                var leisure_start_x = leisure_cx + lengthdir_x(66 + (leisure_i mod 3) * 20, leisure_angle);
-                var leisure_start_y = leisure_cy - 20 + lengthdir_y(42 + (leisure_i mod 4) * 12, leisure_angle);
+                var leisure_start_x = leisure_cx + lengthdir_x(92 + (leisure_i mod 3) * 24, leisure_angle);
+                var leisure_start_y = leisure_cy - 28 + lengthdir_y(58 + (leisure_i mod 4) * 16, leisure_angle);
                 var leisure_u = clamp(leisure_p * 1.48 - (leisure_i mod 3) * 0.035, 0, 1);
                 var leisure_x = lerp(leisure_start_x, leisure_vortex_x, leisure_u)
                     + sin(leisure_u * pi * 2 + leisure_i) * (22 * (1 - leisure_u));
                 var leisure_y = lerp(leisure_start_y, leisure_vortex_y, leisure_u)
                     - sin(leisure_u * pi) * (28 + (leisure_i mod 3) * 9);
-                var leisure_w = 10 + (leisure_i mod 3) * 3;
-                var leisure_h = 15 + (leisure_i mod 4) * 3;
+                var leisure_w = 15 + (leisure_i mod 3) * 4;
+                var leisure_h = 22 + (leisure_i mod 4) * 5;
                 var leisure_rot = leisure_p * (210 + leisure_i * 19) + leisure_i * 37;
                 var leisure_tip_x = leisure_x + lengthdir_x(leisure_h, leisure_rot);
                 var leisure_tip_y = leisure_y + lengthdir_y(leisure_h, leisure_rot);
@@ -2227,7 +2227,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             {
                 var feast_angle = feast_i * 90 + sin(t * 8 + feast_i) * 9;
                 var feast_ease = feast_p * feast_p * (3 - 2 * feast_p);
-                var feast_dist = lerp(112, 27, feast_ease);
+                var feast_dist = lerp(142, 38, feast_ease);
                 var feast_x = feast_cx + lengthdir_x(feast_dist, feast_angle);
                 var feast_y = feast_cy + lengthdir_y(feast_dist * 0.62, feast_angle);
                 var feast_col = feast_cols[feast_i];
@@ -2235,16 +2235,16 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 // 每枚徽记有独立的外框、内核和元素纹路。
                 draw_set_alpha(alpha * (1 - feast_fade) * 0.22);
                 draw_set_color(feast_col);
-                draw_circle(feast_x, feast_y, 17 + sin(t * 15 + feast_i) * 2, false);
+                draw_circle(feast_x, feast_y, 25 + sin(t * 15 + feast_i) * 3, false);
                 draw_set_alpha(alpha * (1 - feast_fade) * 0.9);
                 draw_set_color(feast_col);
-                draw_line_width(feast_x - 10, feast_y - 7, feast_x, feast_y - 14, 2);
-                draw_line_width(feast_x, feast_y - 14, feast_x + 10, feast_y - 7, 2);
-                draw_line_width(feast_x + 10, feast_y - 7, feast_x + 7, feast_y + 10, 2);
-                draw_line_width(feast_x + 7, feast_y + 10, feast_x - 8, feast_y + 10, 2);
-                draw_line_width(feast_x - 8, feast_y + 10, feast_x - 10, feast_y - 7, 2);
+                draw_line_width(feast_x - 15, feast_y - 10, feast_x, feast_y - 21, 3.4);
+                draw_line_width(feast_x, feast_y - 21, feast_x + 15, feast_y - 10, 3.4);
+                draw_line_width(feast_x + 15, feast_y - 10, feast_x + 11, feast_y + 15, 3.4);
+                draw_line_width(feast_x + 11, feast_y + 15, feast_x - 12, feast_y + 15, 3.4);
+                draw_line_width(feast_x - 12, feast_y + 15, feast_x - 15, feast_y - 10, 3.4);
                 draw_set_color(c_white);
-                draw_circle(feast_x, feast_y, 3.5 + sin(t * 17 + feast_i * 2) * 1.2, false);
+                draw_circle(feast_x, feast_y, 5.5 + sin(t * 17 + feast_i * 2) * 1.8, false);
 
                 // 向中央输送的细线带有分段亮点，四种元素各自保留色彩。
                 var feast_tail_x = feast_x;
@@ -3710,10 +3710,10 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             for (var feather_i = 0; feather_i < 7; feather_i++)
             {
                 var feather_a = feather_i * 51.4 + feather_p * (feather_i mod 2 == 0 ? 82 : -67);
-                var feather_r = 51 + sin(feather_p * 16 + feather_i * 1.7) * 8;
+                var feather_r = 76 + sin(feather_p * 16 + feather_i * 1.7) * 12;
                 var feather_x = fx.tx + lengthdir_x(feather_r, feather_a);
                 var feather_y = fx.ty - 13 + lengthdir_y(feather_r * 0.68, feather_a);
-                var feather_len = 31 + (feather_i mod 3) * 7;
+                var feather_len = 48 + (feather_i mod 3) * 10;
                 var feather_tip_x = feather_x + lengthdir_x(feather_len, feather_a + 90);
                 var feather_tip_y = feather_y + lengthdir_y(feather_len * 0.58, feather_a + 90);
                 var feather_col = feather_cols[feather_i mod 4];
@@ -3721,16 +3721,16 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 // 柔和羽片底色与两段不完全对称的外缘。
                 draw_set_alpha(alpha * (1 - feather_fade) * 0.22);
                 draw_set_color(feather_col);
-                draw_line_width(feather_x, feather_y, feather_tip_x, feather_tip_y, 12 + (feather_i mod 2) * 3);
+                draw_line_width(feather_x, feather_y, feather_tip_x, feather_tip_y, 19 + (feather_i mod 2) * 4);
                 draw_set_alpha(alpha * (1 - feather_fade) * 0.8);
                 draw_set_color(feather_col);
-                draw_line_width(feather_x, feather_y, feather_tip_x, feather_tip_y, 4.5);
+                draw_line_width(feather_x, feather_y, feather_tip_x, feather_tip_y, 6.2);
                 // 羽轴由暗到亮，形成材质层次。
                 draw_set_alpha(alpha * (1 - feather_fade) * 0.75);
                 draw_set_color(make_color_rgb(55, 130, 165));
-                draw_line_width(feather_x, feather_y, feather_tip_x, feather_tip_y, 1.7);
+                draw_line_width(feather_x, feather_y, feather_tip_x, feather_tip_y, 2.6);
                 draw_set_color(c_white);
-                draw_line_width(feather_x + 1, feather_y, feather_tip_x, feather_tip_y, 0.7);
+                draw_line_width(feather_x + 1, feather_y, feather_tip_x, feather_tip_y, 1.3);
 
                 for (var feather_v = 0; feather_v < 5; feather_v++)
                 {
@@ -3738,17 +3738,17 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                     var feather_bx = lerp(feather_x, feather_tip_x, feather_u);
                     var feather_by = lerp(feather_y, feather_tip_y, feather_u);
                     var feather_side = (feather_v mod 2 == 0) ? -1 : 1;
-                    var feather_branch = 7 + (feather_v mod 3) * 2;
+                    var feather_branch = 11 + (feather_v mod 3) * 3;
                     draw_set_alpha(alpha * (1 - feather_fade) * 0.62);
                     draw_set_color(feather_cols[(feather_i + feather_v + 1) mod 4]);
                     draw_line_width(feather_bx, feather_by,
                         feather_bx + lengthdir_x(feather_branch, feather_a + 90 + feather_side * 48),
-                        feather_by + lengthdir_y(feather_branch * 0.65, feather_a + 90 + feather_side * 48), 1.4);
+                        feather_by + lengthdir_y(feather_branch * 0.65, feather_a + 90 + feather_side * 48), 2.2);
                 }
                 // 羽尖微光与少量脱落的细羽屑。
                 draw_set_alpha(alpha * (1 - feather_fade) * 0.9);
                 draw_set_color(c_white);
-                draw_circle(feather_tip_x, feather_tip_y, 1.7, false);
+                draw_circle(feather_tip_x, feather_tip_y, 3.4, false);
                 if (feather_i mod 2 == 0)
                 {
                     var feather_drift = t * 22 + feather_i * 37;
