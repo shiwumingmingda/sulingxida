@@ -3291,6 +3291,71 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         }
         break;
 
+        case "palm_sun":
+        {
+            // 掌中微日：三团彼此分离的真实火焰，火舌向上翻卷而非单一光球。
+            var ps_p=clamp(t,0,1), ps_fade=clamp((ps_p-0.78)/0.22,0,1);
+            var ps_cols=[make_color_rgb(150,35,12),make_color_rgb(220,65,14),make_color_rgb(255,125,22),make_color_rgb(255,190,65),make_color_rgb(255,239,174)];
+            for (var ps_i=0;ps_i<3;ps_i++)
+            {
+                var ps_x=fx.tx+(ps_i-1)*62, ps_y=fx.ty-12+sin(ps_p*9+ps_i*1.8)*4;
+                var ps_scale=0.82+0.18*sin(ps_p*12+ps_i);
+                draw_set_alpha(alpha*(1-ps_fade)*0.2); draw_set_color(ps_cols[1]); draw_circle(ps_x,ps_y,24*ps_scale,false);
+                for (var ps_j=0;ps_j<4;ps_j++)
+                {
+                    var ps_side=(ps_j-1.5)*7, ps_h=(34+(ps_j mod 3)*10)*ps_scale;
+                    var ps_sway=sin(ps_p*15+ps_i*2+ps_j*1.7)*7;
+                    var ps_bx=ps_x+ps_side, ps_by=ps_y+10;
+                    var ps_mx=ps_bx+ps_sway, ps_my=ps_y-ps_h*0.48;
+                    var ps_tx=ps_bx+ps_sway*1.7+sin(ps_p*19+ps_j)*5, ps_ty=ps_y-ps_h;
+                    draw_set_alpha(alpha*(1-ps_fade)*0.9); draw_set_color(ps_cols[1+(ps_j mod 2)]);
+                    draw_line_width(ps_bx,ps_by,ps_mx,ps_my,8*ps_scale); draw_line_width(ps_mx,ps_my,ps_tx,ps_ty,2.2*ps_scale);
+                    draw_set_color(ps_cols[3]); draw_line_width(ps_bx,ps_by,ps_mx,ps_my,3.2*ps_scale); draw_line_width(ps_mx,ps_my,ps_tx,ps_ty,0.8*ps_scale);
+                }
+                draw_set_alpha(alpha*(1-ps_fade)*0.92); draw_set_color(ps_cols[2]); draw_circle(ps_x,ps_y+5,10*ps_scale,false);
+                draw_set_color(ps_cols[4]); draw_circle(ps_x-2,ps_y+3,4.5*ps_scale,false);
+                for (var ps_k=0;ps_k<4;ps_k++)
+                {
+                    var ps_a=ps_k*90+ps_p*210+ps_i*31, ps_r=23+sin(ps_p*18+ps_k)*7;
+                    draw_set_alpha(alpha*(1-ps_fade)*0.8); draw_set_color(ps_cols[3]);
+                    draw_circle(ps_x+lengthdir_x(ps_r,ps_a),ps_y+lengthdir_y(ps_r*0.65,ps_a),1.8,false);
+                }
+            }
+        }
+        break;
+
+        case "palm_sun_release":
+        {
+            // 倒计时归零：三团微日升起、膨胀，随后向外迸出火舌与灼热星屑。
+            var pr_p=clamp(t,0,1), pr_burst=clamp((pr_p-0.48)/0.52,0,1), pr_fade=clamp((pr_p-0.86)/0.14,0,1);
+            var pr_cols=[make_color_rgb(155,35,10),make_color_rgb(225,67,12),make_color_rgb(255,132,20),make_color_rgb(255,205,76),make_color_rgb(255,247,190)];
+            for (var pr_i=0;pr_i<3;pr_i++)
+            {
+                var pr_x=fx.tx+(pr_i-1)*58+(pr_i-1)*pr_burst*34, pr_y=fx.ty+30-pr_p*92;
+                var pr_r=(13+pr_burst*19)*(1-pr_fade*0.25);
+                draw_set_alpha(alpha*(1-pr_fade)*0.25); draw_set_color(pr_cols[1]); draw_circle(pr_x,pr_y,pr_r*1.8,false);
+                draw_set_alpha(alpha*(1-pr_fade)*0.95); draw_set_color(pr_cols[2]); draw_circle(pr_x,pr_y,pr_r,false);
+                draw_set_color(pr_cols[4]); draw_circle(pr_x-3,pr_y-3,pr_r*0.42,false);
+                for (var pr_j=0;pr_j<6;pr_j++)
+                {
+                    var pr_a=-155+pr_j*18+sin(pr_p*17+pr_j)*8, pr_len=(24+(pr_j mod 3)*9)*(0.7+pr_p*0.6);
+                    var pr_x1=pr_x+lengthdir_x(pr_r*0.45,pr_a), pr_y1=pr_y+lengthdir_y(pr_r*0.45,pr_a);
+                    var pr_x2=pr_x+lengthdir_x(pr_r+pr_len,pr_a-8), pr_y2=pr_y+lengthdir_y(pr_r+pr_len,pr_a-8);
+                    draw_set_alpha(alpha*(1-pr_fade)*0.92); draw_set_color(pr_cols[1+(pr_j mod 3)]);
+                    draw_line_width(pr_x1,pr_y1,pr_x2,pr_y2,4.5-pr_j*0.35); draw_set_color(pr_cols[3]); draw_line_width(pr_x1,pr_y1,pr_x2,pr_y2,1.2);
+                }
+                for (var pr_k=0;pr_k<8;pr_k++)
+                {
+                    var pr_ang=pr_k*45+pr_i*13, pr_inner=pr_r+5+pr_burst*5, pr_outer=pr_inner+pr_burst*(18+(pr_k mod 3)*7);
+                    draw_set_alpha(alpha*pr_burst*(1-pr_fade)*0.9); draw_set_color(pr_cols[2+(pr_k mod 2)]);
+                    draw_line_width(pr_x+lengthdir_x(pr_inner,pr_ang),pr_y+lengthdir_y(pr_inner,pr_ang),pr_x+lengthdir_x(pr_outer,pr_ang),pr_y+lengthdir_y(pr_outer,pr_ang),2.4);
+                }
+            }
+            draw_set_alpha(alpha*pr_burst*(1-pr_fade)*0.8); draw_set_color(pr_cols[3]);
+            draw_line_width(fx.tx-125,fx.ty-34-pr_burst*24,fx.tx+125,fx.ty-34-pr_burst*24,2.5);
+        }
+        break;
+
         case "fireball_enhance":
         {
             // 火球强化：外圈火舌被吸入核心，火焰分层卷曲，不使用等距圆点。
