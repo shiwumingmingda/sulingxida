@@ -977,7 +977,14 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 var fe_ex2 = fe_x + lengthdir_x(94, fe_a3);
                 var fe_ey2 = fe_y + lengthdir_y(68, fe_a3);
                 draw_set_alpha(alpha * fe_fade * 0.35);
-                draw_set_color(fe_trail == 0 ? make_color_rgb(255, 142, 58) : fe_trail == 1 ? make_color_rgb(105, 194, 245) : fe_trail == 2 ? make_color_rgb(174, 226, 225) : make_color_rgb(190, 163, 117));
+                if (fe_trail == 0)
+                    draw_set_color(make_color_rgb(255, 142, 58));
+                else if (fe_trail == 1)
+                    draw_set_color(make_color_rgb(105, 194, 245));
+                else if (fe_trail == 2)
+                    draw_set_color(make_color_rgb(174, 226, 225));
+                else
+                    draw_set_color(make_color_rgb(190, 163, 117));
                 draw_line_width(fe_sx, fe_sy, fe_ex2, fe_ey2, 2.2);
             }
         }
