@@ -3938,7 +3938,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             for (var discover_i = 0; discover_i < 4; discover_i++)
             {
                 var discover_a = discover_angles[discover_i] + sin(discover_p * 9 + discover_i) * 4;
-                var discover_r = lerp(24, 104, ease(discover_open));
+                var discover_r = lerp(24, 104, discover_open * discover_open * (3 - 2 * discover_open));
                 var discover_x = discover_cx + lengthdir_x(discover_r, discover_a);
                 var discover_y = discover_cy + lengthdir_y(discover_r * 0.68, discover_a);
                 var discover_rot = discover_p * (discover_i mod 2 == 0 ? 38 : -32) + discover_i * 17;
@@ -4087,7 +4087,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             var eg_cols=[make_color_rgb(255,116,48),make_color_rgb(82,190,244),
                 make_color_rgb(135,218,170),make_color_rgb(188,158,232)];
             var eg_cx=fx.tx, eg_cy=fx.ty-70;
-            var eg_gather=ease(eg_p);
+            var eg_gather=eg_p * eg_p * (3 - 2 * eg_p);
 
             // 火：单枚弯曲的火焰灵体，外焰有明确的回卷尖端，内部只留一条亮芯。
             var eg_fx=lerp(eg_cx-116,eg_cx-16,eg_gather);
