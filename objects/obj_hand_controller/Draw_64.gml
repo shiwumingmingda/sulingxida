@@ -5020,106 +5020,109 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             {
                 var ally_x_now = instance_exists(fx.ally) ? fx.ally.x : fx.ally_x;
                 var ally_y_now = instance_exists(fx.ally) ? fx.ally.y : fx.ally_y;
-                var shield_p = clamp((t - 0.16) / 0.48, 0, 1);
-                var shield_open = shield_p * shield_p * (3 - 2 * shield_p);
-                var shield_fade = 1 - max(0, t - 0.82) / 0.18;
-                var shield_w = 58 * shield_open;
-                var shield_h = 94 * shield_open;
-                var shield_top_x = ally_x_now;
-                var shield_top_y = ally_y_now - shield_h;
-                var shield_left_x = ally_x_now - shield_w;
-                var shield_left_y = ally_y_now - 20 * shield_open;
-                var shield_right_x = ally_x_now + shield_w;
-                var shield_right_y = ally_y_now - 20 * shield_open;
-                var shield_bottom_x = ally_x_now;
-                var shield_bottom_y = ally_y_now + 48 * shield_open;
 
-                // 连携魔力沿独立支线回流：主线粗、分流细，脉冲节点依次经过。
-                var link_mid_x = lerp(ally_x_now, fx.sx, 0.5) + lengthdir_x(24, cover_perp);
-                var link_mid_y = lerp(ally_y_now - 24, fx.sy - 28, 0.5) + lengthdir_y(24, cover_perp);
-                draw_set_alpha(alpha * 0.28);
-                draw_set_color(make_color_rgb(65, 155, 255));
-                draw_line_width(ally_x_now, ally_y_now - 24, link_mid_x, link_mid_y, 10);
-                draw_line_width(link_mid_x, link_mid_y, fx.sx, fx.sy - 28, 10);
-                draw_set_alpha(alpha * 0.88);
-                draw_set_color(make_color_rgb(170, 230, 255));
-                draw_line_width(ally_x_now, ally_y_now - 24, link_mid_x, link_mid_y, 2);
-                draw_line_width(link_mid_x, link_mid_y, fx.sx, fx.sy - 28, 2);
+                // 掩护的含义是挡在连携角色与威胁之间，而不是把魔力输送给对方。
+                // 护壁朝向敌人，先形成一道宽阔的弧面，再以晶片结构加固。
+                var guard_dir = point_direction(ally_x_now, ally_y_now, fx.tx, fx.ty);
+                var guard_perp = guard_dir + 90;
+                var guard_p = clamp((t - 0.12) / 0.42, 0, 1);
+                var guard_open = guard_p * guard_p * (3 - 2 * guard_p);
+                var guard_fade = 1 - max(0, t - 0.82) / 0.18;
+                var guard_depth = 42 * guard_open;
+                var guard_half_w = 76 * guard_open;
+                var guard_half_h = 96 * guard_open;
 
-                for (var link_node = 0; link_node < 4; link_node++)
+                var guard_cx = ally_x_now + lengthdir_x(guard_depth, guard_dir);
+                var guard_cy = ally_y_now + lengthdir_y(guard_depth, guard_dir);
+                var guard_lx = guard_cx + lengthdir_x(guard_half_w, guard_perp);
+                var guard_ly = guard_cy + lengthdir_y(guard_half_w, guard_perp);
+                var guard_rx = guard_cx - lengthdir_x(guard_half_w, guard_perp);
+                var guard_ry = guard_cy - lengthdir_y(guard_half_w, guard_perp);
+                var guard_top_x = guard_cx + lengthdir_x(guard_half_h, guard_dir - 90);
+                var guard_top_y = guard_cy + lengthdir_y(guard_half_h, guard_dir - 90);
+                var guard_bottom_x = guard_cx + lengthdir_x(guard_half_h * 0.78, guard_dir + 90);
+                var guard_bottom_y = guard_cy + lengthdir_y(guard_half_h * 0.78, guard_dir + 90);
+
+                if (guard_p > 0)
                 {
-                    var node_t = frac(t * 1.65 + link_node * 0.25);
-                    var node_x = node_t < 0.5
-                        ? lerp(ally_x_now, link_mid_x, node_t * 2)
-                        : lerp(link_mid_x, fx.sx, (node_t - 0.5) * 2);
-                    var node_y = node_t < 0.5
-                        ? lerp(ally_y_now - 24, link_mid_y, node_t * 2)
-                        : lerp(link_mid_y, fx.sy - 28, (node_t - 0.5) * 2);
-                    draw_set_alpha(alpha * 0.9);
-                    draw_set_color(make_color_rgb(220, 250, 255));
-                    draw_circle(node_x, node_y, 3.2 + sin(t * 22 + link_node) * 1.1, false);
-                }
+                    // 主护面：三块略有弧度的晶片叠成一整面屏障，视觉重心朝向敌方。
+                    draw_set_alpha(alpha * guard_fade * 0.19);
+                    draw_set_color(make_color_rgb(55, 145, 245));
+                    draw_triangle(guard_top_x, guard_top_y, guard_lx, guard_ly,
+                        guard_bottom_x, guard_bottom_y, false);
+                    draw_triangle(guard_top_x, guard_top_y, guard_bottom_x, guard_bottom_y,
+                        guard_rx, guard_ry, false);
 
-                // 护壁不是圆形光环：由尖顶、侧翼、下缘组成的立体晶盾包住连携者。
-                if (shield_p > 0)
-                {
-                    draw_set_alpha(alpha * shield_fade * 0.16);
-                    draw_set_color(make_color_rgb(65, 155, 255));
-                    draw_triangle(shield_top_x, shield_top_y, shield_left_x, shield_left_y,
-                        shield_bottom_x, shield_bottom_y, false);
-                    draw_triangle(shield_top_x, shield_top_y, shield_bottom_x, shield_bottom_y,
-                        shield_right_x, shield_right_y, false);
-                    draw_set_alpha(alpha * shield_fade * 0.9);
-                    draw_set_color(make_color_rgb(110, 205, 255));
-                    draw_line_width(shield_top_x, shield_top_y, shield_left_x, shield_left_y, 4);
-                    draw_line_width(shield_left_x, shield_left_y, shield_bottom_x, shield_bottom_y, 4);
-                    draw_line_width(shield_bottom_x, shield_bottom_y, shield_right_x, shield_right_y, 4);
-                    draw_line_width(shield_right_x, shield_right_y, shield_top_x, shield_top_y, 4);
+                    var guard_left_mid_x = lerp(guard_top_x, guard_lx, 0.56);
+                    var guard_left_mid_y = lerp(guard_top_y, guard_ly, 0.56);
+                    var guard_right_mid_x = lerp(guard_top_x, guard_rx, 0.56);
+                    var guard_right_mid_y = lerp(guard_top_y, guard_ry, 0.56);
+                    draw_set_alpha(alpha * guard_fade * 0.14);
+                    draw_set_color(make_color_rgb(125, 210, 255));
+                    draw_triangle(guard_top_x, guard_top_y, guard_left_mid_x, guard_left_mid_y,
+                        guard_cx, guard_cy, false);
+                    draw_triangle(guard_top_x, guard_top_y, guard_cx, guard_cy,
+                        guard_right_mid_x, guard_right_mid_y, false);
+
+                    // 厚实的外缘和内侧承力脊，表现屏障正在承受来自敌方的压力。
+                    draw_set_alpha(alpha * guard_fade * 0.95);
+                    draw_set_color(make_color_rgb(105, 195, 255));
+                    draw_line_width(guard_top_x, guard_top_y, guard_lx, guard_ly, 5);
+                    draw_line_width(guard_lx, guard_ly, guard_bottom_x, guard_bottom_y, 5);
+                    draw_line_width(guard_bottom_x, guard_bottom_y, guard_rx, guard_ry, 5);
+                    draw_line_width(guard_rx, guard_ry, guard_top_x, guard_top_y, 5);
                     draw_set_color(make_color_rgb(225, 250, 255));
-                    draw_line_width(shield_top_x, shield_top_y, shield_bottom_x, shield_bottom_y, 2);
+                    draw_line_width(guard_top_x, guard_top_y, guard_cx, guard_cy, 2.2);
+                    draw_line_width(guard_cx, guard_cy, guard_bottom_x, guard_bottom_y, 2.2);
 
-                    // 内部晶面分成上下两层，边线不完全对称，强调材质厚度。
-                    var facet_y = ally_y_now - 12 * shield_open;
-                    draw_set_alpha(alpha * shield_fade * 0.58);
-                    draw_set_color(make_color_rgb(175, 230, 255));
-                    draw_line_width(shield_top_x, shield_top_y, ally_x_now - 27 * shield_open, facet_y, 1.5);
-                    draw_line_width(ally_x_now - 27 * shield_open, facet_y,
-                        ally_x_now, ally_y_now + 15 * shield_open, 1.5);
-                    draw_line_width(shield_top_x, shield_top_y, ally_x_now + 31 * shield_open, facet_y, 1.5);
-                    draw_line_width(ally_x_now + 31 * shield_open, facet_y,
-                        ally_x_now, ally_y_now + 15 * shield_open, 1.5);
-                    draw_line_width(shield_left_x, shield_left_y,
-                        ally_x_now - 14 * shield_open, ally_y_now + 14 * shield_open, 1.2);
-                    draw_line_width(shield_right_x, shield_right_y,
-                        ally_x_now + 16 * shield_open, ally_y_now + 14 * shield_open, 1.2);
-
-                    // 护盾表面有三枚浮动符节，沿盾面错位亮起。
-                    for (var shield_glyph = 0; shield_glyph < 3; shield_glyph++)
+                    // 横向晶脊把护面分成上、中、下三层，细节集中在屏障本身。
+                    for (var guard_rib = 0; guard_rib < 3; guard_rib++)
                     {
-                        var glyph_x = ally_x_now + (shield_glyph - 1) * 23 * shield_open;
-                        var glyph_y = ally_y_now - (20 + (shield_glyph mod 2) * 24) * shield_open;
-                        var glyph_r = 5 + shield_glyph * 1.2;
-                        draw_set_alpha(alpha * shield_fade * 0.8);
-                        draw_set_color(make_color_rgb(205, 245, 255));
-                        draw_line_width(glyph_x - glyph_r, glyph_y,
-                            glyph_x, glyph_y - glyph_r * 1.4, 1.5);
-                        draw_line_width(glyph_x, glyph_y - glyph_r * 1.4,
-                            glyph_x + glyph_r, glyph_y, 1.5);
-                        draw_line_width(glyph_x + glyph_r, glyph_y,
-                            glyph_x, glyph_y + glyph_r * 1.1, 1.5);
-                        draw_line_width(glyph_x, glyph_y + glyph_r * 1.1,
-                            glyph_x - glyph_r, glyph_y, 1.5);
+                        var rib_t = 0.28 + guard_rib * 0.23;
+                        var rib_y1 = lerp(guard_top_y, guard_bottom_y, rib_t);
+                        var rib_x1 = lerp(guard_top_x, guard_bottom_x, rib_t);
+                        var rib_span = guard_half_w * (0.72 + 0.12 * sin(rib_t * 180));
+                        var rib_lx = rib_x1 + lengthdir_x(rib_span, guard_perp);
+                        var rib_ly = rib_y1 + lengthdir_y(rib_span, guard_perp);
+                        var rib_rx = rib_x1 - lengthdir_x(rib_span, guard_perp);
+                        var rib_ry = rib_y1 - lengthdir_y(rib_span, guard_perp);
+                        draw_set_alpha(alpha * guard_fade * (0.62 - guard_rib * 0.08));
+                        draw_set_color(make_color_rgb(190, 235, 255));
+                        draw_line_width(rib_lx, rib_ly, rib_rx, rib_ry, 1.6);
                     }
 
-                    // 盾缘有三段短促折射亮边，避免整面像单薄线框。
-                    draw_set_alpha(alpha * shield_fade * 0.75);
-                    draw_set_color(c_white);
-                    draw_line_width(shield_top_x - 7 * shield_open, shield_top_y + 12 * shield_open,
-                        shield_left_x + 8 * shield_open, shield_left_y + 13 * shield_open, 2);
-                    draw_line_width(shield_top_x + 8 * shield_open, shield_top_y + 12 * shield_open,
-                        shield_right_x - 8 * shield_open, shield_right_y + 13 * shield_open, 2);
-                    draw_line_width(shield_left_x + 9 * shield_open, shield_left_y + 7 * shield_open,
-                        ally_x_now - 18 * shield_open, ally_y_now + 17 * shield_open, 1.5);
+                    // 三枚大型楔形符片嵌在护壁上，像加固铆片而不是漂浮粒子。
+                    for (var guard_plate = 0; guard_plate < 3; guard_plate++)
+                    {
+                        var plate_t = 0.22 + guard_plate * 0.27;
+                        var plate_x = lerp(guard_top_x, guard_bottom_x, plate_t);
+                        var plate_y = lerp(guard_top_y, guard_bottom_y, plate_t);
+                        var plate_w = 8 + 3 * guard_open;
+                        var plate_tip_x = plate_x + lengthdir_x(plate_w, guard_dir);
+                        var plate_tip_y = plate_y + lengthdir_y(plate_w, guard_dir);
+                        var plate_lx = plate_x + lengthdir_x(plate_w * 0.8, guard_perp);
+                        var plate_ly = plate_y + lengthdir_y(plate_w * 0.8, guard_perp);
+                        var plate_rx = plate_x - lengthdir_x(plate_w * 0.8, guard_perp);
+                        var plate_ry = plate_y - lengthdir_y(plate_w * 0.8, guard_perp);
+                        draw_set_alpha(alpha * guard_fade * 0.88);
+                        draw_set_color(make_color_rgb(220, 248, 255));
+                        draw_triangle(plate_tip_x, plate_tip_y, plate_lx, plate_ly,
+                            plate_rx, plate_ry, false);
+                    }
+
+                    // 受击方向的压力纹：短裂光向两侧散开，强化“挡住了”的感觉。
+                    var pressure_x = guard_cx + lengthdir_x(guard_half_w * 0.5, guard_dir);
+                    var pressure_y = guard_cy + lengthdir_y(guard_half_w * 0.5, guard_dir);
+                    for (var guard_stress = 0; guard_stress < 4; guard_stress++)
+                    {
+                        var stress_a = guard_perp + (guard_stress - 1.5) * 19;
+                        var stress_len = (12 + (guard_stress mod 2) * 8) * guard_open;
+                        draw_set_alpha(alpha * guard_fade * 0.68);
+                        draw_set_color(make_color_rgb(205, 240, 255));
+                        draw_line_width(pressure_x, pressure_y,
+                            pressure_x + lengthdir_x(stress_len, stress_a),
+                            pressure_y + lengthdir_y(stress_len, stress_a), 1.6);
+                    }
                 }
             }
         }
