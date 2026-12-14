@@ -1761,6 +1761,17 @@ if (count > 0)
 		 target_scale = hover_scale;
 		}
 
+            // 抽到时消耗的牌完成飞入后，单独浮到手牌上方展示，像一次揭示/释放。
+            if (!card.is_dealing
+            && variable_instance_exists(card, "draw_consume_pending")
+            && card.draw_consume_pending)
+            {
+                target_y -= 48;
+                target_scale = 1.14;
+                target_angle = 0;
+                card.depth = -9000;
+            }
+
 
         // 抽牌动画：从牌堆飞出，沿弧线进入手牌，并在落位时轻微回弹。
         if (card.is_dealing && variable_instance_exists(card, "deal_start_x"))
