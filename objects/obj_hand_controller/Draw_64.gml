@@ -850,6 +850,381 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
     switch (fx.kind)
     {
+        // 构筑禁咒：封印结构从脚下逐层刻入空间，像一座正在完成的禁忌仪式。
+        case "forbidden_construct":
+        {
+            var fc_p = clamp(t, 0, 1);
+            var fc_fade = 1 - clamp((fc_p - 0.82) / 0.18, 0, 1);
+            var fc_x = fx.tx;
+            var fc_y = fx.ty + 26;
+            var fc_r = 42 + 78 * clamp(fc_p / 0.72, 0, 1);
+            draw_set_alpha(alpha * fc_fade * 0.18);
+            draw_set_color(make_color_rgb(116, 45, 153));
+            draw_ellipse(fc_x - fc_r * 1.35, fc_y - 16, fc_x + fc_r * 1.35, fc_y + 20, false);
+            for (var fc_layer = 0; fc_layer < 3; fc_layer++)
+            {
+                var fc_lr = fc_r * (0.56 + fc_layer * 0.27);
+                var fc_rot = fc_p * (fc_layer mod 2 == 0 ? 78 : -54) + fc_layer * 21;
+                draw_set_alpha(alpha * fc_fade * (0.78 - fc_layer * 0.13));
+                draw_set_color(fc_layer == 1 ? make_color_rgb(190, 105, 232) : make_color_rgb(105, 58, 157));
+                _draw_vfx_ellipse_arc(fc_x, fc_y, fc_lr, fc_lr * 0.38, fc_rot + 18, fc_rot + 154, 2.1 - fc_layer * 0.35);
+                _draw_vfx_ellipse_arc(fc_x, fc_y, fc_lr, fc_lr * 0.38, fc_rot + 204, fc_rot + 342, 2.1 - fc_layer * 0.35);
+            }
+            // 八道不等长封印刻线由外向内逐段点亮。
+            for (var fc_spoke = 0; fc_spoke < 8; fc_spoke++)
+            {
+                var fc_a = fc_spoke * 45 + fc_p * 24;
+                var fc_in = fc_r * 0.62;
+                var fc_out = fc_r * (0.84 + 0.12 * sin(fc_spoke * 2.4));
+                var fc_x1 = fc_x + lengthdir_x(fc_in, fc_a);
+                var fc_y1 = fc_y + lengthdir_y(fc_in * 0.42, fc_a);
+                var fc_x2 = fc_x + lengthdir_x(fc_out, fc_a);
+                var fc_y2 = fc_y + lengthdir_y(fc_out * 0.42, fc_a);
+                draw_set_alpha(alpha * fc_fade * 0.78);
+                draw_set_color(make_color_rgb(208, 147, 244));
+                draw_line_width(fc_x1, fc_y1, fc_x2, fc_y2, 2.1);
+                draw_circle(fc_x2, fc_y2, 2.4, false);
+            }
+            // 三枚悬浮封印楔片逐一落位，强调仪式正在被构筑。
+            for (var fc_seal = 0; fc_seal < 3; fc_seal++)
+            {
+                var fc_a2 = fc_seal * 120 - 90 + fc_p * 18;
+                var fc_sx = fc_x + lengthdir_x(fc_r * 0.72, fc_a2);
+                var fc_sy = fc_y + lengthdir_y(fc_r * 0.30, fc_a2) - (1 - fc_p) * 34;
+                draw_set_alpha(alpha * fc_fade * 0.86);
+                draw_set_color(make_color_rgb(73, 38, 108));
+                draw_triangle(fc_sx, fc_sy - 12, fc_sx - 8, fc_sy + 8, fc_sx + 8, fc_sy + 8, false);
+                draw_set_color(make_color_rgb(220, 165, 246));
+                draw_line_width(fc_sx, fc_sy - 8, fc_sx, fc_sy + 5, 1.5);
+            }
+        }
+        break;
+
+        // 调动元素：火、水、风、土四种实体从不同高度进入，围绕施法者建立元素阵列。
+        case "forbidden_elements":
+        {
+            var fe_p = clamp(t, 0, 1);
+            var fe_fade = 1 - clamp((fe_p - 0.86) / 0.14, 0, 1);
+            var fe_x = fx.tx;
+            var fe_y = fx.ty - 54;
+            var fe_ease = fe_p * fe_p * (3 - 2 * fe_p);
+            var fe_angles = [-145, -55, 35, 145];
+            for (var fe_i = 0; fe_i < 4; fe_i++)
+            {
+                var fe_a = fe_angles[fe_i] + sin(fe_p * 5 + fe_i) * 8;
+                var fe_dist = lerp(150, 82, fe_ease);
+                var fe_ex = fe_x + lengthdir_x(fe_dist, fe_a);
+                var fe_ey = fe_y + lengthdir_y(fe_dist * 0.72, fe_a);
+                var fe_bob = sin(fe_p * 9 + fe_i * 1.7) * 5;
+                fe_ey += fe_bob;
+                var fe_size = 1 + 0.12 * sin(fe_p * 8 + fe_i);
+                draw_set_alpha(alpha * fe_fade * 0.25);
+                draw_set_color(make_color_rgb(28, 34, 48));
+                draw_ellipse(fe_ex - 20, fe_ey + 24, fe_ex + 20, fe_ey + 31, false);
+                if (fe_i == 0)
+                {
+                    // 火：双层卷焰与亮色焰芯。
+                    draw_set_alpha(alpha * fe_fade * 0.92);
+                    draw_set_color(make_color_rgb(176, 47, 24));
+                    draw_triangle(fe_ex - 18 * fe_size, fe_ey + 18, fe_ex - 8, fe_ey - 8, fe_ex + 5, fe_ey - 32, false);
+                    draw_triangle(fe_ex - 8, fe_ey - 8, fe_ex + 20 * fe_size, fe_ey + 15, fe_ex + 5, fe_ey - 32, false);
+                    draw_set_color(make_color_rgb(255, 133, 43));
+                    draw_triangle(fe_ex - 9, fe_ey + 13, fe_ex - 2, fe_ey - 5, fe_ex + 7, fe_ey - 23, false);
+                    draw_set_color(make_color_rgb(255, 226, 145));
+                    draw_line_width(fe_ex + 1, fe_ey + 8, fe_ex + 6, fe_ey - 17, 2.2);
+                }
+                else if (fe_i == 1)
+                {
+                    // 水：带暗侧面的悬浮水滴与两道折射弧。
+                    draw_set_alpha(alpha * fe_fade * 0.90);
+                    draw_set_color(make_color_rgb(38, 91, 157));
+                    draw_triangle(fe_ex, fe_ey - 30, fe_ex - 20, fe_ey + 4, fe_ex + 15, fe_ey + 18, false);
+                    draw_set_color(make_color_rgb(91, 177, 231));
+                    draw_triangle(fe_ex, fe_ey - 30, fe_ex - 20, fe_ey + 4, fe_ex + 2, fe_ey + 13, false);
+                    draw_set_color(make_color_rgb(205, 239, 255));
+                    draw_line_width(fe_ex - 8, fe_ey + 1, fe_ex + 2, fe_ey - 17, 2);
+                    _draw_vfx_ellipse_arc(fe_ex, fe_ey + 3, 21, 10, 205, 335, 1.4);
+                }
+                else if (fe_i == 2)
+                {
+                    // 风：三片弯曲羽翼绕着空腔旋转，不用闪电符号。
+                    draw_set_alpha(alpha * fe_fade * 0.85);
+                    draw_set_color(make_color_rgb(83, 151, 171));
+                    _draw_vfx_ellipse_arc(fe_ex, fe_ey, 27, 13, 195 + fe_p * 120, 330 + fe_p * 120, 5);
+                    draw_set_color(make_color_rgb(180, 232, 230));
+                    _draw_vfx_ellipse_arc(fe_ex, fe_ey, 21, 8, 205 + fe_p * 120, 318 + fe_p * 120, 2);
+                    draw_line_width(fe_ex - 23, fe_ey + 3, fe_ex - 3, fe_ey - 17, 2);
+                    draw_line_width(fe_ex - 3, fe_ey - 17, fe_ex + 18, fe_ey - 4, 2);
+                }
+                else
+                {
+                    // 土：有厚度的岩晶，暗侧面与正面切面分离。
+                    draw_set_alpha(alpha * fe_fade * 0.92);
+                    draw_set_color(make_color_rgb(91, 75, 57));
+                    draw_triangle(fe_ex - 18, fe_ey + 16, fe_ex - 4, fe_ey - 26, fe_ex + 20, fe_ey + 10, false);
+                    draw_set_color(make_color_rgb(173, 145, 101));
+                    draw_triangle(fe_ex - 18, fe_ey + 16, fe_ex - 4, fe_ey - 26, fe_ex + 4, fe_ey + 18, false);
+                    draw_set_color(make_color_rgb(224, 203, 155));
+                    draw_line_width(fe_ex - 4, fe_ey - 21, fe_ex + 4, fe_ey + 12, 2);
+                }
+            }
+            // 四股不同材质的轨迹分别落向角色周围，不合并成同色光束。
+            for (var fe_trail = 0; fe_trail < 4; fe_trail++)
+            {
+                var fe_a3 = fe_angles[fe_trail];
+                var fe_sx = fe_x + lengthdir_x(210, fe_a3);
+                var fe_sy = fe_y + lengthdir_y(150, fe_a3);
+                var fe_ex2 = fe_x + lengthdir_x(94, fe_a3);
+                var fe_ey2 = fe_y + lengthdir_y(68, fe_a3);
+                draw_set_alpha(alpha * fe_fade * 0.35);
+                draw_set_color(fe_trail == 0 ? make_color_rgb(255, 142, 58) : fe_trail == 1 ? make_color_rgb(105, 194, 245) : fe_trail == 2 ? make_color_rgb(174, 226, 225) : make_color_rgb(190, 163, 117));
+                draw_line_width(fe_sx, fe_sy, fe_ex2, fe_ey2, 2.2);
+            }
+        }
+        break;
+
+        // 吟唱禁咒：四层法阵逐级升起，四枚禁咒印记悬停在不同深度。
+        case "forbidden_incantation":
+        {
+            var fi_p = clamp(t, 0, 1);
+            var fi_fade = 1 - clamp((fi_p - 0.84) / 0.16, 0, 1);
+            var fi_x = fx.tx;
+            var fi_y = fx.ty - 92;
+            var fi_open = clamp(fi_p / 0.68, 0, 1);
+            for (var fi_layer = 0; fi_layer < 4; fi_layer++)
+            {
+                var fi_r = 42 + fi_layer * 24;
+                var fi_rot = fi_p * (fi_layer mod 2 == 0 ? 72 : -96) + fi_layer * 17;
+                draw_set_alpha(alpha * fi_fade * (0.72 - fi_layer * 0.10));
+                draw_set_color(fi_layer mod 2 == 0 ? make_color_rgb(178, 111, 220) : make_color_rgb(112, 76, 163));
+                _draw_vfx_ellipse_arc(fi_x, fi_y + fi_layer * 7, fi_r * fi_open, fi_r * 0.32 * fi_open,
+                    fi_rot + 8, fi_rot + 156, 2.0);
+                _draw_vfx_ellipse_arc(fi_x, fi_y + fi_layer * 7, fi_r * fi_open, fi_r * 0.32 * fi_open,
+                    fi_rot + 196, fi_rot + 350, 2.0);
+            }
+            for (var fi_sig = 0; fi_sig < 4; fi_sig++)
+            {
+                var fi_a = fi_sig * 90 - 45 + fi_p * (fi_sig mod 2 == 0 ? 22 : -18);
+                var fi_dist = lerp(138, 104, fi_open);
+                var fi_sx = fi_x + lengthdir_x(fi_dist, fi_a);
+                var fi_sy = fi_y + lengthdir_y(fi_dist * 0.54, fi_a);
+                draw_set_alpha(alpha * fi_fade * 0.90);
+                if (fi_sig == 0)
+                {
+                    draw_set_color(make_color_rgb(255, 143, 57));
+                    draw_triangle(fi_sx, fi_sy - 15, fi_sx - 12, fi_sy + 10, fi_sx + 12, fi_sy + 10, false);
+                    draw_set_color(make_color_rgb(255, 225, 143));
+                    draw_line_width(fi_sx, fi_sy + 6, fi_sx, fi_sy - 9, 2);
+                }
+                else if (fi_sig == 1)
+                {
+                    draw_set_color(make_color_rgb(102, 185, 237));
+                    draw_triangle(fi_sx, fi_sy - 16, fi_sx - 13, fi_sy + 7, fi_sx + 13, fi_sy + 7, false);
+                    draw_set_color(make_color_rgb(207, 241, 255));
+                    _draw_vfx_ellipse_arc(fi_sx, fi_sy, 13, 6, 200, 340, 1.8);
+                }
+                else if (fi_sig == 2)
+                {
+                    draw_set_color(make_color_rgb(154, 218, 214));
+                    _draw_vfx_ellipse_arc(fi_sx, fi_sy, 17, 8, 205 + fi_p * 100, 335 + fi_p * 100, 3);
+                    draw_set_color(make_color_rgb(224, 250, 242));
+                    draw_line_width(fi_sx - 12, fi_sy + 3, fi_sx + 12, fi_sy - 3, 1.6);
+                }
+                else
+                {
+                    draw_set_color(make_color_rgb(180, 153, 111));
+                    draw_triangle(fi_sx, fi_sy - 15, fi_sx - 14, fi_sy + 9, fi_sx + 14, fi_sy + 9, false);
+                    draw_set_color(make_color_rgb(238, 215, 170));
+                    draw_line_width(fi_sx, fi_sy - 11, fi_sx, fi_sy + 6, 2);
+                }
+            }
+            draw_set_alpha(alpha * fi_fade * 0.68);
+            draw_set_color(make_color_rgb(226, 198, 248));
+            draw_circle(fi_x, fi_y, 4 + 3 * sin(fi_p * pi), false);
+        }
+        break;
+
+        // 炎息：高悬的巨大日轮向敌阵压下，随后爆出层叠的太阳焰舌。
+        case "forbidden_solar_breath":
+        {
+            var fs_p = clamp(t, 0, 1);
+            var fs_fade = 1 - clamp((fs_p - 0.82) / 0.18, 0, 1);
+            var fs_x = fx.tx;
+            var fs_y = fx.ty - 210 + fs_p * 78;
+            var fs_r = 22 + 44 * clamp(fs_p / 0.42, 0, 1);
+            draw_set_alpha(alpha * fs_fade * 0.20);
+            draw_set_color(make_color_rgb(255, 115, 30));
+            draw_circle(fs_x, fs_y, fs_r * 1.75, false);
+            draw_set_alpha(alpha * fs_fade * 0.94);
+            draw_set_color(make_color_rgb(151, 39, 16));
+            draw_circle(fs_x, fs_y + 4, fs_r, false);
+            draw_set_color(make_color_rgb(255, 119, 27));
+            draw_triangle(fs_x - fs_r, fs_y + 8, fs_x, fs_y - fs_r, fs_x + fs_r * 0.72, fs_y + fs_r, false);
+            draw_set_color(make_color_rgb(255, 211, 103));
+            draw_triangle(fs_x - fs_r * 0.52, fs_y + 7, fs_x, fs_y - fs_r * 0.62, fs_x + fs_r * 0.44, fs_y + fs_r * 0.48, false);
+            for (var fs_ray = 0; fs_ray < 12; fs_ray++)
+            {
+                var fs_a = fs_ray * 30 + sin(fs_p * 8 + fs_ray) * 8;
+                var fs_inner = fs_r * 1.12;
+                var fs_outer = fs_r * (1.48 + 0.20 * sin(fs_p * 10 + fs_ray * 1.7));
+                var fs_x1 = fs_x + lengthdir_x(fs_inner, fs_a);
+                var fs_y1 = fs_y + lengthdir_y(fs_inner, fs_a);
+                var fs_x2 = fs_x + lengthdir_x(fs_outer, fs_a);
+                var fs_y2 = fs_y + lengthdir_y(fs_outer, fs_a);
+                draw_set_alpha(alpha * fs_fade * 0.82);
+                draw_set_color(make_color_rgb(255, 157, 45));
+                draw_line_width(fs_x1, fs_y1, fs_x2, fs_y2, 4);
+                draw_set_color(make_color_rgb(255, 231, 155));
+                draw_line_width(fs_x1, fs_y1, fs_x2, fs_y2, 1.2);
+            }
+            // 宽焰舌从日轮下缘向敌阵倾泻，方向明确而非一枚普通火球。
+            for (var fs_flame = 0; fs_flame < 7; fs_flame++)
+            {
+                var fs_fx = fs_x + (fs_flame - 3) * 15;
+                var fs_base = fs_y + fs_r * 0.62;
+                var fs_len = (46 + (fs_flame mod 3) * 17) * clamp((fs_p - 0.18) / 0.62, 0, 1);
+                draw_set_alpha(alpha * fs_fade * 0.82);
+                draw_set_color(make_color_rgb(209, 56, 19));
+                draw_triangle(fs_fx - 7, fs_base, fs_fx + 7, fs_base, fs_fx + sin(fs_p * 9 + fs_flame) * 9, fs_base + fs_len, false);
+                draw_set_color(make_color_rgb(255, 142, 35));
+                draw_triangle(fs_fx - 3, fs_base, fs_fx + 3, fs_base, fs_fx + sin(fs_p * 9 + fs_flame) * 6, fs_base + fs_len * 0.72, false);
+            }
+        }
+        break;
+
+        // 风暴：敌阵上空形成纵深气旋，宽阔云带沿不同高度反向旋卷。
+        case "forbidden_storm":
+        {
+            var fst_p = clamp(t, 0, 1);
+            var fst_fade = 1 - clamp((fst_p - 0.84) / 0.16, 0, 1);
+            var fst_x = fx.tx;
+            var fst_y = fx.ty - 76;
+            var fst_r = 48 + 56 * clamp(fst_p / 0.65, 0, 1);
+            for (var fst_band = 0; fst_band < 4; fst_band++)
+            {
+                var fst_rr = fst_r * (1.0 + fst_band * 0.20);
+                var fst_rot = fst_p * (fst_band mod 2 == 0 ? 220 : -170) + fst_band * 53;
+                draw_set_alpha(alpha * fst_fade * (0.32 + fst_band * 0.08));
+                draw_set_color(fst_band mod 2 == 0 ? make_color_rgb(75, 115, 146) : make_color_rgb(122, 159, 181));
+                _draw_vfx_ellipse_arc(fst_x, fst_y + fst_band * 13, fst_rr, fst_rr * 0.42,
+                    fst_rot, fst_rot + 232, 8 - fst_band);
+                draw_set_alpha(alpha * fst_fade * 0.76);
+                draw_set_color(make_color_rgb(191, 219, 229));
+                _draw_vfx_ellipse_arc(fst_x, fst_y + fst_band * 13, fst_rr * 0.82, fst_rr * 0.30,
+                    fst_rot + 28, fst_rot + 164, 2.2);
+            }
+            // 下沉的气旋核心和向外扫开的压力带。
+            draw_set_alpha(alpha * fst_fade * 0.48);
+            draw_set_color(make_color_rgb(38, 63, 83));
+            draw_ellipse(fst_x - fst_r * 0.54, fst_y - 7, fst_x + fst_r * 0.54, fst_y + 16, false);
+            for (var fst_gust = 0; fst_gust < 6; fst_gust++)
+            {
+                var fst_a = fst_gust * 60 + fst_p * 95;
+                var fst_x1 = fst_x + lengthdir_x(fst_r * 0.42, fst_a);
+                var fst_y1 = fst_y + lengthdir_y(fst_r * 0.20, fst_a);
+                var fst_x2 = fst_x + lengthdir_x(fst_r * 1.45, fst_a + 18);
+                var fst_y2 = fst_y + lengthdir_y(fst_r * 0.62, fst_a + 18);
+                draw_set_alpha(alpha * fst_fade * 0.65);
+                draw_set_color(make_color_rgb(162, 205, 222));
+                draw_line_width(fst_x1, fst_y1, fst_x2, fst_y2, 3.2);
+            }
+        }
+        break;
+
+        // 寒灾：斜向横扫的厚重雪暴、冰晶层与贴地霜雾，不画成蓝色光环。
+        case "forbidden_blizzard":
+        {
+            var fb_p = clamp(t, 0, 1);
+            var fb_fade = 1 - clamp((fb_p - 0.84) / 0.16, 0, 1);
+            var fb_x = fx.tx;
+            var fb_y = fx.ty - 48;
+            for (var fb_layer = 0; fb_layer < 4; fb_layer++)
+            {
+                var fb_yoff = (fb_layer - 1.5) * 25;
+                var fb_sweep = fb_p * (190 + fb_layer * 34);
+                draw_set_alpha(alpha * fb_fade * (0.22 + fb_layer * 0.06));
+                draw_set_color(fb_layer mod 2 == 0 ? make_color_rgb(100, 157, 195) : make_color_rgb(181, 218, 238));
+                draw_line_width(fb_x - 180 + fb_sweep, fb_y + fb_yoff + 35,
+                    fb_x + 135 + fb_sweep, fb_y + fb_yoff - 22, 12 - fb_layer * 1.7);
+                draw_set_alpha(alpha * fb_fade * 0.70);
+                draw_set_color(make_color_rgb(225, 244, 255));
+                draw_line_width(fb_x - 145 + fb_sweep, fb_y + fb_yoff + 28,
+                    fb_x + 112 + fb_sweep, fb_y + fb_yoff - 19, 2.1);
+            }
+            // 前景冰晶由地面斜向拔起，切面错落且有明显厚度。
+            for (var fb_ice = 0; fb_ice < 6; fb_ice++)
+            {
+                var fb_ix = fb_x - 118 + fb_ice * 46 + sin(fb_p * 7 + fb_ice) * 9;
+                var fb_iy = fx.ty + 42;
+                var fb_h = 25 + (fb_ice mod 3) * 16;
+                draw_set_alpha(alpha * fb_fade * 0.82);
+                draw_set_color(make_color_rgb(63, 112, 153));
+                draw_triangle(fb_ix - 13, fb_iy, fb_ix, fb_iy - fb_h, fb_ix + 10, fb_iy, false);
+                draw_set_color(make_color_rgb(158, 211, 238));
+                draw_triangle(fb_ix - 13, fb_iy, fb_ix, fb_iy - fb_h, fb_ix + 2, fb_iy, false);
+                draw_set_color(make_color_rgb(232, 249, 255));
+                draw_line_width(fb_ix, fb_iy - fb_h + 4, fb_ix + 2, fb_iy - 3, 1.4);
+            }
+            draw_set_alpha(alpha * fb_fade * 0.28);
+            draw_set_color(make_color_rgb(181, 220, 241));
+            draw_ellipse(fb_x - 170, fx.ty + 25, fb_x + 170, fx.ty + 65, false);
+            for (var fb_flake = 0; fb_flake < 18; fb_flake++)
+            {
+                var fb_u = frac(fb_flake * 0.173 + fb_p * 0.76);
+                var fb_sx = fb_x - 190 + fb_u * 380;
+                var fb_sy = fb_y - 90 + ((fb_flake * 37 + fb_p * 240) mod 190);
+                draw_set_alpha(alpha * fb_fade * 0.72);
+                draw_set_color(make_color_rgb(226, 244, 255));
+                draw_line_width(fb_sx - 3, fb_sy, fb_sx + 3, fb_sy, 1.4);
+                draw_line_width(fb_sx, fb_sy - 3, fb_sx, fb_sy + 3, 1.4);
+            }
+        }
+        break;
+
+        // 山脉投影：岩层从脚下拔起，错层叠合成宽阔的山脊护壁。
+        case "forbidden_mountain":
+        {
+            var fm_p = clamp(t, 0, 1);
+            var fm_fade = 1 - clamp((fm_p - 0.84) / 0.16, 0, 1);
+            var fm_x = fx.tx;
+            var fm_ground = fx.ty + 56;
+            var fm_rise = clamp(fm_p / 0.62, 0, 1);
+            for (var fm_row = 0; fm_row < 3; fm_row++)
+            {
+                var fm_base = fm_ground - fm_row * 22;
+                var fm_w = 150 - fm_row * 17;
+                var fm_yshift = (1 - fm_rise) * (82 - fm_row * 18);
+                var fm_lx = fm_x - fm_w;
+                var fm_rx = fm_x + fm_w;
+                draw_set_alpha(alpha * fm_fade * 0.92);
+                draw_set_color(fm_row == 0 ? make_color_rgb(66, 61, 54) : make_color_rgb(91, 81, 67));
+                draw_triangle(fm_lx, fm_base + fm_yshift, fm_x - 54, fm_base - 44 + fm_yshift,
+                    fm_rx, fm_base + fm_yshift, false);
+                draw_set_color(fm_row == 0 ? make_color_rgb(133, 116, 91) : make_color_rgb(171, 148, 112));
+                draw_triangle(fm_lx, fm_base + fm_yshift, fm_x - 54, fm_base - 44 + fm_yshift,
+                    fm_x + 8, fm_base + fm_yshift, false);
+                draw_set_color(make_color_rgb(206, 187, 151));
+                draw_line_width(fm_x - 54, fm_base - 44 + fm_yshift, fm_x - 28, fm_base - 8 + fm_yshift, 2);
+                // 山体侧面裂缝与承力接缝。
+                draw_set_color(make_color_rgb(48, 45, 42));
+                draw_line_width(fm_x - 18, fm_base - 8 + fm_yshift, fm_x + 6, fm_base + fm_yshift, 2.4);
+                draw_line_width(fm_x + 6, fm_base + fm_yshift, fm_x + 32, fm_base - 4 + fm_yshift, 1.6);
+            }
+            // 两侧碎岩从地面向上翻起，形成山体外缘。
+            for (var fm_side = 0; fm_side < 8; fm_side++)
+            {
+                var fm_sx = fm_x - 158 + fm_side * 45;
+                var fm_sy = fm_ground + 4 - (fm_side mod 3) * 5;
+                var fm_h = (18 + (fm_side mod 4) * 8) * fm_rise;
+                draw_set_alpha(alpha * fm_fade * 0.86);
+                draw_set_color(make_color_rgb(91, 77, 60));
+                draw_triangle(fm_sx - 13, fm_sy, fm_sx, fm_sy - fm_h, fm_sx + 15, fm_sy, false);
+                draw_set_color(make_color_rgb(177, 150, 111));
+                draw_triangle(fm_sx - 13, fm_sy, fm_sx, fm_sy - fm_h, fm_sx + 3, fm_sy, false);
+            }
+        }
+        break;
+
         case "starter_upgrade":
         {
             // 四张初始牌的强化阶梯特效：
