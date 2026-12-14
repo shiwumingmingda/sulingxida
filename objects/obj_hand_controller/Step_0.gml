@@ -372,7 +372,23 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
     {
         if (active_vfx.kind == "frost_chain" && instance_exists(active_vfx.target))
             active_vfx.target.image_angle = active_vfx.target_angle;
+
+        var solar_vfx_finished = (active_vfx.kind == "forbidden_solar_breath");
         array_delete(card_vfx, vfx_update_index, 1);
+
+        if (solar_vfx_finished && instance_exists(pending_solar_card))
+        {
+            var solar_card_to_resolve = pending_solar_card;
+            var solar_target_to_hit = pending_solar_target;
+            pending_solar_card = noone;
+            pending_solar_target = noone;
+
+            if (instance_exists(solar_target_to_hit))
+                card_play_effects(solar_card_to_resolve, char_1, solar_target_to_hit);
+
+            if (instance_exists(solar_card_to_resolve))
+                with (solar_card_to_resolve) instance_destroy();
+        }
     }
     else
         card_vfx[vfx_update_index] = active_vfx;
