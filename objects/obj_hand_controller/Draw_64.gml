@@ -3854,11 +3854,13 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "lava_ward":
         {
-            // 熔岩加护：大小、形状不一的玄黑岩甲浮在周身，裂缝内部有分段流动的熔光。
+            // 熔岩加护：玄黑火山岩甲以不规则晶面悬浮在周身，裂隙深处透出流动熔光。
             var lava_p = clamp(t, 0, 1);
             var lava_fade = clamp((lava_p - 0.78) / 0.22, 0, 1);
             var lava_cols = [make_color_rgb(65, 48, 48), make_color_rgb(105, 58, 43),
                 make_color_rgb(130, 72, 48), make_color_rgb(78, 61, 58)];
+
+            // 八块岩甲错开高度与朝向，不再使用扁平椭圆轮廓。
             for (var lava_i = 0; lava_i < 8; lava_i++)
             {
                 var lava_a = lava_i * 45 + 18 + sin(t * 8 + lava_i) * 4;
@@ -3867,37 +3869,104 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 var lava_w = 13 + (lava_i mod 3) * 4;
                 var lava_h = 16 + (lava_i mod 4) * 4;
                 var lava_breathe = 0.72 + 0.28 * sin(t * 12 + lava_i * 1.7);
-                draw_set_alpha(alpha * (1 - lava_fade) * 0.88);
-                draw_set_color(make_color_rgb(35, 30, 32));
-                draw_ellipse(lava_x - lava_w - 3, lava_y - lava_h - 3,
-                    lava_x + lava_w + 3, lava_y + lava_h + 3, false);
+                var lava_sway = sin(t * 5 + lava_i * 2.2) * 2;
+
+                var lava_top_x = lava_x + lava_sway;
+                var lava_top_y = lava_y - lava_h;
+                var lava_ul_x = lava_x - lava_w * 0.62;
+                var lava_ul_y = lava_y - lava_h * 0.56;
+                var lava_left_x = lava_x - lava_w;
+                var lava_left_y = lava_y - 1;
+                var lava_ll_x = lava_x - lava_w * 0.56;
+                var lava_ll_y = lava_y + lava_h * 0.66;
+                var lava_bottom_x = lava_x + lava_w * 0.22;
+                var lava_bottom_y = lava_y + lava_h;
+                var lava_right_x = lava_x + lava_w;
+                var lava_right_y = lava_y - lava_h * 0.08;
+                var lava_ur_x = lava_x + lava_w * 0.58;
+                var lava_ur_y = lava_y - lava_h * 0.68;
+
+                // 岩甲外侧的暗投影与厚重背面。
+                draw_set_alpha(alpha * (1 - lava_fade) * 0.72);
+                draw_set_color(make_color_rgb(24, 23, 27));
+                draw_triangle(lava_top_x + 3, lava_top_y + 4, lava_left_x + 3, lava_left_y + 4,
+                    lava_bottom_x + 3, lava_bottom_y + 4, false);
+                draw_triangle(lava_top_x + 3, lava_top_y + 4, lava_bottom_x + 3, lava_bottom_y + 4,
+                    lava_right_x + 3, lava_right_y + 4, false);
+
+                // 主体由不同明度的火山岩切面拼成，中心偏移制造不规则厚度。
+                var lava_mid_x = lava_x - lava_w * 0.12;
+                var lava_mid_y = lava_y - lava_h * 0.04;
+                draw_set_alpha(alpha * (1 - lava_fade) * 0.94);
                 draw_set_color(lava_cols[lava_i mod 4]);
-                draw_ellipse(lava_x - lava_w, lava_y - lava_h,
-                    lava_x + lava_w, lava_y + lava_h, false);
-                // 不对称裂纹：每块岩甲有不同走向和长度。
-                var lava_crack_x = lava_x + sin(lava_i * 17) * 3;
-                var lava_crack_y = lava_y - lava_h * 0.55;
+                draw_triangle(lava_top_x, lava_top_y, lava_ul_x, lava_ul_y,
+                    lava_mid_x, lava_mid_y, false);
+                draw_triangle(lava_top_x, lava_top_y, lava_mid_x, lava_mid_y,
+                    lava_ur_x, lava_ur_y, false);
+                draw_set_color(make_color_rgb(48, 39, 39));
+                draw_triangle(lava_ul_x, lava_ul_y, lava_left_x, lava_left_y,
+                    lava_mid_x, lava_mid_y, false);
+                draw_set_color(make_color_rgb(87, 55, 43));
+                draw_triangle(lava_left_x, lava_left_y, lava_ll_x, lava_ll_y,
+                    lava_mid_x, lava_mid_y, false);
+                draw_set_color(make_color_rgb(58, 43, 41));
+                draw_triangle(lava_ll_x, lava_ll_y, lava_bottom_x, lava_bottom_y,
+                    lava_mid_x, lava_mid_y, false);
+                draw_set_color(make_color_rgb(119, 65, 43));
+                draw_triangle(lava_mid_x, lava_mid_y, lava_bottom_x, lava_bottom_y,
+                    lava_right_x, lava_right_y, false);
+                draw_set_color(make_color_rgb(75, 51, 45));
+                draw_triangle(lava_mid_x, lava_mid_y, lava_right_x, lava_right_y,
+                    lava_ur_x, lava_ur_y, false);
+
+                // 外缘只强调受光的几段岩脊，避免画成完整描边图标。
+                draw_set_alpha(alpha * (1 - lava_fade) * 0.82);
+                draw_set_color(make_color_rgb(157, 104, 72));
+                draw_line_width(lava_top_x, lava_top_y, lava_ul_x, lava_ul_y, 1.5);
+                draw_line_width(lava_top_x, lava_top_y, lava_ur_x, lava_ur_y, 1.2);
+                draw_line_width(lava_ul_x, lava_ul_y, lava_left_x, lava_left_y, 1.1);
+                draw_line_width(lava_bottom_x, lava_bottom_y, lava_right_x, lava_right_y, 1.0);
+
+                // 熔裂从岩甲内部岔开：先有暗色裂槽，再有细亮熔芯。
+                var lava_crack_x = lava_x + sin(lava_i * 17) * lava_w * 0.22;
+                var lava_crack_y = lava_y - lava_h * 0.58;
+                var lava_branch_x = lava_x - lava_w * 0.46;
+                var lava_branch_y = lava_y + lava_h * 0.12;
+                var lava_end_x = lava_x + lava_w * 0.38;
+                var lava_end_y = lava_y + lava_h * 0.62;
+                draw_set_alpha(alpha * (1 - lava_fade) * 0.92);
+                draw_set_color(make_color_rgb(35, 24, 24));
+                draw_line_width(lava_crack_x, lava_crack_y, lava_x - 2, lava_y - 1, 4.6);
+                draw_line_width(lava_x - 2, lava_y - 1, lava_end_x, lava_end_y, 3.8);
+                draw_line_width(lava_x - 2, lava_y - 1, lava_branch_x, lava_branch_y, 2.8);
                 draw_set_alpha(alpha * (1 - lava_fade) * lava_breathe);
-                draw_set_color(make_color_rgb(225, 91 + (lava_i mod 3) * 24, 35));
-                draw_line_width(lava_crack_x, lava_crack_y, lava_x - 2, lava_y - 1, 3.4);
-                draw_line_width(lava_x - 2, lava_y - 1, lava_x + 3 + (lava_i mod 2) * 3, lava_y + lava_h * 0.58, 2.8);
-                draw_set_color(make_color_rgb(255, 190 + (lava_i mod 2) * 35, 95));
-                draw_line_width(lava_crack_x, lava_crack_y, lava_x - 2, lava_y - 1, 0.8);
-                draw_set_alpha(alpha * (1 - lava_fade) * 0.55);
-                draw_set_color(make_color_rgb(255, 125, 45));
-                draw_circle(lava_x + lengthdir_x(lava_w + 5, lava_a + 35),
-                    lava_y + lengthdir_y(lava_h + 4, lava_a + 35), 1.5 + (lava_i mod 2), false);
+                draw_set_color(make_color_rgb(230, 91 + (lava_i mod 3) * 24, 35));
+                draw_line_width(lava_crack_x, lava_crack_y, lava_x - 2, lava_y - 1, 2.2);
+                draw_line_width(lava_x - 2, lava_y - 1, lava_end_x, lava_end_y, 1.9);
+                draw_line_width(lava_x - 2, lava_y - 1, lava_branch_x, lava_branch_y, 1.4);
+                draw_set_color(make_color_rgb(255, 205, 112));
+                draw_line_width(lava_crack_x + 0.5, lava_crack_y + 1,
+                    lava_x - 2, lava_y - 1, 0.85);
+                draw_line_width(lava_x - 2, lava_y - 1, lava_end_x - 1, lava_end_y - 1, 0.7);
+
+                // 熔光在裂隙交汇处形成微小热核，而不是均匀圆点。
+                draw_set_alpha(alpha * (1 - lava_fade) * lava_breathe * 0.72);
+                draw_set_color(make_color_rgb(255, 177, 72));
+                draw_circle(lava_x - 2, lava_y - 1, 2.1 + (lava_i mod 2), false);
             }
-            // 岩甲之间只留下零散熔丝，不形成完整的同心光圈。
+
+            // 岩甲间偶尔迸出短促熔屑，方向各异，强调岩片之间的空间距离。
             for (var lava_j = 0; lava_j < 11; lava_j++)
             {
                 var lava_a2 = lava_j * 32.7 + t * 38;
                 var lava_r2 = 79 + (lava_j mod 3) * 7;
                 var lava_sx = fx.tx + lengthdir_x(lava_r2, lava_a2);
                 var lava_sy = fx.ty - 3 + lengthdir_y(lava_r2 * 0.72, lava_a2);
-                draw_set_alpha(alpha * (1 - lava_fade) * 0.55);
+                var lava_len = 4 + (lava_j mod 3) * 2;
+                draw_set_alpha(alpha * (1 - lava_fade) * 0.58);
                 draw_set_color(lava_j mod 4 == 0 ? make_color_rgb(255, 210, 125) : make_color_rgb(225, 105, 48));
-                draw_circle(lava_sx, lava_sy, 2.6 + (lava_j mod 3) * 1.2, false);
+                draw_line_width(lava_sx, lava_sy, lava_sx + lengthdir_x(lava_len, lava_a2 + 38),
+                    lava_sy + lengthdir_y(lava_len, lava_a2 + 38), 1.3 + (lava_j mod 2) * 0.5);
             }
         }
         break;
