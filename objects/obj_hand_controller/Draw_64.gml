@@ -4200,23 +4200,143 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "wind_shield":
         {
-            // 狂风·凝盾：消耗风刃后，风流在身前快速叠成旋转护盾。
+            // 狂风·凝盾：多层气流在角色身前压成一面弧形风障。
+            // 以纵向风幕、横向承压纹和两侧卷边表现盾面厚度，不使用圆环或球形光罩。
             var shield_p = clamp(t, 0, 1);
-            var shield_fade = clamp((shield_p - 0.76) / 0.24, 0, 1);
-            for (var shield_i = 0; shield_i < 3; shield_i++)
+            var shield_fade = clamp((shield_p - 0.78) / 0.22, 0, 1);
+            var shield_open = shield_p < 0.22 ? shield_p / 0.22 : 1;
+            var shield_cx = fx.tx;
+            var shield_cy = fx.ty - 20;
+            var shield_w = 132 * shield_open;
+            var shield_h = 158 * shield_open;
+            var shield_drift = sin(shield_p * 10) * 5;
+
+            // 盾面先形成一层低亮度的连续气压幕，中心略向外鼓起。
+            for (var shield_band = 0; shield_band < 9; shield_band++)
             {
-                var shield_a = shield_p * 330 + shield_i * 120;
-                var shield_x = fx.tx + lengthdir_x(64, shield_a);
-                var shield_y = fx.ty - 8 + lengthdir_y(48, shield_a);
-                draw_set_alpha(alpha * (1 - shield_fade) * 0.65);
-                draw_set_color(make_color_rgb(55, 190, 225));
-                draw_circle(shield_x, shield_y, 25, true);
-                draw_set_color(c_white);
-                draw_circle(shield_x, shield_y, 12, true);
+                var shield_u = shield_band / 8;
+                var shield_xoff = (shield_u - 0.5) * 2;
+                var shield_prev_x = 0;
+                var shield_prev_y = 0;
+                for (var shield_seg = 0; shield_seg <= 24; shield_seg++)
+                {
+                    var shield_v = shield_seg / 24;
+                    var shield_y = shield_cy - shield_h * 0.5 + shield_v * shield_h;
+                    var shield_bow = (1 - shield_xoff * shield_xoff) * 13;
+                    var shield_x = shield_cx + shield_xoff * shield_w
+                        + shield_bow + sin(shield_v * pi * 2 + shield_p * 7 + shield_band * 0.42) * 3;
+                    if (shield_seg > 0)
+                    {
+                        var shield_edge = 1 - abs(shield_xoff) * 0.52;
+                        draw_set_alpha(alpha * (1 - shield_fade) * 0.19 * shield_edge);
+                        draw_set_color(make_color_rgb(39, 128, 159));
+                        draw_line_width(shield_prev_x, shield_prev_y, shield_x, shield_y,
+                            5 + (1 - abs(shield_xoff)) * 5);
+                        draw_set_alpha(alpha * (1 - shield_fade) * 0.34 * shield_edge);
+                        draw_set_color(make_color_rgb(105, 207, 218));
+                        draw_line_width(shield_prev_x - 1, shield_prev_y,
+                            shield_x - 1, shield_y, 1.0 + (1 - abs(shield_xoff)) * 1.4);
+                    }
+                    shield_prev_x = shield_x;
+                    shield_prev_y = shield_y;
+                }
             }
-            draw_set_alpha(alpha * (1 - shield_fade) * 0.45);
-            draw_set_color(make_color_rgb(85, 220, 245));
-            draw_circle(fx.tx, fx.ty - 8, 78, true);
+
+            // 盾面上的五道主风脊具有不同弯曲方向，像被压实的气流层彼此叠合。
+            for (var shield_ridge = 0; shield_ridge < 5; shield_ridge++)
+            {
+                var shield_rx0 = shield_cx - shield_w * 0.46 + shield_ridge * shield_w * 0.23;
+                var shield_prev_rx = 0;
+                var shield_prev_ry = 0;
+                for (var shield_rs = 0; shield_rs <= 30; shield_rs++)
+                {
+                    var shield_ru = shield_rs / 30;
+                    var shield_ry = shield_cy - shield_h * 0.48 + shield_ru * shield_h * 0.96;
+                    var shield_curve = sin(shield_ru * pi) * (shield_ridge - 2) * 5;
+                    var shield_rx = shield_rx0 + shield_curve
+                        + sin(shield_ru * pi * 2 + shield_p * 8 + shield_ridge) * 3;
+                    if (shield_rs > 0)
+                    {
+                        draw_set_alpha(alpha * (1 - shield_fade) * 0.62);
+                        draw_set_color(shield_ridge mod 2 == 0
+                            ? make_color_rgb(63, 160, 190) : make_color_rgb(91, 196, 207));
+                        draw_line_width(shield_prev_rx, shield_prev_ry, shield_rx, shield_ry,
+                            2.4 + (shield_ridge == 2 ? 2.0 : 0));
+                        draw_set_alpha(alpha * (1 - shield_fade) * 0.78);
+                        draw_set_color(make_color_rgb(205, 245, 242));
+                        draw_line_width(shield_prev_rx - 1.2, shield_prev_ry,
+                            shield_rx - 1.2, shield_ry, 0.8);
+                    }
+                    shield_prev_rx = shield_rx;
+                    shield_prev_ry = shield_ry;
+                }
+            }
+
+            // 三道横向压力纹横贯盾面，中心受压处更亮，边缘逐渐消散。
+            for (var shield_cross = 0; shield_cross < 3; shield_cross++)
+            {
+                var shield_vc = 0.24 + shield_cross * 0.26;
+                var shield_prev_cx = 0;
+                var shield_prev_cy = 0;
+                for (var shield_cs = 0; shield_cs <= 32; shield_cs++)
+                {
+                    var shield_cu = shield_cs / 32;
+                    var shield_xc = shield_cx - shield_w * 0.49 + shield_cu * shield_w * 0.98;
+                    var shield_yc = shield_cy - shield_h * 0.5 + shield_vc * shield_h
+                        + sin(shield_cu * pi) * (shield_cross - 1) * 7
+                        + sin(shield_cu * pi * 2 + shield_p * 5) * 2;
+                    if (shield_cs > 0)
+                    {
+                        var shield_ca = sin(shield_cu * pi);
+                        draw_set_alpha(alpha * (1 - shield_fade) * shield_ca * 0.48);
+                        draw_set_color(make_color_rgb(75, 173, 196));
+                        draw_line_width(shield_prev_cx, shield_prev_cy, shield_xc, shield_yc, 2.8);
+                        draw_set_alpha(alpha * (1 - shield_fade) * shield_ca * 0.8);
+                        draw_set_color(make_color_rgb(216, 247, 241));
+                        draw_line_width(shield_prev_cx, shield_prev_cy - 1,
+                            shield_xc, shield_yc - 1, 0.85);
+                    }
+                    shield_prev_cx = shield_xc;
+                    shield_prev_cy = shield_yc;
+                }
+            }
+
+            // 两侧风幕向外翻卷，边缘有前后错开的厚度和回折。
+            for (var shield_side = 0; shield_side < 2; shield_side++)
+            {
+                var shield_sign = shield_side == 0 ? -1 : 1;
+                for (var shield_edge_line = 0; shield_edge_line < 3; shield_edge_line++)
+                {
+                    var shield_prev_ex = 0;
+                    var shield_prev_ey = 0;
+                    for (var shield_es = 0; shield_es <= 22; shield_es++)
+                    {
+                        var shield_eu = shield_es / 22;
+                        var shield_ey = shield_cy - shield_h * 0.5 + shield_eu * shield_h;
+                        var shield_ex = shield_cx + shield_sign * (shield_w * 0.49
+                            + sin(shield_eu * pi * 1.5 + shield_p * 5 + shield_edge_line * 0.7)
+                            * (7 + shield_edge_line * 4));
+                        if (shield_es > 0)
+                        {
+                            draw_set_alpha(alpha * (1 - shield_fade) * (0.42 - shield_edge_line * 0.09));
+                            draw_set_color(shield_edge_line == 0
+                                ? make_color_rgb(132, 220, 224) : make_color_rgb(55, 145, 176));
+                            draw_line_width(shield_prev_ex, shield_prev_ey, shield_ex, shield_ey,
+                                3.2 - shield_edge_line * 0.65);
+                        }
+                        shield_prev_ex = shield_ex;
+                        shield_prev_ey = shield_ey;
+                    }
+                }
+            }
+
+            // 盾心只有一道短促的折射亮痕，避免中央出现突兀的圆形核心。
+            draw_set_alpha(alpha * (1 - shield_fade) * 0.72);
+            draw_set_color(make_color_rgb(224, 250, 245));
+            draw_line_width(shield_cx - 14 + shield_drift, shield_cy - 27,
+                shield_cx + 8 + shield_drift, shield_cy - 4, 1.4);
+            draw_line_width(shield_cx + 8 + shield_drift, shield_cy - 4,
+                shield_cx - 3 + shield_drift, shield_cy + 22, 1.0);
         }
         break;
 
