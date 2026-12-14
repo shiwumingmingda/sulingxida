@@ -1045,182 +1045,238 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         break;
 
         // 炎息：高悬的巨大日轮向敌阵压下，随后爆出层叠的太阳焰舌。
+        // 炎息：全屏聚能。最后以黑白闪帧切断画面，再进行唯一一次太阳焰息冲击。
         case "forbidden_solar_breath":
         {
             var fs_p = clamp(t, 0, 1);
-            var fs_fade = 1 - clamp((fs_p - 0.82) / 0.18, 0, 1);
-            var fs_x = fx.tx;
-            var fs_y = fx.ty - 210 + fs_p * 78;
-            var fs_r = 22 + 44 * clamp(fs_p / 0.42, 0, 1);
-            draw_set_alpha(alpha * fs_fade * 0.20);
-            draw_set_color(make_color_rgb(255, 115, 30));
-            draw_circle(fs_x, fs_y, fs_r * 1.75, false);
-            draw_set_alpha(alpha * fs_fade * 0.94);
-            draw_set_color(make_color_rgb(151, 39, 16));
-            draw_circle(fs_x, fs_y + 4, fs_r, false);
-            draw_set_color(make_color_rgb(255, 119, 27));
-            draw_triangle(fs_x - fs_r, fs_y + 8, fs_x, fs_y - fs_r, fs_x + fs_r * 0.72, fs_y + fs_r, false);
-            draw_set_color(make_color_rgb(255, 211, 103));
-            draw_triangle(fs_x - fs_r * 0.52, fs_y + 7, fs_x, fs_y - fs_r * 0.62, fs_x + fs_r * 0.44, fs_y + fs_r * 0.48, false);
-            for (var fs_ray = 0; fs_ray < 12; fs_ray++)
+            var fs_w = display_get_gui_width();
+            var fs_h = display_get_gui_height();
+            var fs_cx = fs_w * 0.5;
+            var fs_cy = fs_h * 0.43;
+            var fs_charge = clamp(fs_p / 0.72, 0, 1);
+            var fs_blast = clamp((fs_p - 0.72) / 0.20, 0, 1);
+            var fs_after = clamp((fs_p - 0.92) / 0.08, 0, 1);
+            var fs_radius = lerp(24, max(fs_w, fs_h) * 0.72, fs_charge * fs_charge);
+
+            // 聚能时整幅战场逐渐压暗，所有光线被吸向高空日核。
+            draw_set_alpha(alpha * (0.16 + 0.42 * fs_charge));
+            draw_set_color(c_black);
+            draw_rectangle(0, 0, fs_w, fs_h, false);
+
+            for (var fs_ray = 0; fs_ray < 36; fs_ray++)
             {
-                var fs_a = fs_ray * 30 + sin(fs_p * 8 + fs_ray) * 8;
-                var fs_inner = fs_r * 1.12;
-                var fs_outer = fs_r * (1.48 + 0.20 * sin(fs_p * 10 + fs_ray * 1.7));
-                var fs_x1 = fs_x + lengthdir_x(fs_inner, fs_a);
-                var fs_y1 = fs_y + lengthdir_y(fs_inner, fs_a);
-                var fs_x2 = fs_x + lengthdir_x(fs_outer, fs_a);
-                var fs_y2 = fs_y + lengthdir_y(fs_outer, fs_a);
-                draw_set_alpha(alpha * fs_fade * 0.82);
-                draw_set_color(make_color_rgb(255, 157, 45));
-                draw_line_width(fs_x1, fs_y1, fs_x2, fs_y2, 4);
-                draw_set_color(make_color_rgb(255, 231, 155));
-                draw_line_width(fs_x1, fs_y1, fs_x2, fs_y2, 1.2);
+                var fs_a = fs_ray * 10 + sin(fs_p * 8 + fs_ray * 0.7) * 3;
+                var fs_outer = max(fs_w, fs_h) * 0.78;
+                var fs_inner = lerp(fs_outer * 0.92, fs_radius * 1.12, fs_charge);
+                var fs_x1 = fs_cx + lengthdir_x(fs_inner, fs_a);
+                var fs_y1 = fs_cy + lengthdir_y(fs_inner * 0.72, fs_a);
+                var fs_x2 = fs_cx + lengthdir_x(fs_outer, fs_a);
+                var fs_y2 = fs_cy + lengthdir_y(fs_outer * 0.72, fs_a);
+                draw_set_alpha(alpha * (0.10 + fs_charge * 0.48));
+                draw_set_color(fs_ray mod 3 == 0 ? make_color_rgb(255, 238, 190) : make_color_rgb(255, 151, 57));
+                draw_line_width(fs_x1, fs_y1, fs_x2, fs_y2, 1.2 + fs_charge * 2.8);
             }
-            // 宽焰舌从日轮下缘向敌阵倾泻，方向明确而非一枚普通火球。
-            for (var fs_flame = 0; fs_flame < 7; fs_flame++)
+
+            // 巨大日核逐渐占据画面中心，内部明暗切面保持太阳的体积感。
+            draw_set_alpha(alpha * (0.18 + fs_charge * 0.42));
+            draw_set_color(make_color_rgb(255, 116, 28));
+            draw_circle(fs_cx, fs_cy, fs_radius * 1.22, false);
+            draw_set_alpha(alpha * 0.96);
+            draw_set_color(make_color_rgb(145, 42, 19));
+            draw_circle(fs_cx, fs_cy, fs_radius, false);
+            draw_set_color(make_color_rgb(255, 132, 34));
+            draw_triangle(fs_cx - fs_radius, fs_cy + fs_radius * 0.18,
+                fs_cx - fs_radius * 0.10, fs_cy - fs_radius,
+                fs_cx + fs_radius * 0.82, fs_cy + fs_radius * 0.72, false);
+            draw_set_color(make_color_rgb(255, 216, 117));
+            draw_triangle(fs_cx - fs_radius * 0.56, fs_cy + fs_radius * 0.20,
+                fs_cx - fs_radius * 0.08, fs_cy - fs_radius * 0.72,
+                fs_cx + fs_radius * 0.48, fs_cy + fs_radius * 0.48, false);
+
+            // 聚能末段短暂压成近乎纯黑剪影，随后连续三次黑白反差闪帧。
+            if (fs_p > 0.68 && fs_p < 0.91)
             {
-                var fs_fx = fs_x + (fs_flame - 3) * 15;
-                var fs_base = fs_y + fs_r * 0.62;
-                var fs_len = (46 + (fs_flame mod 3) * 17) * clamp((fs_p - 0.18) / 0.62, 0, 1);
-                draw_set_alpha(alpha * fs_fade * 0.82);
-                draw_set_color(make_color_rgb(209, 56, 19));
-                draw_triangle(fs_fx - 7, fs_base, fs_fx + 7, fs_base, fs_fx + sin(fs_p * 9 + fs_flame) * 9, fs_base + fs_len, false);
-                draw_set_color(make_color_rgb(255, 142, 35));
-                draw_triangle(fs_fx - 3, fs_base, fs_fx + 3, fs_base, fs_fx + sin(fs_p * 9 + fs_flame) * 6, fs_base + fs_len * 0.72, false);
+                var fs_flash_phase = floor((fs_p - 0.68) * 150);
+                var fs_flash_white = (fs_flash_phase mod 2 == 0);
+                draw_set_alpha(alpha * (0.28 + 0.62 * fs_blast));
+                draw_set_color(fs_flash_white ? c_white : c_black);
+                draw_rectangle(0, 0, fs_w, fs_h, false);
+            }
+
+            // 唯一一次冲击：一道宽阔的太阳焰息横贯屏幕，不重复造成伤害。
+            if (fs_p >= 0.80)
+            {
+                var fs_front = lerp(-fs_w * 0.8, fs_w * 1.25, fs_blast);
+                var fs_band = 90 + fs_blast * 230;
+                draw_set_alpha(alpha * (1 - fs_after) * 0.92);
+                draw_set_color(make_color_rgb(177, 43, 15));
+                draw_rectangle(fs_front - fs_band, 0, fs_front + fs_band, fs_h, false);
+                draw_set_color(make_color_rgb(255, 119, 28));
+                draw_rectangle(fs_front - fs_band * 0.56, 0, fs_front + fs_band * 0.56, fs_h, false);
+                draw_set_color(make_color_rgb(255, 225, 153));
+                draw_rectangle(fs_front - fs_band * 0.15, 0, fs_front + fs_band * 0.15, fs_h, false);
+                draw_set_alpha(alpha * (1 - fs_after) * 0.72);
+                draw_set_color(c_white);
+                draw_rectangle(0, 0, fs_w, fs_h, false);
             }
         }
         break;
 
-        // 风暴：敌阵上空形成纵深气旋，宽阔云带沿不同高度反向旋卷。
+        // 風暴：巨型雲牆、環繞全屏的螺旋風帶與橫向風壓，畫面尺度遠超戰場。
         case "forbidden_storm":
         {
             var fst_p = clamp(t, 0, 1);
-            var fst_fade = 1 - clamp((fst_p - 0.84) / 0.16, 0, 1);
-            var fst_x = fx.tx;
-            var fst_y = fx.ty - 76;
-            var fst_r = 48 + 56 * clamp(fst_p / 0.65, 0, 1);
-            for (var fst_band = 0; fst_band < 4; fst_band++)
+            var fst_w = display_get_gui_width();
+            var fst_h = display_get_gui_height();
+            var fst_cx = fst_w * 0.52;
+            var fst_cy = fst_h * 0.42;
+            var fst_grow = clamp(fst_p / 0.60, 0, 1);
+            draw_set_alpha(alpha * 0.42);
+            draw_set_color(make_color_rgb(17, 31, 47));
+            draw_rectangle(0, 0, fst_w, fst_h, false);
+
+            // 四層不同高度的雲牆，彼此反向移動，覆蓋整個視野。
+            for (var fst_cloud = 0; fst_cloud < 7; fst_cloud++)
             {
-                var fst_rr = fst_r * (1.0 + fst_band * 0.20);
-                var fst_rot = fst_p * (fst_band mod 2 == 0 ? 220 : -170) + fst_band * 53;
-                draw_set_alpha(alpha * fst_fade * (0.32 + fst_band * 0.08));
-                draw_set_color(fst_band mod 2 == 0 ? make_color_rgb(75, 115, 146) : make_color_rgb(122, 159, 181));
-                _draw_vfx_ellipse_arc(fst_x, fst_y + fst_band * 13, fst_rr, fst_rr * 0.42,
-                    fst_rot, fst_rot + 232, 8 - fst_band);
-                draw_set_alpha(alpha * fst_fade * 0.76);
-                draw_set_color(make_color_rgb(191, 219, 229));
-                _draw_vfx_ellipse_arc(fst_x, fst_y + fst_band * 13, fst_rr * 0.82, fst_rr * 0.30,
-                    fst_rot + 28, fst_rot + 164, 2.2);
+                var fst_y = -fst_h * 0.18 + fst_cloud * fst_h * 0.22;
+                var fst_shift = sin(fst_p * 9 + fst_cloud * 1.4) * fst_w * 0.12;
+                draw_set_alpha(alpha * (0.16 + (fst_cloud mod 3) * 0.07));
+                draw_set_color(fst_cloud mod 2 == 0 ? make_color_rgb(33, 53, 73) : make_color_rgb(77, 105, 128));
+                draw_rectangle(-fst_w * 0.15 + fst_shift, fst_y,
+                    fst_w * 1.15 + fst_shift, fst_y + fst_h * 0.18, false);
+                draw_set_alpha(alpha * 0.52);
+                draw_set_color(make_color_rgb(166, 196, 211));
+                draw_line_width(-fst_w * 0.12 + fst_shift, fst_y + fst_h * 0.16,
+                    fst_w * 1.12 + fst_shift, fst_y + fst_h * 0.10, 3.5);
             }
-            // 下沉的气旋核心和向外扫开的压力带。
-            draw_set_alpha(alpha * fst_fade * 0.48);
-            draw_set_color(make_color_rgb(38, 63, 83));
-            draw_ellipse(fst_x - fst_r * 0.54, fst_y - 7, fst_x + fst_r * 0.54, fst_y + 16, false);
-            for (var fst_gust = 0; fst_gust < 6; fst_gust++)
+
+            // 巨大氣旋的多層螺旋臂，從中心延伸到四角。
+            for (var fst_arm = 0; fst_arm < 8; fst_arm++)
             {
-                var fst_a = fst_gust * 60 + fst_p * 95;
-                var fst_x1 = fst_x + lengthdir_x(fst_r * 0.42, fst_a);
-                var fst_y1 = fst_y + lengthdir_y(fst_r * 0.20, fst_a);
-                var fst_x2 = fst_x + lengthdir_x(fst_r * 1.45, fst_a + 18);
-                var fst_y2 = fst_y + lengthdir_y(fst_r * 0.62, fst_a + 18);
-                draw_set_alpha(alpha * fst_fade * 0.65);
-                draw_set_color(make_color_rgb(162, 205, 222));
-                draw_line_width(fst_x1, fst_y1, fst_x2, fst_y2, 3.2);
+                var fst_a = fst_arm * 45 + fst_p * 210;
+                var fst_r0 = max(fst_w, fst_h) * 0.08;
+                var fst_r1 = max(fst_w, fst_h) * (0.46 + 0.12 * sin(fst_p * 5 + fst_arm));
+                var fst_x0 = fst_cx + lengthdir_x(fst_r0, fst_a);
+                var fst_y0 = fst_cy + lengthdir_y(fst_r0 * 0.58, fst_a);
+                var fst_x1 = fst_cx + lengthdir_x(fst_r1, fst_a + 68);
+                var fst_y1 = fst_cy + lengthdir_y(fst_r1 * 0.58, fst_a + 68);
+                draw_set_alpha(alpha * 0.58);
+                draw_set_color(make_color_rgb(78, 124, 153));
+                draw_line_width(fst_x0, fst_y0, fst_x1, fst_y1, 18 + fst_grow * 22);
+                draw_set_alpha(alpha * 0.78);
+                draw_set_color(make_color_rgb(190, 219, 231));
+                draw_line_width(fst_x0, fst_y0, fst_x1, fst_y1, 2.6);
             }
+
+            // 橫向風壓帶從一側掠過另一側，形成整屏尺度的速度感。
+            for (var fst_gust = 0; fst_gust < 9; fst_gust++)
+            {
+                var fst_gy = fst_h * (0.08 + fst_gust * 0.105);
+                var fst_offset = sin(fst_p * 11 + fst_gust) * 34;
+                draw_set_alpha(alpha * 0.54);
+                draw_set_color(make_color_rgb(128, 169, 190));
+                draw_line_width(-40, fst_gy + fst_offset, fst_w + 40, fst_gy - 46 + fst_offset, 5 + (fst_gust mod 3) * 3);
+            }
+            draw_set_alpha(alpha * 0.58);
+            draw_set_color(make_color_rgb(12, 24, 38));
+            draw_ellipse(fst_cx - 130, fst_cy - 60, fst_cx + 130, fst_cy + 70, false);
         }
         break;
 
-        // 寒灾：斜向横扫的厚重雪暴、冰晶层与贴地霜雾，不画成蓝色光环。
+        // 寒灾：整屏雪暴演出；地貌背景在施放時切換，並保留到本場戰鬥結束。
         case "forbidden_blizzard":
         {
             var fb_p = clamp(t, 0, 1);
-            var fb_fade = 1 - clamp((fb_p - 0.84) / 0.16, 0, 1);
-            var fb_x = fx.tx;
-            var fb_y = fx.ty - 48;
-            for (var fb_layer = 0; fb_layer < 4; fb_layer++)
+            var fb_w = display_get_gui_width();
+            var fb_h = display_get_gui_height();
+            draw_set_alpha(alpha * 0.20);
+            draw_set_color(make_color_rgb(185, 220, 243));
+            draw_rectangle(0, 0, fb_w, fb_h, false);
+
+            // 多層暴雪以不同速度斜向掃過全屏。
+            for (var fb_layer = 0; fb_layer < 10; fb_layer++)
             {
-                var fb_yoff = (fb_layer - 1.5) * 25;
-                var fb_sweep = fb_p * (190 + fb_layer * 34);
-                draw_set_alpha(alpha * fb_fade * (0.22 + fb_layer * 0.06));
-                draw_set_color(fb_layer mod 2 == 0 ? make_color_rgb(100, 157, 195) : make_color_rgb(181, 218, 238));
-                draw_line_width(fb_x - 180 + fb_sweep, fb_y + fb_yoff + 35,
-                    fb_x + 135 + fb_sweep, fb_y + fb_yoff - 22, 12 - fb_layer * 1.7);
-                draw_set_alpha(alpha * fb_fade * 0.70);
-                draw_set_color(make_color_rgb(225, 244, 255));
-                draw_line_width(fb_x - 145 + fb_sweep, fb_y + fb_yoff + 28,
-                    fb_x + 112 + fb_sweep, fb_y + fb_yoff - 19, 2.1);
+                var fb_y = fb_h * (fb_layer / 9);
+                var fb_shift = frac(fb_p * (0.75 + fb_layer * 0.035)) * fb_w * 1.4 - fb_w * 0.2;
+                draw_set_alpha(alpha * (0.18 + (fb_layer mod 3) * 0.08));
+                draw_set_color(fb_layer mod 2 == 0 ? make_color_rgb(93, 143, 185) : make_color_rgb(213, 237, 251));
+                draw_line_width(-fb_w * 0.25 + fb_shift, fb_y + 110,
+                    fb_w * 0.82 + fb_shift, fb_y - 105, 14 - (fb_layer mod 3) * 2);
+                draw_set_alpha(alpha * 0.72);
+                draw_set_color(make_color_rgb(237, 249, 255));
+                draw_line_width(-fb_w * 0.25 + fb_shift, fb_y + 110,
+                    fb_w * 0.82 + fb_shift, fb_y - 105, 2.2);
             }
-            // 前景冰晶由地面斜向拔起，切面错落且有明显厚度。
-            for (var fb_ice = 0; fb_ice < 6; fb_ice++)
+
+            // 大片霜雾横跨前景，雪屑密集掠过鏡頭。
+            draw_set_alpha(alpha * 0.22);
+            draw_set_color(make_color_rgb(210, 233, 247));
+            draw_rectangle(0, fb_h * 0.70, fb_w, fb_h, false);
+            for (var fb_flake = 0; fb_flake < 90; fb_flake++)
             {
-                var fb_ix = fb_x - 118 + fb_ice * 46 + sin(fb_p * 7 + fb_ice) * 9;
-                var fb_iy = fx.ty + 42;
-                var fb_h = 25 + (fb_ice mod 3) * 16;
-                draw_set_alpha(alpha * fb_fade * 0.82);
-                draw_set_color(make_color_rgb(63, 112, 153));
-                draw_triangle(fb_ix - 13, fb_iy, fb_ix, fb_iy - fb_h, fb_ix + 10, fb_iy, false);
-                draw_set_color(make_color_rgb(158, 211, 238));
-                draw_triangle(fb_ix - 13, fb_iy, fb_ix, fb_iy - fb_h, fb_ix + 2, fb_iy, false);
-                draw_set_color(make_color_rgb(232, 249, 255));
-                draw_line_width(fb_ix, fb_iy - fb_h + 4, fb_ix + 2, fb_iy - 3, 1.4);
-            }
-            draw_set_alpha(alpha * fb_fade * 0.28);
-            draw_set_color(make_color_rgb(181, 220, 241));
-            draw_ellipse(fb_x - 170, fx.ty + 25, fb_x + 170, fx.ty + 65, false);
-            for (var fb_flake = 0; fb_flake < 18; fb_flake++)
-            {
-                var fb_u = frac(fb_flake * 0.173 + fb_p * 0.76);
-                var fb_sx = fb_x - 190 + fb_u * 380;
-                var fb_sy = fb_y - 90 + ((fb_flake * 37 + fb_p * 240) mod 190);
-                draw_set_alpha(alpha * fb_fade * 0.72);
-                draw_set_color(make_color_rgb(226, 244, 255));
-                draw_line_width(fb_sx - 3, fb_sy, fb_sx + 3, fb_sy, 1.4);
-                draw_line_width(fb_sx, fb_sy - 3, fb_sx, fb_sy + 3, 1.4);
+                var fb_x = frac(fb_flake * 0.137 + fb_p * (0.7 + (fb_flake mod 5) * 0.06)) * fb_w;
+                var fb_y = frac(fb_flake * 0.271 + fb_p * (0.45 + (fb_flake mod 7) * 0.035)) * fb_h;
+                var fb_len = 4 + (fb_flake mod 4) * 2;
+                draw_set_alpha(alpha * (0.35 + (fb_flake mod 3) * 0.16));
+                draw_set_color(c_white);
+                draw_line_width(fb_x, fb_y, fb_x + fb_len, fb_y - fb_len * 0.48, 1.2);
             }
         }
         break;
 
-        // 山脉投影：岩层从脚下拔起，错层叠合成宽阔的山脊护壁。
+        // 山脉投影：从画面底部到天际线拔起多重山体，形成贯穿全屏的地貌屏障。
         case "forbidden_mountain":
         {
             var fm_p = clamp(t, 0, 1);
-            var fm_fade = 1 - clamp((fm_p - 0.84) / 0.16, 0, 1);
-            var fm_x = fx.tx;
-            var fm_ground = fx.ty + 56;
-            var fm_rise = clamp(fm_p / 0.62, 0, 1);
-            for (var fm_row = 0; fm_row < 3; fm_row++)
+            var fm_w = display_get_gui_width();
+            var fm_h = display_get_gui_height();
+            var fm_rise = clamp(fm_p / 0.70, 0, 1);
+            draw_set_alpha(alpha * 0.24);
+            draw_set_color(make_color_rgb(19, 22, 25));
+            draw_rectangle(0, 0, fm_w, fm_h, false);
+
+            // 远山先从天际线显现，轮廓铺满整个宽度。
+            var fm_base = fm_h * (0.78 - fm_rise * 0.30);
+            for (var fm_peak = 0; fm_peak < 9; fm_peak++)
             {
-                var fm_base = fm_ground - fm_row * 22;
-                var fm_w = 150 - fm_row * 17;
-                var fm_yshift = (1 - fm_rise) * (82 - fm_row * 18);
-                var fm_lx = fm_x - fm_w;
-                var fm_rx = fm_x + fm_w;
-                draw_set_alpha(alpha * fm_fade * 0.92);
-                draw_set_color(fm_row == 0 ? make_color_rgb(66, 61, 54) : make_color_rgb(91, 81, 67));
-                draw_triangle(fm_lx, fm_base + fm_yshift, fm_x - 54, fm_base - 44 + fm_yshift,
-                    fm_rx, fm_base + fm_yshift, false);
-                draw_set_color(fm_row == 0 ? make_color_rgb(133, 116, 91) : make_color_rgb(171, 148, 112));
-                draw_triangle(fm_lx, fm_base + fm_yshift, fm_x - 54, fm_base - 44 + fm_yshift,
-                    fm_x + 8, fm_base + fm_yshift, false);
-                draw_set_color(make_color_rgb(206, 187, 151));
-                draw_line_width(fm_x - 54, fm_base - 44 + fm_yshift, fm_x - 28, fm_base - 8 + fm_yshift, 2);
-                // 山体侧面裂缝与承力接缝。
-                draw_set_color(make_color_rgb(48, 45, 42));
-                draw_line_width(fm_x - 18, fm_base - 8 + fm_yshift, fm_x + 6, fm_base + fm_yshift, 2.4);
-                draw_line_width(fm_x + 6, fm_base + fm_yshift, fm_x + 32, fm_base - 4 + fm_yshift, 1.6);
+                var fm_px = fm_w * (fm_peak / 8);
+                var fm_peak_h = fm_h * (0.20 + (fm_peak mod 4) * 0.075) * fm_rise;
+                var fm_left = fm_px - fm_w * 0.14;
+                var fm_right = fm_px + fm_w * 0.14;
+                draw_set_alpha(alpha * 0.92);
+                draw_set_color(fm_peak mod 2 == 0 ? make_color_rgb(57, 54, 49) : make_color_rgb(83, 76, 65));
+                draw_triangle(fm_left, fm_base, fm_px, fm_base - fm_peak_h,
+                    fm_right, fm_base, false);
+                draw_set_color(make_color_rgb(145, 127, 98));
+                draw_triangle(fm_left, fm_base, fm_px, fm_base - fm_peak_h,
+                    fm_px - fm_w * 0.015, fm_base, false);
+                draw_set_color(make_color_rgb(201, 183, 145));
+                draw_line_width(fm_px, fm_base - fm_peak_h, fm_px - fm_w * 0.035, fm_base - fm_peak_h * 0.45, 2.2);
             }
-            // 两侧碎岩从地面向上翻起，形成山体外缘。
-            for (var fm_side = 0; fm_side < 8; fm_side++)
+
+            // 近景山脊从屏幕底端猛然抬升，遮住下方大部分战场。
+            var fm_front = fm_h * (1.12 - fm_rise * 0.62);
+            draw_set_alpha(alpha * 0.98);
+            draw_set_color(make_color_rgb(43, 42, 39));
+            draw_rectangle(0, fm_front, fm_w, fm_h, false);
+            for (var fm_ridge = 0; fm_ridge < 7; fm_ridge++)
             {
-                var fm_sx = fm_x - 158 + fm_side * 45;
-                var fm_sy = fm_ground + 4 - (fm_side mod 3) * 5;
-                var fm_h = (18 + (fm_side mod 4) * 8) * fm_rise;
-                draw_set_alpha(alpha * fm_fade * 0.86);
-                draw_set_color(make_color_rgb(91, 77, 60));
-                draw_triangle(fm_sx - 13, fm_sy, fm_sx, fm_sy - fm_h, fm_sx + 15, fm_sy, false);
-                draw_set_color(make_color_rgb(177, 150, 111));
-                draw_triangle(fm_sx - 13, fm_sy, fm_sx, fm_sy - fm_h, fm_sx + 3, fm_sy, false);
+                var fm_rx = fm_w * (fm_ridge / 6);
+                var fm_rh = fm_h * (0.22 + (fm_ridge mod 3) * 0.10) * fm_rise;
+                draw_set_color(fm_ridge mod 2 == 0 ? make_color_rgb(105, 92, 72) : make_color_rgb(75, 70, 61));
+                draw_triangle(fm_rx - fm_w * 0.18, fm_front + 30,
+                    fm_rx, fm_front - fm_rh,
+                    fm_rx + fm_w * 0.18, fm_front + 30, false);
+                draw_set_color(make_color_rgb(192, 170, 130));
+                draw_line_width(fm_rx, fm_front - fm_rh, fm_rx - fm_w * 0.055, fm_front - fm_rh * 0.35, 3);
+            }
+            // 裂隙和崩落岩屑横跨画面，强调山体厚度。
+            for (var fm_crack = 0; fm_crack < 12; fm_crack++)
+            {
+                var fm_cx = fm_w * (fm_crack / 11);
+                draw_set_alpha(alpha * 0.58);
+                draw_set_color(make_color_rgb(28, 27, 25));
+                draw_line_width(fm_cx, fm_front + 15, fm_cx + 22, fm_front + 52 + (fm_crack mod 4) * 11, 2.5);
             }
         }
         break;
