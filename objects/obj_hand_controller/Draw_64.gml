@@ -856,12 +856,13 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             // merge_level 1 = 初次觉醒；2 = 大幅进阶；3+ = 完全绽放。
             // 这层特效叠加在原卡牌动作上，不替换原有火球/风刃/霜落/岩盾表现。
             var upg_level = clamp(fx.merge_level, 1, 3);
-            var upg_scale = 1 + (upg_level - 1) * 0.38;
+            // 强化等级不再放大主体或特效半径；差异来自同一区域内的层次、速度线与环境粒子。
+            var upg_scale = 1;
             var upg_power = sin(clamp(t, 0, 1) * pi);
             var upg_fade = clamp((t - 0.84) / 0.16, 0, 1);
             var upg_cx = fx.tx;
             var upg_cy = fx.ty;
-            var upg_radius = (48 + upg_level * 22) * upg_scale;
+            var upg_radius = 92;
             var upg_count = 6 + upg_level * 4;
 
             gpu_set_blendmode(1);
@@ -982,23 +983,68 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                             upg_wprev_x = upg_wcur_x; upg_wprev_y = upg_wcur_y;
                         }
                     }
+                    // 进阶风刃的重点放在刃身后方的运动空间，而不是继续加粗或放大风刃。
+                    // 二级：斩击后方出现成束的短速度线，方向与飞行方向一致。
+                    if (upg_level >= 2)
+                    {
+                        var upg_streak_count = (upg_level == 2) ? 10 : 18;
+                        for (var upg_st = 0; upg_st < upg_streak_count; upg_st++)
+                        {
+                            var upg_sa = 188 + (upg_st mod 7) * 25 + sin(t * 360 + upg_st * 29) * 7;
+                            var upg_sr = upg_radius * (0.42 + (upg_st mod 4) * 0.16);
+                            var upg_sx = upg_cx + lengthdir_x(upg_sr, upg_sa);
+                            var upg_sy = upg_cy + lengthdir_y(upg_sr * 0.68, upg_sa);
+                            var upg_slen = 13 + (upg_st mod 3) * 7;
+                            var upg_sdir = upg_sa + 165 + sin(t * 420 + upg_st * 13) * 8;
+                            draw_set_alpha(alpha * (1 - upg_fade) * (0.38 + 0.12 * (upg_st mod 3)));
+                            draw_set_color(upg_wind_cols[1 + (upg_st mod 3)]);
+                            draw_line_width(upg_sx, upg_sy,
+                                upg_sx + lengthdir_x(upg_slen, upg_sdir),
+                                upg_sy + lengthdir_y(upg_slen * 0.55, upg_sdir), upg_level == 2 ? 1.15 : 1.45);
+                        }
+                    }
+
+                    // 三级：在两道主刃身后加入更密集的风尘与羽状碎流，分布在整个命中区域。
                     if (upg_level >= 3)
                     {
                         for (var upg_wslash = 0; upg_wslash < 4; upg_wslash++)
                         {
                             var upg_wangle = upg_wslash * 45 + t * 95;
-                            var upg_wlen = upg_radius * 1.75;
-                            draw_set_alpha(alpha * (1 - upg_fade) * 0.66);
+                            var upg_wlen = upg_radius * 1.28;
+                            draw_set_alpha(alpha * (1 - upg_fade) * 0.54);
                             draw_set_color(upg_wind_cols[1 + (upg_wslash mod 2)]);
                             draw_line_width(upg_cx + lengthdir_x(upg_wlen, upg_wangle),
                                 upg_cy + lengthdir_y(upg_wlen * 0.55, upg_wangle),
                                 upg_cx + lengthdir_x(upg_wlen, upg_wangle + 28),
-                                upg_cy + lengthdir_y(upg_wlen * 0.55, upg_wangle + 28), 5);
-                            draw_set_color(c_white);
-                            draw_line_width(upg_cx + lengthdir_x(upg_wlen * 0.8, upg_wangle),
-                                upg_cy + lengthdir_y(upg_wlen * 0.44, upg_wangle),
-                                upg_cx + lengthdir_x(upg_wlen * 0.8, upg_wangle + 28),
-                                upg_cy + lengthdir_y(upg_wlen * 0.44, upg_wangle + 28), 1.5);
+                                upg_cy + lengthdir_y(upg_wlen * 0.55, upg_wangle + 28), 2.8);
+                        }
+
+                        for (var upg_wdust = 0; upg_wdust < 26; upg_wdust++)
+                        {
+                            var upg_da = upg_wdust * 137.5 + t * (upg_wdust mod 2 == 0 ? -210 : 175);
+                            var upg_dr = upg_radius * (0.28 + (upg_wdust mod 6) * 0.105);
+                            var upg_dx = upg_cx + lengthdir_x(upg_dr, upg_da);
+                            var upg_dy = upg_cy + lengthdir_y(upg_dr * 0.64, upg_da);
+                            var upg_drift = 5 + (upg_wdust mod 4) * 3;
+                            draw_set_alpha(alpha * (1 - upg_fade) * (0.42 + 0.12 * (upg_wdust mod 3)));
+                            draw_set_color(upg_wind_cols[1 + (upg_wdust mod 3)]);
+                            draw_line_width(upg_dx, upg_dy,
+                                upg_dx + lengthdir_x(upg_drift, upg_da + 90),
+                                upg_dy + lengthdir_y(upg_drift * 0.55, upg_da + 90), 1.0 + (upg_wdust mod 2) * 0.45);
+                        }
+
+                        // 背景中的三组掠风弧只做速度方向提示，不形成更大的环。
+                        for (var upg_wtrail = 0; upg_wtrail < 3; upg_wtrail++)
+                        {
+                            var upg_ta = 205 + upg_wtrail * 21 + t * 130;
+                            var upg_tr = upg_radius * (0.74 + upg_wtrail * 0.09);
+                            var upg_tx1 = upg_cx + lengthdir_x(upg_tr, upg_ta);
+                            var upg_ty1 = upg_cy + lengthdir_y(upg_tr * 0.62, upg_ta);
+                            var upg_tx2 = upg_cx + lengthdir_x(upg_tr * 0.76, upg_ta + 20);
+                            var upg_ty2 = upg_cy + lengthdir_y(upg_tr * 0.48, upg_ta + 20);
+                            draw_set_alpha(alpha * (1 - upg_fade) * 0.32);
+                            draw_set_color(upg_wind_cols[2]);
+                            draw_line_width(upg_tx1, upg_ty1, upg_tx2, upg_ty2, 1.3);
                         }
                     }
                 }
