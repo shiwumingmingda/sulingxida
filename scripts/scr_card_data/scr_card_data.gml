@@ -808,11 +808,12 @@ function card_get_effects(_id)
                 { type: EffectType.DAMAGE, amount: 15, dtype: DamageType.MAGIC, if_frozen: true }
             ];
 
-        // 24 风助火势：消耗一张风刃，令你手牌中的所有火球造成的伤害+3
+        // 24 风助火势：选择并消耗一张风刃；只有一张可选时自动选中。
         case 24:
             return [
-                { type: EffectType.CONSUME_FROM_HAND, amount: 1, card_id: 2 },
-                { type: EffectType.CUSTOM, action: "buff_fireballs_all", amount: 3 }
+                { type: EffectType.SELECT_HAND, amount: 1, filter_id: 2,
+                  mode: "single", min: 1, max: 1,
+                  action: { kind: "wind_assist_fire" } }
             ];
 
         // 25 千风所指：从抽牌堆抽取五张风刃
