@@ -2958,19 +2958,19 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                         + sin(cmd_u * pi * 2 + t * 12 + cmd_i) * (10 + cmd_i * 2);
                     draw_set_alpha(alpha * (1 - cmd_fade) * (0.12 + 0.24 * (1 - cmd_u)));
                     draw_set_color(cmd_cols[cmd_i]);
-                    draw_line_width(cmd_px, cmd_py, cmd_px + lengthdir_x(8, cmd_a + 90),
-                        cmd_py + lengthdir_y(5, cmd_a + 90), 7 - cmd_u * 5);
+                    draw_line_width(cmd_px, cmd_py, cmd_px + lengthdir_x(14, cmd_a + 90),
+                        cmd_py + lengthdir_y(9, cmd_a + 90), 12 - cmd_u * 7);
                     draw_set_alpha(alpha * (1 - cmd_fade) * 0.55);
                     draw_set_color(cmd_light[cmd_i]);
-                    draw_circle(cmd_px, cmd_py, 1.4 + (cmd_j mod 3) * 0.6, false);
+                    draw_circle(cmd_px, cmd_py, 3.0 + (cmd_j mod 3) * 1.1, false);
                 }
 
                 // 元素各自的异形符印：火焰尖芒、水滴弧、风羽线、岩晶裂纹。
                 draw_set_alpha(alpha * (1 - cmd_fade) * 0.82);
                 draw_set_color(cmd_light[cmd_i]);
-                draw_circle(cmd_x, cmd_y - 24, 8 + sin(t * 17 + cmd_i) * 2, true);
-                draw_line_width(cmd_x - 13, cmd_y - 24, cmd_x + 13, cmd_y - 24, 1.5);
-                draw_line_width(cmd_x, cmd_y - 37, cmd_x + sin(t * 9 + cmd_i) * 4, cmd_y - 11, 1.5);
+                draw_circle(cmd_x, cmd_y - 24, 13 + sin(t * 17 + cmd_i) * 3, true);
+                draw_line_width(cmd_x - 21, cmd_y - 24, cmd_x + 21, cmd_y - 24, 3.0);
+                draw_line_width(cmd_x, cmd_y - 45, cmd_x + sin(t * 9 + cmd_i) * 6, cmd_y - 3, 3.0);
             }
 
             // 中心号令核心：四层不同颜色的短弧交错旋转。
@@ -3103,7 +3103,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 }
                 draw_set_alpha(alpha * (1 - aff_fade) * 0.55);
                 draw_set_color(aff_pale[aff_kind]);
-                draw_circle(aff_x, aff_y, 1.5, false);
+                draw_circle(aff_x, aff_y, 2.8, false);
             }
 
             // 最后在施法者位置点亮四象交汇，形成全屏灵域的中心。
