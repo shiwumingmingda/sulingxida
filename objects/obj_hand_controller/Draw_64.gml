@@ -6148,55 +6148,122 @@ if (array_length(vfx_particles) > 0)
     }
 }
 
-// 消耗牌燃烧退场：卡面逐渐暗下并收缩，火舌从底缘向上吞没整张牌。
+// 消耗牌燃烧退场：卡牌保持原尺寸，焦化边界从底部持续向上推进。
 for (var exhaust_draw_i = 0; exhaust_draw_i < array_length(exhaust_anims); exhaust_draw_i++)
 {
     var ex = exhaust_anims[exhaust_draw_i];
     if (!instance_exists(ex.card)) continue;
     var ep = clamp(ex.timer / ex.duration, 0, 1);
-    var ease_burn = ep * ep * (3 - 2 * ep);
-    var remain = 1 - ease_burn;
     var burn_spr = card_get_rarity_sprite(ex.card, ex.card.sprite_index);
-    var burn_xs = ex.sx * (1 - 0.10 * ease_burn);
-    var burn_ys = ex.sy * (1 - 0.18 * ease_burn);
-    var burn_y = ex.y - 9 * ease_burn;
-    var burn_alpha = remain * (0.92 + 0.08 * sin(ex.timer * 0.7));
+    var card_w = sprite_get_width(burn_spr) * ex.sx;
+    var card_h = sprite_get_height(burn_spr) * ex.sy;
+    var half_w = card_w * 0.5;
+    var half_h = card_h * 0.5;
 
+    // 前段只让火焰开始舔舐底边；中段快速向上吞噬；末段才整体淡出。
+    var burn_progress = clamp((ep - 0.04) / 0.82, 0, 1);
+    var burn_ease = burn_progress * burn_progress * (3 - 2 * burn_progress);
+    var card_fade = 1 - clamp((ep - 0.84) / 0.16, 0, 1);
+    var burn_y = ex.y - 2 * burn_ease;
+    var burn_alpha = card_fade * (0.96 + 0.04 * sin(ex.timer * 0.42));
+
+    // 卡面不再缩小：完整绘制原卡，下面再用焦黑区域逐步覆盖。
     draw_set_alpha(burn_alpha);
     draw_sprite_ext(burn_spr, ex.card.image_index, ex.x, burn_y,
-        burn_xs, burn_ys, ex.angle + sin(ex.timer * 0.22) * 1.8 * remain, c_white, 1);
-    card_draw_text(ex.card, burn_spr, ex.x, burn_y, burn_xs, burn_ys, ex.angle);
-    card_draw_merge_frame(ex.card, burn_spr, ex.x, burn_y, burn_xs, burn_ys, ex.angle);
+        ex.sx, ex.sy, ex.angle, c_white, 1);
+    card_draw_text(ex.card, burn_spr, ex.x, burn_y, ex.sx, ex.sy, ex.angle);
+    card_draw_merge_frame(ex.card, burn_spr, ex.x, burn_y, ex.sx, ex.sy, ex.angle);
 
-    // 三层不规则火舌沿卡牌下缘向上爬升，不是单纯整体淡出。
-    var card_w = sprite_get_width(burn_spr) * burn_xs;
-    var card_h = sprite_get_height(burn_spr) * burn_ys;
-    var left_x = ex.x - card_w * 0.5;
-    var right_x = ex.x + card_w * 0.5;
-    var bottom_y = burn_y + card_h * 0.5;
-    var front_y = bottom_y - card_h * (0.08 + 0.72 * ease_burn);
-    for (var flame_i = 0; flame_i < 9; flame_i++)
+    // 局部坐标随卡牌旋转，保证焦化边缘与卡面方向一致。
+    var burn_transform = function(_lx, _ly)
     {
-        var fxp = left_x + card_w * (flame_i + 0.5) / 9;
-        var wave = sin(ex.timer * 0.38 + flame_i * 1.7) * (5 + 8 * remain);
-        var tip_y = front_y + wave - (8 + 12 * sin(ex.timer * 0.31 + flame_i)) * remain;
-        draw_set_alpha((0.72 * remain) + 0.12);
-        draw_set_color(make_color_rgb(255, 105 + (flame_i mod 3) * 24, 25));
-        draw_triangle(fxp - 13, bottom_y + 2, fxp + 13, bottom_y + 2,
-            fxp + wave, tip_y, false);
-        draw_set_alpha(0.82 * remain);
-        draw_set_color(make_color_rgb(255, 205, 75));
-        draw_triangle(fxp - 5, bottom_y, fxp + 5, bottom_y,
-            fxp + wave * 0.45, tip_y + 7, false);
+        return [
+            ex.x + lengthdir_x(_lx, ex.angle) - lengthdir_y(_ly, ex.angle),
+            burn_y + lengthdir_y(_lx, ex.angle) + lengthdir_x(_ly, ex.angle)
+        ];
+    };
+
+    // 焦黑部分由多段不规则斜面组成，顶部不是一条平直的遮罩线。
+    var burn_segments = 14;
+    var burn_top = half_h - card_h * burn_ease;
+    for (var burn_seg = 0; burn_seg < burn_segments; burn_seg++)
+    {
+        var u1 = burn_seg / burn_segments;
+        var u2 = (burn_seg + 1) / burn_segments;
+        var lx1 = -half_w + card_w * u1;
+        var lx2 = -half_w + card_w * u2;
+        var jag1 = sin(ex.timer * 0.31 + burn_seg * 1.73) * (4 + 5 * burn_progress);
+        var jag2 = sin(ex.timer * 0.31 + (burn_seg + 1) * 1.73) * (4 + 5 * burn_progress);
+        var ly1 = burn_top + jag1;
+        var ly2 = burn_top + jag2;
+        var p1 = burn_transform(lx1, ly1);
+        var p2 = burn_transform(lx2, ly2);
+        var p3 = burn_transform(lx2, half_h + 2);
+        var p4 = burn_transform(lx1, half_h + 2);
+
+        draw_set_alpha(burn_alpha * 0.96);
+        draw_set_color(make_color_rgb(42, 31, 27));
+        draw_triangle(p1[0], p1[1], p2[0], p2[1], p3[0], p3[1], false);
+        draw_triangle(p1[0], p1[1], p3[0], p3[1], p4[0], p4[1], false);
+
+        // 焦黑表面保留暗红余温和细碎烧蚀纹，不铺成纯黑色块。
+        if (burn_seg mod 2 == 0)
+        {
+            var sx1 = lerp(lx1, lx2, 0.28);
+            var sy1 = lerp(ly1, half_h - 4, 0.42);
+            var sx2 = lerp(lx1, lx2, 0.76);
+            var sy2 = lerp(ly2, half_h - 2, 0.58);
+            var sp1 = burn_transform(sx1, sy1);
+            var sp2 = burn_transform(sx2, sy2);
+            draw_set_alpha(burn_alpha * 0.48);
+            draw_set_color(make_color_rgb(125, 57, 31));
+            draw_line_width(sp1[0], sp1[1], sp2[0], sp2[1], 1.4);
+        }
     }
-    // 少量向上飘散的余烬，强调纸面正在化为灰烬。
-    for (var ember_i = 0; ember_i < 5; ember_i++)
+
+    // 火焰沿整条燃烧前沿向上翻卷：根部宽、尖端细，彼此高度与节奏不同。
+    for (var flame_i = 0; flame_i < 11; flame_i++)
     {
-        var ember_x = ex.x + lengthdir_x(card_w * (0.12 + ember_i * 0.13), ex.timer * 5 + ember_i * 73);
-        var ember_y = bottom_y - card_h * (0.12 + ease_burn * 0.72) - ((ex.timer * (0.8 + ember_i * 0.13)) mod 34);
-        draw_set_alpha(remain * 0.85);
-        draw_set_color(make_color_rgb(255, 175 + ember_i * 8, 65));
-        draw_circle(ember_x, ember_y, 2 + (ember_i mod 2), false);
+        var flame_u = (flame_i + 0.5) / 11;
+        var flame_lx = -half_w + card_w * flame_u;
+        var flame_wave = sin(ex.timer * 0.38 + flame_i * 1.61) * 5;
+        var flame_base_y = burn_top + sin(ex.timer * 0.31 + flame_i * 1.73) * (4 + 5 * burn_progress);
+        var flame_height = (12 + (flame_i mod 4) * 5) * (0.35 + burn_progress * 0.85);
+        var flame_sway = sin(ex.timer * 0.47 + flame_i * 2.1) * (4 + burn_progress * 5);
+        var f1 = burn_transform(flame_lx - 8, flame_base_y + 5);
+        var f2 = burn_transform(flame_lx + 8, flame_base_y + 5);
+        var f3 = burn_transform(flame_lx + flame_sway + flame_wave, flame_base_y - flame_height);
+        draw_set_alpha(burn_alpha * 0.88);
+        draw_set_color(make_color_rgb(190, 54, 23));
+        draw_triangle(f1[0], f1[1], f2[0], f2[1], f3[0], f3[1], false);
+
+        var inner1 = burn_transform(flame_lx - 4, flame_base_y + 2);
+        var inner2 = burn_transform(flame_lx + 4, flame_base_y + 2);
+        var inner3 = burn_transform(flame_lx + flame_sway * 0.62, flame_base_y - flame_height * 0.72);
+        draw_set_alpha(burn_alpha * 0.92);
+        draw_set_color(make_color_rgb(255, 133, 35));
+        draw_triangle(inner1[0], inner1[1], inner2[0], inner2[1],
+            inner3[0], inner3[1], false);
+
+        var core1 = burn_transform(flame_lx - 1.8, flame_base_y - 1);
+        var core2 = burn_transform(flame_lx + 1.8, flame_base_y - 1);
+        var core3 = burn_transform(flame_lx + flame_sway * 0.35, flame_base_y - flame_height * 0.43);
+        draw_set_alpha(burn_alpha * 0.86);
+        draw_set_color(make_color_rgb(255, 220, 126));
+        draw_triangle(core1[0], core1[1], core2[0], core2[1],
+            core3[0], core3[1], false);
+    }
+
+    // 卡牌边缘偶尔卷起细小纸屑，随后化成向上的暗红余烬。
+    for (var ember_i = 0; ember_i < 7; ember_i++)
+    {
+        var ember_u = frac(ember_i * 0.173 + ex.timer * 0.019);
+        var ember_lx = -half_w * 0.82 + card_w * ember_u;
+        var ember_ly = burn_top - 5 - ((ex.timer * (0.72 + (ember_i mod 3) * 0.16) + ember_i * 11) mod 30);
+        var ember_pt = burn_transform(ember_lx + sin(ex.timer * 0.22 + ember_i) * 5, ember_ly);
+        draw_set_alpha(burn_alpha * (0.72 - (ember_i mod 3) * 0.12));
+        draw_set_color((ember_i mod 2 == 0) ? make_color_rgb(255, 174, 72) : make_color_rgb(190, 75, 38));
+        draw_circle(ember_pt[0], ember_pt[1], 1.5 + (ember_i mod 2), false);
     }
 }
 
