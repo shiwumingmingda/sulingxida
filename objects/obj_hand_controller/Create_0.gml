@@ -1516,6 +1516,7 @@ selection_finish = function()
                 if (get_status(char_1, StatusType.ROCK_WALL) > 0) shield_amount *= 2;
 
                 add_armor(char_1, ArmorType.GENERAL, shield_amount);
+                card_vfx_add("wind_shield", char_1);
             }
         }
         break;
