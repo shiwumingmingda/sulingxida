@@ -313,6 +313,12 @@ reading_flip_pool = [];
 reading_flip_count = 3;
 reading_flip_tag = "";
 
+// 四象：先完整播放48帧元素徽记展开，再延迟打开两次发现界面。
+four_starters_pending = false;
+four_starters_timer = 0;
+four_starters_pool = [];
+four_starters_count = 4;
+
 // 每场战斗每张永久状态牌只登记一次，避免能力重复叠加。
 battle_permanent_cards = [];
 battle_permanent_card_seen = function(_card_id)
