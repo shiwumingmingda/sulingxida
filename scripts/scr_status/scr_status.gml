@@ -323,6 +323,7 @@ function status_get_description(_type)
         case StatusType.STRENGTH_DOWN: return "下次行动期间，每次物理攻击伤害减少对应层数。";
         case StatusType.MAGIC_DOWN: return "下次行动期间，每次魔法攻击伤害减少对应层数。";
         case StatusType.VULNERABLE: return "受到的伤害提高50%，层数表示剩余回合数。";
+        case StatusType.FORBIDDEN_FROST: return "受到的伤害提高100%，层数表示剩余回合数。";
         case StatusType.STRENGTH: return "每层使造成的物理伤害提高1点。";
         case StatusType.DEXTERITY: return "每层使获得的护甲提高1点。";
         case StatusType.SWORD_FORM: return "带有剑招标签的牌造成的伤害提高对应层数。";
