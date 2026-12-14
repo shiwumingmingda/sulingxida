@@ -3730,64 +3730,99 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "wind_return":
         {
-            // 风回：风不再绕着上半身，而是在脚下形成一圈贴地旋转的回风。
+            // 风回：脚下贴地的回旋气流。以分段弧线、细风丝和少量风舌构成，
+            // 不铺大面积实色，不画完整椭圆环，避免变成色块或光圈。
             var return_p = clamp(t, 0, 1);
-            var return_fade = 1 - clamp((return_p - 0.78) / 0.22, 0, 1);
-            var return_cy = fx.ty + 96;
-            var return_spin = return_p * 720;
+            var return_fade = 1 - clamp((return_p - 0.80) / 0.20, 0, 1);
+            var return_cy = fx.ty + 94;
+            var return_spin = return_p * 760;
 
-            // 三道低矮、宽阔的风环；用连续弧段绘制，避免竖长条和竖椭圆。
+            // 外围三道不闭合的贴地风弧：弧段错开，粗细和亮度逐段变化。
             for (var return_ring = 0; return_ring < 3; return_ring++)
             {
-                var return_rx = 88 + return_ring * 23;
-                var return_ry = 13 + return_ring * 4;
-                var return_prev_x = fx.tx + lengthdir_x(return_rx, return_spin);
-                var return_prev_y = return_cy + lengthdir_y(return_ry, return_spin);
-                for (var return_seg = 1; return_seg <= 32; return_seg++)
+                var return_rx = 82 + return_ring * 24;
+                var return_ry = 10 + return_ring * 3;
+                var return_offset = return_ring * 117 - 42;
+                var return_prev_x = 0;
+                var return_prev_y = 0;
+                for (var return_seg = 0; return_seg <= 30; return_seg++)
                 {
-                    var return_a = return_spin + return_seg * 11.25;
-                    var return_wobble = sin(return_a * 2 + return_ring * 70) * 3;
-                    var return_x = fx.tx + lengthdir_x(return_rx + return_wobble, return_a);
-                    var return_y = return_cy + lengthdir_y(return_ry + return_wobble * 0.35, return_a);
-                    draw_set_alpha(alpha * return_fade * (0.42 + return_ring * 0.12));
-                    draw_set_color(return_ring == 1 ? make_color_rgb(85, 210, 235) : make_color_rgb(145, 235, 245));
-                    draw_line_width(return_prev_x, return_prev_y, return_x, return_y, 8 - return_ring);
-                    draw_set_alpha(alpha * return_fade * 0.78);
-                    draw_set_color(c_white);
-                    draw_line_width(return_prev_x, return_prev_y, return_x, return_y, 1.8);
+                    var return_u = return_seg / 30;
+                    var return_a = return_spin + return_offset + return_u * (218 + return_ring * 24);
+                    var return_wave = sin(return_a * 2.1 + return_ring * 53) * (2.0 + return_ring);
+                    var return_x = fx.tx + lengthdir_x(return_rx + return_wave, return_a);
+                    var return_y = return_cy + lengthdir_y(return_ry + return_wave * 0.24, return_a);
+                    if (return_seg > 0)
+                    {
+                        var return_edge = sin(return_u * pi);
+                        var return_alpha = alpha * return_fade * return_edge * (0.28 + 0.12 * return_ring);
+                        var return_width = (1.2 + 1.8 * return_edge) * (1 - return_ring * 0.12);
+                        draw_set_alpha(return_alpha);
+                        draw_set_color(return_ring == 1 ? make_color_rgb(75, 174, 202) : make_color_rgb(116, 207, 220));
+                        draw_line_width(return_prev_x, return_prev_y, return_x, return_y, return_width);
+                        // 极细冷白刃光，只沿弧线局部出现。
+                        if (return_seg mod 3 != 0)
+                        {
+                            draw_set_alpha(return_alpha * 0.72);
+                            draw_set_color(make_color_rgb(218, 249, 249));
+                            draw_line_width(return_prev_x, return_prev_y - 0.8, return_x, return_y - 0.8, 0.8);
+                        }
+                    }
                     return_prev_x = return_x;
                     return_prev_y = return_y;
                 }
             }
 
-            // 两股风舌沿地面反向卷入，再从另一侧甩出，明确表现旋转方向。
+            // 两股相反方向卷入的风舌，先外扩再收紧；线条逐段变细而非整片填充。
             for (var return_stream = 0; return_stream < 2; return_stream++)
             {
-                var return_phase = return_spin + return_stream * 180;
-                var return_last_x = fx.tx + lengthdir_x(132, return_phase);
-                var return_last_y = return_cy + lengthdir_y(25, return_phase);
-                for (var return_part = 1; return_part <= 16; return_part++)
+                var return_phase = return_spin + return_stream * 180 + 24;
+                var return_last_x = fx.tx + lengthdir_x(126, return_phase);
+                var return_last_y = return_cy + lengthdir_y(17, return_phase);
+                for (var return_part = 1; return_part <= 22; return_part++)
                 {
-                    var return_u = return_part / 16;
-                    var return_a2 = return_phase + return_u * 145;
-                    var return_r2 = lerp(132, 48, return_u);
+                    var return_u = return_part / 22;
+                    var return_a2 = return_phase + return_u * 158;
+                    var return_r2 = lerp(126, 42, return_u) + sin(return_u * pi) * 7;
                     var return_x2 = fx.tx + lengthdir_x(return_r2, return_a2);
-                    var return_y2 = return_cy + lengthdir_y(25 * (1 - return_u) + 5, return_a2);
-                    draw_set_alpha(alpha * return_fade * 0.62);
-                    draw_set_color(make_color_rgb(75, 195, 225));
-                    draw_line_width(return_last_x, return_last_y, return_x2, return_y2, 10 - return_u * 4);
-                    draw_set_alpha(alpha * return_fade * 0.82);
-                    draw_set_color(c_white);
-                    draw_line_width(return_last_x, return_last_y, return_x2, return_y2, 2.1);
+                    var return_y2 = return_cy + lengthdir_y(17 * (1 - return_u) + 4, return_a2);
+                    var return_taper = sin(return_u * pi);
+                    draw_set_alpha(alpha * return_fade * return_taper * 0.42);
+                    draw_set_color(return_stream == 0 ? make_color_rgb(58, 155, 190) : make_color_rgb(105, 205, 216));
+                    draw_line_width(return_last_x, return_last_y, return_x2, return_y2, 1.2 + return_taper * 3.1);
+                    if (return_part mod 2 == 0)
+                    {
+                        draw_set_alpha(alpha * return_fade * return_taper * 0.66);
+                        draw_set_color(c_white);
+                        draw_line_width(return_last_x, return_last_y - 1, return_x2, return_y2 - 1, 0.9);
+                    }
                     return_last_x = return_x2;
                     return_last_y = return_y2;
                 }
             }
 
-            // 脚边扬起一层薄薄的风尘光雾，主体仍是横向旋转风环。
-            draw_set_alpha(alpha * return_fade * 0.16);
-            draw_set_color(make_color_rgb(95, 220, 240));
-            draw_ellipse(fx.tx - 112, return_cy - 8, fx.tx + 112, return_cy + 8, true);
+            // 少量独立的弯月形风刃碎流，分布在脚边前后，不形成连续色带。
+            for (var return_gust = 0; return_gust < 5; return_gust++)
+            {
+                var return_ga = return_spin * 0.72 + return_gust * 72 + 18;
+                var return_gr = 66 + (return_gust mod 3) * 25;
+                var return_gx = fx.tx + lengthdir_x(return_gr, return_ga);
+                var return_gy = return_cy + lengthdir_y(12 + (return_gust mod 2) * 5, return_ga);
+                var return_glen = 18 + (return_gust mod 3) * 7;
+                var return_gex = return_gx + lengthdir_x(return_glen, return_ga + 72);
+                var return_gey = return_gy + lengthdir_y(5, return_ga + 72);
+                draw_set_alpha(alpha * return_fade * 0.48);
+                draw_set_color(make_color_rgb(83, 184, 207));
+                draw_line_width(return_gx, return_gy, return_gex, return_gey, 2.2);
+                draw_set_alpha(alpha * return_fade * 0.78);
+                draw_set_color(make_color_rgb(224, 250, 250));
+                draw_line_width(return_gx + 1, return_gy - 0.7, return_gex, return_gey - 0.7, 0.9);
+            }
+
+            // 极淡的贴地气流阴影，仅作为承托，不再绘制实心椭圆色块。
+            draw_set_alpha(alpha * return_fade * 0.10);
+            draw_set_color(make_color_rgb(61, 126, 151));
+            draw_line_width(fx.tx - 92, return_cy + 3, fx.tx + 92, return_cy + 3, 1.4);
         }
         break;
 
