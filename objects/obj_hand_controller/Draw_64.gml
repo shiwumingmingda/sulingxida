@@ -5173,103 +5173,88 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
         }
         break;
 
-        case 7: // 元素共鸣：四枚元素灵光在上半身周围分层漂浮、交替环绕
+        case 7: // 元素共鸣：四种有实体结构的元素灵体在肩部与头侧缓慢悬浮
         {
-            // 把持续光效抬到胸口与肩部附近，避免贴在裙摆/脚边。
             var elem_cx = state_x;
-            var elem_cy = state_y - 62;
-            var elem_scale = 2.0;
-            var elem_cols = [make_color_rgb(255,145,85), make_color_rgb(105,205,255),
-                             make_color_rgb(125,225,170), make_color_rgb(205,155,255)];
-            var elem_highs = [make_color_rgb(255,225,175), make_color_rgb(225,248,255),
-                              make_color_rgb(220,255,225), make_color_rgb(245,225,255)];
-
-            // 四枚元素核心各自有速度和高度，不再是固定的四段裙边弧线。
+            var elem_cy = state_y - 104;
+            var elem_scale = 1.0;
             for (var elem_i = 0; elem_i < 4; elem_i++)
             {
-                var elem_phase = state_t * (1.05 + elem_i * 0.075) + elem_i * 90;
-                var elem_ang = elem_phase + sin(state_t * 0.7 + elem_i * 2.1) * 12;
-                var elem_rx = (53 + sin(state_t * 0.36 + elem_i * 1.8) * 3) * elem_scale;
-                var elem_ry = (34 + cos(state_t * 0.32 + elem_i * 1.4) * 3) * elem_scale;
-                var elem_x = elem_cx + lengthdir_x(elem_rx, elem_ang);
-                var elem_y = elem_cy + lengthdir_y(elem_ry, elem_ang)
-                    + sin(state_t * 0.66 + elem_i * 2.3) * 20;
-                var elem_col = elem_cols[elem_i];
-                var elem_hi = elem_highs[elem_i];
-                var elem_dir = elem_ang + 68 + sin(state_t * 1.3 + elem_i) * 16;
-                var elem_len = (30 + (elem_i mod 3) * 9) * elem_scale;
+                var elem_ang = state_t * (0.24 + elem_i * 0.025) + elem_i * 90 - 45;
+                var elem_x = elem_cx + lengthdir_x(78, elem_ang);
+                var elem_y = elem_cy + lengthdir_y(35, elem_ang)
+                    + sin(state_t * 0.72 + elem_i * 1.7) * 5;
+                var elem_col = (elem_i == 0) ? make_color_rgb(255,126,54)
+                    : ((elem_i == 1) ? make_color_rgb(80,177,235)
+                    : ((elem_i == 2) ? make_color_rgb(111,205,150) : make_color_rgb(177,132,225)));
+                var elem_hi = (elem_i == 0) ? make_color_rgb(255,224,161)
+                    : ((elem_i == 1) ? make_color_rgb(218,245,255)
+                    : ((elem_i == 2) ? make_color_rgb(220,255,225) : make_color_rgb(242,222,255)));
 
-                // 每种元素都有独立的外层柔光、主形体和亮色内纹。
-                _state_paint_stroke(elem_x, elem_y, elem_dir - 8, elem_len + 10,
-                    38 + elem_i * 7, 5.2, elem_col, 0.3, sin(state_t + elem_i) * 0.8);
-                _state_paint_stroke(elem_x, elem_y, elem_dir, elem_len,
-                    (elem_i mod 2 == 0) ? 24 : -28, 2.7, elem_col, 0.92, elem_i * 0.55);
-                _state_paint_stroke(elem_x - 2, elem_y - 2, elem_dir + 9,
-                    elem_len * 0.62, 8, 1.05, elem_hi, 0.88, -elem_i * 0.3);
-
-                // 元素细节：火焰分叉、冰晶棱线、风羽短枝、岩片裂纹各不相同。
+                // 柔和投影让四枚灵体从角色轮廓前后分离。
+                draw_set_alpha(0.18);
+                draw_set_color(make_color_rgb(22,30,42));
+                draw_ellipse(elem_x - 16, elem_y + 18, elem_x + 18, elem_y + 24, false);
+                draw_set_alpha(0.88);
                 if (elem_i == 0)
                 {
-                    _state_paint_stroke(elem_x + 5, elem_y - 5, elem_dir - 32,
-                        32, 36, 2.2, elem_hi, 0.9, 0.4);
-                    _state_paint_stroke(elem_x - 4, elem_y + 3, elem_dir + 42,
-                        24, -28, 1.6, elem_col, 0.82, -0.5);
+                    // 火：三层向上卷起的焰瓣，底部收束、顶部开叉。
+                    draw_set_color(make_color_rgb(157,43,19));
+                    draw_triangle(elem_x-13,elem_y+13,elem_x+12,elem_y+13,elem_x+3,elem_y-22,false);
+                    draw_set_color(elem_col);
+                    draw_triangle(elem_x-9,elem_y+10,elem_x+7,elem_y+10,elem_x+1,elem_y-18,false);
+                    draw_triangle(elem_x-2,elem_y+2,elem_x+13,elem_y-2,elem_x+8,elem_y-25,false);
+                    draw_set_color(elem_hi);
+                    draw_line_width(elem_x-2,elem_y+7,elem_x+2,elem_y-14,2);
                 }
                 else if (elem_i == 1)
                 {
-                    _state_paint_stroke(elem_x + 3, elem_y - 4, elem_dir + 90,
-                        34, 14, 1.8, elem_hi, 0.92, 0.2);
-                    _state_paint_stroke(elem_x - 5, elem_y + 2, elem_dir - 55,
-                        22, -16, 1.4, elem_col, 0.78, -0.4);
+                    // 水：有厚度的水滴，暗侧面与偏心折射面分开绘制。
+                    draw_set_color(make_color_rgb(35,92,151));
+                    draw_triangle(elem_x,elem_y-24,elem_x-15,elem_y+5,elem_x+1,elem_y+17,false);
+                    draw_set_color(elem_col);
+                    draw_triangle(elem_x,elem_y-24,elem_x+1,elem_y+17,elem_x+14,elem_y+4,false);
+                    draw_set_color(elem_hi);
+                    draw_line_width(elem_x-2,elem_y-12,elem_x-8,elem_y+1,2);
+                    draw_circle(elem_x+4,elem_y+4,2,false);
                 }
                 else if (elem_i == 2)
                 {
-                    for (var elem_b = 0; elem_b < 3; elem_b++)
-                    {
-                        var elem_bx = elem_x + lengthdir_x(7 + elem_b * 5, elem_dir);
-                        var elem_by = elem_y + lengthdir_y(5 + elem_b * 3, elem_dir);
-                        _state_paint_stroke(elem_bx, elem_by, elem_dir + 90 + elem_b * 13,
-                            (10 + elem_b * 2) * elem_scale, 10, 1.3, elem_hi, 0.78, elem_b * 0.3);
-                    }
+                    // 风：羽形旋片由主羽轴、左右羽片和弧形尾梢组成，不是闪电折线。
+                    draw_set_color(make_color_rgb(49,130,112));
+                    draw_triangle(elem_x-15,elem_y+12,elem_x+15,elem_y-12,elem_x+3,elem_y-22,false);
+                    draw_set_color(elem_col);
+                    draw_triangle(elem_x-15,elem_y+12,elem_x+3,elem_y-22,elem_x+9,elem_y+3,false);
+                    draw_set_color(elem_hi);
+                    draw_line_width(elem_x-11,elem_y+10,elem_x+5,elem_y-17,2);
+                    draw_line_width(elem_x-3,elem_y+1,elem_x+12,elem_y-5,1.2);
                 }
                 else
                 {
-                    _state_paint_stroke(elem_x + 4, elem_y + 2, elem_dir + 118,
-                        28, 24, 2.0, elem_hi, 0.86, 0.3);
-                    _state_paint_stroke(elem_x - 3, elem_y - 3, elem_dir - 28,
-                        20, -32, 1.5, elem_col, 0.8, -0.3);
+                    // 土：悬浮晶簇有暗侧面、正面晶面与清晰晶脊。
+                    draw_set_color(make_color_rgb(104,79,137));
+                    draw_triangle(elem_x,elem_y-21,elem_x-15,elem_y+7,elem_x-2,elem_y+17,false);
+                    draw_set_color(elem_col);
+                    draw_triangle(elem_x,elem_y-21,elem_x-2,elem_y+17,elem_x+15,elem_y+6,false);
+                    draw_set_color(elem_hi);
+                    draw_line_width(elem_x,elem_y-16,elem_x+8,elem_y+4,1.8);
+                    draw_line_width(elem_x,elem_y-16,elem_x-7,elem_y+5,1.2);
                 }
-
-                // 明确的元素核心与两颗不等距碎光，让每枚灵光在画面中可辨认。
-                draw_set_alpha(0.72 + 0.18 * sin(state_t * 2.1 + elem_i * 1.7));
+                // 每枚元素只有一个稳定亮核，缓慢呼吸，不做四组抖动闪电。
+                draw_set_alpha(0.72 + state_breathe * 0.16 + state_pulse * 0.12);
                 draw_set_color(elem_hi);
-                draw_circle(elem_x, elem_y, 2.8 + (elem_i mod 2) * 0.8, false);
-                draw_set_alpha(0.58);
-                draw_set_color(elem_col);
-                draw_circle(elem_x + lengthdir_x(18, elem_ang + 48),
-                    elem_y + lengthdir_y(12, elem_ang + 48), 1.5, false);
+                draw_circle(elem_x, elem_y - 2, 2.2, false);
             }
-
-            // 四股颜色不同的细流在角色肩部上方交错穿行，运动方向与灵光不同步。
-            for (var elem_flow = 0; elem_flow < 4; elem_flow++)
+            // 四枚元素之间不再画连接闪电，只在角色胸前短暂浮现交汇印记。
+            if (state_pulse > 0)
             {
-                var elem_flow_a = state_t * (0.62 + elem_flow * 0.09) * (elem_flow mod 2 == 0 ? 1 : -1)
-                    + elem_flow * 91;
-                var elem_flow_x = elem_cx + lengthdir_x((25 + elem_flow * 4) * elem_scale, elem_flow_a);
-                var elem_flow_y = elem_cy + lengthdir_y(34, elem_flow_a)
-                    + sin(state_t * 0.48 + elem_flow * 2) * 16;
-                _state_paint_stroke(elem_flow_x, elem_flow_y, elem_flow_a + 72,
-                    (43 + (elem_flow mod 2) * 12) * elem_scale, 46, 1.8,
-                    elem_cols[(elem_flow + 1) mod 4], 0.52, elem_flow * 0.4);
+                draw_set_alpha(state_pulse * 0.22);
+                draw_set_color(make_color_rgb(190,225,245));
+                draw_circle(elem_cx, elem_cy + 12, 18 + state_pulse * 8, false);
+                draw_set_alpha(state_pulse * 0.75);
+                draw_set_color(c_white);
+                draw_circle(elem_cx, elem_cy + 12, 2 + state_pulse * 1.5, false);
             }
-
-            // 中央只留一枚小型交汇光核，不画大圆环。
-            draw_set_alpha(0.18 + state_breathe * 0.12 + state_pulse * 0.18);
-            draw_set_color(make_color_rgb(180,220,255));
-            draw_circle(elem_cx, elem_cy, (12 + state_breathe * 3) * elem_scale, false);
-            draw_set_alpha(0.72);
-            draw_set_color(c_white);
-            draw_circle(elem_cx, elem_cy, (2.0 + state_pulse) * elem_scale, false);
         }
         break;
 
