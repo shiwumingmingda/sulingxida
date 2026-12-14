@@ -1168,6 +1168,8 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             }
 
 
+                if (fs_p < 0.50)
+                {
                 // 熔壳切面：用不规则楔形片覆盖日核表面，明暗交替形成球体的受光转折。
                 for (var fs_plate = 0; fs_plate < 12; fs_plate++)
                 {
@@ -1205,6 +1207,8 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                         fs_cy - lengthdir_y(fs_csize * 3.2, fs_dir), 1);
                 }
 
+                }
+
             // 命中前短促黑白断帧，闪光中心固定在敌方位置。
             if (fs_p >= 0.48 && fs_p < 0.58)
             {
@@ -1236,6 +1240,34 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 draw_set_color(make_color_rgb(193, 49, 18));
                 draw_ellipse(fs_tx - fs_ring_r * 0.76, fs_ground_y - fs_ring_r * 0.08,
                     fs_tx + fs_ring_r * 0.76, fs_ground_y + fs_ring_r * 0.08, true);
+
+
+                // 蘑菇云背后的厚重烟柱：先铺暗层，再叠冷灰烟团，给火焰云帽建立纵深。
+                draw_set_alpha(fs_blast_alpha * 0.42);
+                draw_set_color(make_color_rgb(54,43,42));
+                draw_ellipse(fs_tx - fs_cap_w * 0.64, fs_cap_y - fs_cap_h * 0.88,
+                    fs_tx + fs_cap_w * 0.64, fs_cap_y + fs_cap_h * 0.42, true);
+                draw_set_alpha(fs_blast_alpha * 0.38);
+                draw_set_color(make_color_rgb(91,76,69));
+                draw_ellipse(fs_tx - fs_cap_w * 0.48, fs_cap_y - fs_cap_h * 1.18,
+                    fs_tx + fs_cap_w * 0.48, fs_cap_y + fs_cap_h * 0.12, true);
+                for (var fs_smoke = 0; fs_smoke < 13; fs_smoke++)
+                {
+                    var fs_sma = 186 + fs_smoke * 14.5;
+                    var fs_smx = fs_tx + lengthdir_x(fs_cap_w * (0.45 + 0.18 * sin(fs_smoke * 1.7)), fs_sma);
+                    var fs_smy = fs_cap_y - fs_cap_h * (0.38 + 0.32 * sin(fs_smoke * 2.1 + 1));
+                    var fs_smr = fs_cap_h * (0.22 + (fs_smoke mod 4) * 0.045);
+                    draw_set_alpha(fs_blast_alpha * 0.36);
+                    draw_set_color(make_color_rgb(65,54,51));
+                    draw_circle(fs_smx + 3, fs_smy + 5, fs_smr * 1.14, true);
+                    draw_set_alpha(fs_blast_alpha * 0.32);
+                    draw_set_color(make_color_rgb(127,104,89));
+                    draw_circle(fs_smx, fs_smy, fs_smr, true);
+                    draw_set_alpha(fs_blast_alpha * 0.20);
+                    draw_set_color(make_color_rgb(173,143,112));
+                    draw_ellipse(fs_smx - fs_smr * 0.68, fs_smy - fs_smr * 0.52,
+                        fs_smx + fs_smr * 0.54, fs_smy - fs_smr * 0.05, true);
+                }
 
                 // 火柱由宽度不一的多股上升焰流组成，边缘不再是简单三角形。
                 for (var fs_stem = 0; fs_stem < 9; fs_stem++)
@@ -1360,6 +1392,63 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                     draw_set_color(fs_heat mod 2 == 0 ? make_color_rgb(255,190,87) : make_color_rgb(255,91,25));
                     draw_line_width(fs_hx, fs_hy, fs_hx + sin(fs_cloud_p * 5 + fs_heat) * fs_hw * 2,
                         fs_hy - fs_stem_h * 0.18, fs_hw);
+                }
+
+
+                // 火云内部的翻卷焰舌：从核心向云帽两翼弯折，形成不同长度的层叠火脊。
+                for (var fs_tongue = 0; fs_tongue < 12; fs_tongue++)
+                {
+                    var fs_ta = 188 + fs_tongue * 15.2;
+                    var fs_tbase = fs_cap_w * (0.18 + 0.035 * (fs_tongue mod 5));
+                    var fs_tend = fs_cap_w * (0.48 + 0.035 * (fs_tongue mod 4));
+                    var fs_t1x = fs_tx + lengthdir_x(fs_tbase, fs_ta);
+                    var fs_t1y = fs_cap_y + fs_cap_h * (0.20 + (fs_tongue mod 3) * 0.10);
+                    var fs_t2x = fs_tx + lengthdir_x(fs_tend, fs_ta + 12);
+                    var fs_t2y = fs_cap_y + fs_cap_h * (0.04 + (fs_tongue mod 4) * 0.045);
+                    var fs_t3x = fs_tx + lengthdir_x(fs_tend * 0.92, fs_ta + 25);
+                    var fs_t3y = fs_cap_y - fs_cap_h * (0.10 + (fs_tongue mod 3) * 0.035);
+                    draw_set_alpha(fs_blast_alpha * 0.62);
+                    draw_set_color(make_color_rgb(142,34,18));
+                    draw_triangle(fs_t1x - 4, fs_t1y + 5, fs_t1x + 5, fs_t1y + 4, fs_t3x, fs_t3y + 5, false);
+                    draw_set_alpha(fs_blast_alpha * 0.72);
+                    draw_set_color(fs_tongue mod 3 == 0 ? make_color_rgb(255,196,91) : make_color_rgb(255,112,30));
+                    draw_triangle(fs_t1x - 2, fs_t1y, fs_t1x + 3, fs_t1y + 2, fs_t2x, fs_t2y, false);
+                    draw_set_alpha(fs_blast_alpha * 0.46);
+                    draw_set_color(make_color_rgb(255,230,171));
+                    draw_line_width(fs_t1x, fs_t1y, fs_t2x, fs_t2y, 1.4);
+                }
+
+                // 烟柱与火柱交界处的热浪折射纹，表现向上卷吸的空气层。
+                for (var fs_warp = 0; fs_warp < 9; fs_warp++)
+                {
+                    var fs_wy = lerp(fs_ground_y - fs_stem_h * 0.18, fs_cap_y + fs_cap_h * 0.30, fs_warp / 8);
+                    var fs_ww = fs_cap_w * (0.20 + 0.035 * (fs_warp mod 4));
+                    var fs_wx = fs_tx + sin(fs_cloud_p * 7 + fs_warp * 1.8) * fs_cap_w * 0.07;
+                    draw_set_alpha(fs_blast_alpha * 0.26);
+                    draw_set_color(make_color_rgb(255,198,115));
+                    draw_line_width(fs_wx - fs_ww, fs_wy, fs_wx - fs_ww * 0.28, fs_wy - 3 - (fs_warp mod 3) * 2, 1.1);
+                    draw_line_width(fs_wx + fs_ww * 0.24, fs_wy - 4, fs_wx + fs_ww, fs_wy + 1, 1.1);
+                }
+
+                // 地表爆心的放射状裂纹作为冲击视觉细节，不改变战斗地形。
+                for (var fs_ground_crack = 0; fs_ground_crack < 17; fs_ground_crack++)
+                {
+                    var fs_ga = fs_ground_crack * 21.2 + sin(fs_ground_crack * 2.3) * 8;
+                    var fs_glen = fs_ring_r * (0.24 + 0.18 * (fs_ground_crack mod 4));
+                    var fs_gx1 = fs_tx + lengthdir_x(fs_ring_r * 0.08, fs_ga);
+                    var fs_gy1 = fs_ground_y + lengthdir_y(fs_ring_r * 0.018, fs_ga);
+                    var fs_gx2 = fs_tx + lengthdir_x(fs_glen * 0.62, fs_ga + 4);
+                    var fs_gy2 = fs_ground_y + lengthdir_y(fs_glen * 0.045, fs_ga + 4);
+                    var fs_gx3 = fs_tx + lengthdir_x(fs_glen, fs_ga - 5);
+                    var fs_gy3 = fs_ground_y + lengthdir_y(fs_glen * 0.05, fs_ga - 5);
+                    draw_set_alpha(fs_blast_alpha * 0.46);
+                    draw_set_color(make_color_rgb(91,28,17));
+                    draw_line_width(fs_gx1, fs_gy1 + 2, fs_gx2, fs_gy2 + 2, 2.4);
+                    draw_line_width(fs_gx2, fs_gy2 + 2, fs_gx3, fs_gy3 + 2, 1.8);
+                    draw_set_alpha(fs_blast_alpha * 0.54);
+                    draw_set_color(make_color_rgb(255,178,75));
+                    draw_line_width(fs_gx1, fs_gy1, fs_gx2, fs_gy2, 1.0);
+                    draw_line_width(fs_gx2, fs_gy2, fs_gx3, fs_gy3, 0.8);
                 }
 
                 // 云帽下方的热浪和向外抛散的火星，给爆发补足尺度与纵深。
