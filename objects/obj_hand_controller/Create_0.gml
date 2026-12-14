@@ -263,6 +263,7 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
     if (_kind == "element_command") duration = 76;
     if (_kind == "element_affinity") duration = 108;
     if (_kind == "starter_upgrade") duration = 44 + clamp(_merge_level, 1, 3) * 12;
+    if (_kind == "thousand_winds") duration = 76;
     if (_kind == "wind_garden") duration = 64;
     if (_kind == "cover_casting" && _complex) duration = 50;
 
