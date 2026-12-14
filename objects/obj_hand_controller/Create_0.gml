@@ -203,6 +203,12 @@ exhaust_card_start = function(_card)
 {
     if (!instance_exists(_card)) return;
     _card.visible = false;
+    // 状态牌结算后直接离场，不播放普通消耗牌的燃烧退场。
+    if (card_get_type(_card.card_id) == CardType.STATUS)
+    {
+        with (_card) instance_destroy();
+        return;
+    }
     exhaust_anims[array_length(exhaust_anims)] = {
         card: _card, timer: 0, duration: 38,
         x: _card.x, y: _card.y,
