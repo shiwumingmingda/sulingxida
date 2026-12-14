@@ -1058,78 +1058,150 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             var fs_p = clamp(t, 0, 1);
             var fs_w = display_get_gui_width();
             var fs_h = display_get_gui_height();
-            var fs_cx = fs_w * 0.5;
-            var fs_cy = fs_h * 0.43;
-            var fs_charge = clamp(fs_p / 0.72, 0, 1);
-            var fs_blast = clamp((fs_p - 0.72) / 0.20, 0, 1);
-            var fs_after = clamp((fs_p - 0.92) / 0.08, 0, 1);
-            var fs_radius = lerp(24, max(fs_w, fs_h) * 0.72, fs_charge * fs_charge);
 
-            // 聚能时整幅战场逐渐压暗，所有光线被吸向高空日核。
-            draw_set_alpha(alpha * (0.16 + 0.42 * fs_charge));
+            // 将角色与敌人的房间坐标映射到 GUI 画布，保证飞行方向指向敌方单位。
+            var fs_sx = clamp(fx.sx / max(1, room_width), 0, 1) * fs_w;
+            var fs_sy = clamp(fx.sy / max(1, room_height), 0, 1) * fs_h;
+            var fs_tx = clamp(fx.tx / max(1, room_width), 0, 1) * fs_w;
+            var fs_ty = clamp(fx.ty / max(1, room_height), 0, 1) * fs_h;
+            fs_sx += 34;
+            fs_sy -= 36;
+            fs_ty -= 22;
+
+            var fs_flight = clamp(fs_p / 0.48, 0, 1);
+            var fs_flight_ease = fs_flight * fs_flight * (3 - 2 * fs_flight);
+            var fs_flash = clamp((fs_p - 0.48) / 0.10, 0, 1);
+            var fs_cloud_p = clamp((fs_p - 0.58) / 0.42, 0, 1);
+            var fs_cloud_ease = fs_cloud_p * fs_cloud_p * (3 - 2 * fs_cloud_p);
+            var fs_x = lerp(fs_sx, fs_tx, fs_flight_ease);
+            var fs_y = lerp(fs_sy, fs_ty, fs_flight_ease);
+            var fs_core = lerp(15, 38, fs_flight);
+
+            // 发射前先压暗战场，日核从施法者一侧高速向敌方飞行。
+            draw_set_alpha(alpha * (0.12 + 0.30 * fs_flight));
             draw_set_color(c_black);
             draw_rectangle(0, 0, fs_w, fs_h, false);
 
-            for (var fs_ray = 0; fs_ray < 36; fs_ray++)
+            // 飞行轨迹是一道朝敌方收束的透视焰流，而不是朝镜头铺开的矩形光束。
+            if (fs_p < 0.50)
             {
-                var fs_a = fs_ray * 10 + sin(fs_p * 8 + fs_ray * 0.7) * 3;
-                var fs_outer = max(fs_w, fs_h) * 0.78;
-                var fs_inner = lerp(fs_outer * 0.92, fs_radius * 1.12, fs_charge);
-                var fs_x1 = fs_cx + lengthdir_x(fs_inner, fs_a);
-                var fs_y1 = fs_cy + lengthdir_y(fs_inner * 0.72, fs_a);
-                var fs_x2 = fs_cx + lengthdir_x(fs_outer, fs_a);
-                var fs_y2 = fs_cy + lengthdir_y(fs_outer * 0.72, fs_a);
-                draw_set_alpha(alpha * (0.10 + fs_charge * 0.48));
-                draw_set_color(fs_ray mod 3 == 0 ? make_color_rgb(255, 238, 190) : make_color_rgb(255, 151, 57));
-                draw_line_width(fs_x1, fs_y1, fs_x2, fs_y2, 1.2 + fs_charge * 2.8);
-            }
-
-            // 巨大日核逐渐占据画面中心，内部明暗切面保持太阳的体积感。
-            draw_set_alpha(alpha * (0.18 + fs_charge * 0.42));
-            draw_set_color(make_color_rgb(255, 116, 28));
-            draw_circle(fs_cx, fs_cy, fs_radius * 1.22, false);
-            draw_set_alpha(alpha * 0.96);
-            draw_set_color(make_color_rgb(145, 42, 19));
-            draw_circle(fs_cx, fs_cy, fs_radius, false);
-            draw_set_color(make_color_rgb(255, 132, 34));
-            draw_triangle(fs_cx - fs_radius, fs_cy + fs_radius * 0.18,
-                fs_cx - fs_radius * 0.10, fs_cy - fs_radius,
-                fs_cx + fs_radius * 0.82, fs_cy + fs_radius * 0.72, false);
-            draw_set_color(make_color_rgb(255, 216, 117));
-            draw_triangle(fs_cx - fs_radius * 0.56, fs_cy + fs_radius * 0.20,
-                fs_cx - fs_radius * 0.08, fs_cy - fs_radius * 0.72,
-                fs_cx + fs_radius * 0.48, fs_cy + fs_radius * 0.48, false);
-
-            // 聚能末段短暂压成近乎纯黑剪影，随后连续三次黑白反差闪帧。
-            if (fs_p > 0.68 && fs_p < 0.91)
-            {
-                var fs_flash_phase = floor((fs_p - 0.68) * 150);
-                var fs_flash_white = (fs_flash_phase mod 2 == 0);
-                draw_set_alpha(alpha * (0.28 + 0.62 * fs_blast));
-                draw_set_color(fs_flash_white ? c_white : c_black);
-                draw_rectangle(0, 0, fs_w, fs_h, false);
-            }
-
-            // 唯一一次冲击：一道宽阔的太阳焰息横贯屏幕，不重复造成伤害。
-            if (fs_p >= 0.80)
-            {
-                var fs_front = lerp(-fs_w * 0.8, fs_w * 1.25, fs_blast);
-                var fs_band = 90 + fs_blast * 230;
-                draw_set_alpha(alpha * (1 - fs_after) * 0.92);
-                draw_set_color(make_color_rgb(177, 43, 15));
-                draw_rectangle(fs_front - fs_band, 0, fs_front + fs_band, fs_h, false);
-                draw_set_color(make_color_rgb(255, 119, 28));
-                draw_rectangle(fs_front - fs_band * 0.56, 0, fs_front + fs_band * 0.56, fs_h, false);
-                draw_set_color(make_color_rgb(255, 225, 153));
-                draw_rectangle(fs_front - fs_band * 0.15, 0, fs_front + fs_band * 0.15, fs_h, false);
-                draw_set_alpha(alpha * (1 - fs_after) * 0.72);
+                var fs_tail = lerp(70, fs_w * 0.28, fs_flight);
+                var fs_dir = point_direction(fs_sx, fs_sy, fs_tx, fs_ty);
+                var fs_perp = fs_dir + 90;
+                var fs_wide = lerp(8, 28, fs_flight);
+                var fs_back_x = fs_x - lengthdir_x(fs_tail, fs_dir);
+                var fs_back_y = fs_y - lengthdir_y(fs_tail, fs_dir);
+                draw_set_alpha(alpha * 0.72);
+                draw_set_color(make_color_rgb(145, 37, 18));
+                draw_triangle(fs_x, fs_y,
+                    fs_back_x + lengthdir_x(fs_wide, fs_perp), fs_back_y + lengthdir_y(fs_wide, fs_perp),
+                    fs_back_x - lengthdir_x(fs_wide, fs_perp), fs_back_y - lengthdir_y(fs_wide, fs_perp), false);
+                draw_set_alpha(alpha * 0.94);
+                draw_set_color(make_color_rgb(255, 112, 24));
+                draw_circle(fs_x, fs_y, fs_core * 1.35, false);
+                draw_set_color(make_color_rgb(255, 218, 133));
+                draw_circle(fs_x, fs_y, fs_core * 0.70, false);
                 draw_set_color(c_white);
+                draw_circle(fs_x, fs_y, fs_core * 0.28, false);
+
+                // 三条短焰尾沿飞行方向拖曳，强化速度和朝向。
+                for (var fs_tail_i = 0; fs_tail_i < 3; fs_tail_i++)
+                {
+                    var fs_side = (fs_tail_i - 1) * fs_wide * 0.55;
+                    var fs_off_x = lengthdir_x(fs_side, fs_perp);
+                    var fs_off_y = lengthdir_y(fs_side, fs_perp);
+                    draw_set_alpha(alpha * (0.60 - fs_tail_i * 0.08));
+                    draw_set_color(fs_tail_i == 1 ? make_color_rgb(255, 230, 165) : make_color_rgb(255, 125, 35));
+                    draw_line_width(fs_x + fs_off_x, fs_y + fs_off_y,
+                        fs_back_x + fs_off_x * 0.45, fs_back_y + fs_off_y * 0.45, 4 + fs_tail_i);
+                }
+            }
+
+            // 命中前的黑白断帧：短促切换，保留敌人剪影，明确冲击发生在目标位置。
+            if (fs_p >= 0.48 && fs_p < 0.58)
+            {
+                var fs_flash_step = floor((fs_p - 0.48) * 260);
+                draw_set_alpha(alpha * 0.84);
+                draw_set_color((fs_flash_step mod 2 == 0) ? c_white : c_black);
                 draw_rectangle(0, 0, fs_w, fs_h, false);
+                draw_set_alpha(alpha * 0.95);
+                draw_set_color(c_white);
+                draw_circle(fs_tx, fs_ty, 18 + fs_flash * 70, false);
+            }
+
+            // 命中后才在敌方位置爆发：地面冲击环先扩张，随后火柱拔高。
+            if (fs_p >= 0.58)
+            {
+                var fs_blast_alpha = alpha * (1 - fs_cloud_p * 0.30);
+                var fs_ring_r = lerp(18, max(fs_w, fs_h) * 0.62, fs_cloud_ease);
+                var fs_stem_h = lerp(20, fs_h * 0.58, fs_cloud_ease);
+                var fs_cap_w = lerp(28, fs_w * 0.34, fs_cloud_ease);
+                var fs_cap_h = lerp(18, fs_h * 0.17, fs_cloud_ease);
+                var fs_ground_y = fs_ty + 12;
+                var fs_cap_y = fs_ground_y - fs_stem_h;
+
+                // 地面冲击波：多层椭圆向战场两侧扩散。
+                draw_set_alpha(fs_blast_alpha * 0.72);
+                draw_set_color(make_color_rgb(255, 190, 92));
+                draw_ellipse(fs_tx - fs_ring_r, fs_ground_y - fs_ring_r * 0.18,
+                    fs_tx + fs_ring_r, fs_ground_y + fs_ring_r * 0.18, false);
+                draw_set_alpha(fs_blast_alpha * 0.48);
+                draw_set_color(make_color_rgb(255, 104, 27));
+                draw_ellipse(fs_tx - fs_ring_r * 0.72, fs_ground_y - fs_ring_r * 0.11,
+                    fs_tx + fs_ring_r * 0.72, fs_ground_y + fs_ring_r * 0.11, false);
+
+                // 蘑菇云的上升火柱：下窄上宽，带有明暗分层和翻卷焰边。
+                draw_set_alpha(fs_blast_alpha * 0.86);
+                draw_set_color(make_color_rgb(105, 29, 21));
+                draw_triangle(fs_tx - fs_cap_w * 0.22, fs_ground_y,
+                    fs_tx - fs_cap_w * 0.10, fs_cap_y,
+                    fs_tx + fs_cap_w * 0.22, fs_cap_y, false);
+                draw_set_color(make_color_rgb(222, 71, 24));
+                draw_triangle(fs_tx - fs_cap_w * 0.15, fs_ground_y,
+                    fs_tx + fs_cap_w * 0.02, fs_cap_y + 12,
+                    fs_tx + fs_cap_w * 0.25, fs_cap_y, false);
+                draw_set_color(make_color_rgb(255, 150, 47));
+                draw_triangle(fs_tx - fs_cap_w * 0.09, fs_ground_y,
+                    fs_tx + fs_cap_w * 0.02, fs_cap_y + 18,
+                    fs_tx + fs_cap_w * 0.13, fs_cap_y, false);
+
+                // 云帽由多层扁圆云团叠合，外缘翻卷，中心保持炽白。
+                draw_set_alpha(fs_blast_alpha * 0.82);
+                draw_set_color(make_color_rgb(119, 37, 25));
+                draw_ellipse(fs_tx - fs_cap_w * 1.05, fs_cap_y - fs_cap_h * 0.36,
+                    fs_tx + fs_cap_w * 1.05, fs_cap_y + fs_cap_h * 0.58, false);
+                draw_set_color(make_color_rgb(218, 76, 28));
+                draw_ellipse(fs_tx - fs_cap_w * 0.78, fs_cap_y - fs_cap_h * 0.55,
+                    fs_tx + fs_cap_w * 0.78, fs_cap_y + fs_cap_h * 0.40, false);
+                draw_set_color(make_color_rgb(255, 157, 57));
+                draw_ellipse(fs_tx - fs_cap_w * 0.49, fs_cap_y - fs_cap_h * 0.62,
+                    fs_tx + fs_cap_w * 0.49, fs_cap_y + fs_cap_h * 0.22, false);
+                draw_set_alpha(fs_blast_alpha * 0.92);
+                draw_set_color(make_color_rgb(255, 226, 161));
+                draw_ellipse(fs_tx - fs_cap_w * 0.25, fs_cap_y - fs_cap_h * 0.34,
+                    fs_tx + fs_cap_w * 0.25, fs_cap_y + fs_cap_h * 0.12, false);
+
+                // 云帽边缘向上翻卷，形成核爆特有的巨大伞盖轮廓。
+                for (var fs_roll = 0; fs_roll < 7; fs_roll++)
+                {
+                    var fs_roll_x = fs_tx + (fs_roll - 3) * fs_cap_w * 0.24;
+                    var fs_roll_y = fs_cap_y + sin(fs_roll * 1.7 + fs_cloud_p * 2.4) * fs_cap_h * 0.16;
+                    var fs_roll_r = fs_cap_h * (0.22 + (fs_roll mod 3) * 0.08);
+                    draw_set_alpha(fs_blast_alpha * 0.76);
+                    draw_set_color(fs_roll mod 2 == 0 ? make_color_rgb(255, 184, 83) : make_color_rgb(196, 61, 28));
+                    draw_ellipse(fs_roll_x - fs_roll_r, fs_roll_y - fs_roll_r * 0.65,
+                        fs_roll_x + fs_roll_r, fs_roll_y + fs_roll_r * 0.65, false);
+                }
+
+                // 上升的火云与冲击尘环逐渐淡出，伤害仍然只会在本特效结束后结算一次。
+                draw_set_alpha(fs_blast_alpha * 0.35);
+                draw_set_color(make_color_rgb(255, 232, 184));
+                draw_ellipse(fs_tx - fs_cap_w * 0.42, fs_cap_y - fs_cap_h * 0.12,
+                    fs_tx + fs_cap_w * 0.42, fs_cap_y + fs_cap_h * 0.28, false);
             }
         }
         break;
 
-        // 風暴：巨型雲牆、環繞全屏的螺旋風帶與橫向風壓，畫面尺度遠超戰場。
         case "forbidden_storm":
         {
             var fst_p = clamp(t, 0, 1);
