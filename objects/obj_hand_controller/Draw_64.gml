@@ -3808,46 +3808,121 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "wind_wall":
         {
-            // 风墙：不均匀的青蓝风幕层层卷起；主风脊、细丝、碎羽各自有不同节奏。
+            // 风墙：不是九根并排风柱，而是一整面被气流托起、鼓动并向两侧翻卷的风幕。
             var wall_p = clamp(t, 0, 1);
             var wall_rise = clamp(wall_p / 0.34, 0, 1);
             var wall_fade = clamp((wall_p - 0.76) / 0.24, 0, 1);
             var wall_cols = [make_color_rgb(55, 155, 205), make_color_rgb(105, 220, 235),
                 make_color_rgb(185, 245, 240), make_color_rgb(105, 175, 225)];
-            for (var wall_i = 0; wall_i < 9; wall_i++)
+            var wall_cx = fx.tx;
+            var wall_base = fx.ty + 34;
+
+            // 先铺出连续的半透明风幕：横向宽面有不同鼓包，边缘不齐。
+            for (var wall_sheet = 0; wall_sheet < 4; wall_sheet++)
             {
-                var wall_u = wall_i / 8;
-                var wall_x = fx.tx - 82 + wall_u * 164;
-                var wall_h = 58 + (wall_i mod 4) * 17 + sin(t * 13 + wall_i) * 7;
-                var wall_phase = t * (17 + wall_i mod 3 * 3) + wall_i * 1.13;
-                var wall_prev_x = wall_x + sin(wall_phase) * 12;
-                var wall_prev_y = fx.ty + 30;
-                for (var wall_j = 1; wall_j <= 8; wall_j++)
+                var wall_prev_sx = 0;
+                var wall_prev_sy = 0;
+                for (var wall_seg = 0; wall_seg <= 44; wall_seg++)
                 {
-                    var wall_v = wall_j / 8;
-                    var wall_x2 = wall_x + sin(wall_phase + wall_v * 4.2) * (8 + wall_v * 12)
-                        + sin(wall_v * pi) * (wall_i mod 2 == 0 ? -9 : 9);
-                    var wall_y2 = fx.ty + 30 - wall_h * wall_rise * wall_v;
-                    draw_set_alpha(alpha * (1 - wall_fade) * (0.12 + 0.36 * (1 - wall_v)));
-                    draw_set_color(wall_cols[wall_i mod 4]);
-                    draw_line_width(wall_prev_x, wall_prev_y, wall_x2, wall_y2,
-                        (11 - wall_v * 9) * (0.65 + (wall_i mod 3) * 0.18));
-                    draw_set_alpha(alpha * (1 - wall_fade) * (0.35 + 0.35 * (1 - wall_v)));
-                    draw_set_color(wall_i mod 3 == 0 ? c_white : wall_cols[(wall_i + 1) mod 4]);
-                    draw_line_width(wall_prev_x + 2, wall_prev_y, wall_x2 + 2, wall_y2,
-                        1 + (wall_i mod 2));
-                    wall_prev_x = wall_x2;
-                    wall_prev_y = wall_y2;
+                    var wall_u = wall_seg / 44;
+                    var wall_x = wall_cx - 112 + wall_u * 224;
+                    var wall_wave = sin(wall_u * pi * 3.1 + wall_p * 8 + wall_sheet * 0.82);
+                    var wall_lobe = sin(wall_u * pi * 2.0 - wall_p * 5 + wall_sheet * 1.3);
+                    var wall_top = wall_base - (74 + wall_sheet * 13) * wall_rise
+                        - wall_wave * (9 + wall_sheet * 2) - wall_lobe * 7;
+                    var wall_bottom = wall_base - wall_sheet * 8
+                        + sin(wall_u * pi * 2 + wall_p * 6 + wall_sheet) * 5;
+                    var wall_y = lerp(wall_bottom, wall_top, 0.5)
+                        + sin(wall_u * pi * 2.4 + wall_p * 7 + wall_sheet * 0.9) * 8;
+                    if (wall_seg > 0)
+                    {
+                        var wall_edge = sin(wall_u * pi);
+                        draw_set_alpha(alpha * (1 - wall_fade) * (0.12 + wall_edge * 0.12));
+                        draw_set_color(wall_cols[wall_sheet mod 4]);
+                        draw_line_width(wall_prev_sx, wall_prev_sy, wall_x, wall_y,
+                            10 + wall_edge * (18 - wall_sheet * 2));
+                        draw_set_alpha(alpha * (1 - wall_fade) * (0.2 + wall_edge * 0.18));
+                        draw_set_color(wall_sheet mod 2 == 0
+                            ? make_color_rgb(159, 231, 232) : make_color_rgb(71, 165, 197));
+                        draw_line_width(wall_prev_sx, wall_prev_sy - 2,
+                            wall_x, wall_y - 2, 2.0 + wall_edge * 2.2);
+                    }
+                    wall_prev_sx = wall_x;
+                    wall_prev_sy = wall_y;
                 }
             }
-            // 横向掠过的细风丝与断续气泡，避免整面风墙像一排等距柱子。
-            for (var wall_k = 0; wall_k < 13; wall_k++)
+
+            // 多股主风脊从地面拔起后彼此交叠，路径有S形弯曲而非垂直直线。
+            for (var wall_i = 0; wall_i < 7; wall_i++)
             {
-                var wall_y = fx.ty - 58 + (wall_k mod 5) * 19 + sin(t * 16 + wall_k * 2) * 5;
-                var wall_x = fx.tx - 92 + ((t * 95 + wall_k * 31) mod 184);
-                draw_set_alpha(alpha * (1 - wall_fade) * (0.3 + (wall_k mod 3) * 0.16));
+                var wall_u = wall_i / 6;
+                var wall_prev_x = 0;
+                var wall_prev_y = 0;
+                var wall_height = (62 + (wall_i mod 4) * 16) * wall_rise;
+                for (var wall_j = 0; wall_j <= 28; wall_j++)
+                {
+                    var wall_v = wall_j / 28;
+                    var wall_x = wall_cx - 92 + wall_u * 184
+                        + sin(wall_v * pi * 1.55 + wall_p * 8 + wall_i * 1.17) * (8 + wall_v * 13)
+                        + sin(wall_v * pi * 2.2 + wall_i) * 4;
+                    var wall_y = wall_base - wall_v * wall_height
+                        + sin(wall_v * pi * 2 + wall_p * 6 + wall_i * 0.8) * 5;
+                    if (wall_j > 0)
+                    {
+                        var wall_taper = sin(wall_v * pi * 0.86);
+                        draw_set_alpha(alpha * (1 - wall_fade) * (0.26 + wall_taper * 0.24));
+                        draw_set_color(wall_cols[wall_i mod 4]);
+                        draw_line_width(wall_prev_x, wall_prev_y, wall_x, wall_y,
+                            2.2 + wall_taper * (6 + (wall_i mod 3) * 2));
+                        draw_set_alpha(alpha * (1 - wall_fade) * (0.52 + wall_taper * 0.22));
+                        draw_set_color(make_color_rgb(203, 244, 240));
+                        draw_line_width(wall_prev_x - 1.1, wall_prev_y,
+                            wall_x - 1.1, wall_y, 0.8 + wall_taper * 1.1);
+                    }
+                    wall_prev_x = wall_x;
+                    wall_prev_y = wall_y;
+                }
+            }
+
+            // 顶缘的风浪向左右翻开，形成高低错落的浪冠。
+            for (var wall_crest = 0; wall_crest < 5; wall_crest++)
+            {
+                var wall_side = wall_crest mod 2 == 0 ? -1 : 1;
+                var wall_origin_x = wall_cx + wall_side * (22 + wall_crest * 13);
+                var wall_origin_y = wall_base - (74 + (wall_crest mod 3) * 13) * wall_rise;
+                var wall_prev_cx = wall_origin_x;
+                var wall_prev_cy = wall_origin_y;
+                for (var wall_cs = 1; wall_cs <= 18; wall_cs++)
+                {
+                    var wall_u = wall_cs / 18;
+                    var wall_cx2 = wall_origin_x + wall_side * wall_u * (28 + wall_crest * 5);
+                    var wall_cy2 = wall_origin_y - sin(wall_u * pi) * (15 + (wall_crest mod 2) * 8)
+                        + wall_u * 12 + sin(wall_u * pi * 2 + wall_p * 9) * 3;
+                    draw_set_alpha(alpha * (1 - wall_fade) * 0.42 * sin(wall_u * pi * 0.85));
+                    draw_set_color(wall_crest mod 2 == 0
+                        ? make_color_rgb(121, 218, 226) : make_color_rgb(61, 157, 193));
+                    draw_line_width(wall_prev_cx, wall_prev_cy, wall_cx2, wall_cy2,
+                        4.2 - wall_u * 2.1);
+                    draw_set_alpha(alpha * (1 - wall_fade) * 0.68 * sin(wall_u * pi * 0.85));
+                    draw_set_color(make_color_rgb(220, 249, 242));
+                    draw_line_width(wall_prev_cx - 1, wall_prev_cy - 1,
+                        wall_cx2 - 1, wall_cy2 - 1, 0.9);
+                    wall_prev_cx = wall_cx2;
+                    wall_prev_cy = wall_cy2;
+                }
+            }
+
+            // 少量横向风丝穿过风幕表面，位置随时间错动，不排列成等距粒子墙。
+            for (var wall_k = 0; wall_k < 10; wall_k++)
+            {
+                var wall_y = wall_base - 22 - (wall_k mod 4) * 21
+                    + sin(t * 13 + wall_k * 1.7) * 7;
+                var wall_x = wall_cx - 108 + ((t * 83 + wall_k * 43) mod 216);
+                var wall_len = 8 + (wall_k mod 3) * 5;
+                draw_set_alpha(alpha * (1 - wall_fade) * (0.26 + (wall_k mod 3) * 0.12));
                 draw_set_color(wall_k mod 4 == 0 ? c_white : wall_cols[wall_k mod 4]);
-                draw_circle(wall_x, wall_y, 1.2 + (wall_k mod 3), false);
+                draw_line_width(wall_x, wall_y, wall_x + wall_len,
+                    wall_y - 2 - sin(t * 8 + wall_k) * 3, 1.0 + (wall_k mod 2) * 0.5);
             }
         }
         break;
