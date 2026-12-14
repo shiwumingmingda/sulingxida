@@ -3235,99 +3235,160 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "element_gather":
         {
-            // 召集元素：四种元素各自沿不同弧线汇聚，最后在掌心交替闪现。
-            var eg_p=clamp(t,0,1), eg_fade=clamp((eg_p-0.8)/0.2,0,1);
+            // 召集元素：四股元素潮覆盖角色全身，从脚边、腰侧与头顶同时卷起。
+            var eg_p=clamp(t,0,1), eg_fade=clamp((eg_p-0.82)/0.18,0,1);
             var eg_cols=[make_color_rgb(255,112,45),make_color_rgb(90,195,245),
                 make_color_rgb(120,210,145),make_color_rgb(205,180,245)];
+            // 四条宽阔的环绕气流，各自有双层流线和沿途亮点。
             for (var eg_i=0;eg_i<4;eg_i++)
             {
-                var eg_a=eg_i*90+eg_p*230;
-                var eg_r=lerp(112,18,eg_p)+sin(eg_p*18+eg_i*2)*5;
-                var eg_x=fx.tx+lengthdir_x(eg_r,eg_a);
-                var eg_y=fx.ty-18+lengthdir_y(eg_r*0.62,eg_a);
-                var eg_tail_x=fx.tx+lengthdir_x(eg_r+28,eg_a-22);
-                var eg_tail_y=fx.ty-18+lengthdir_y((eg_r+28)*0.62,eg_a-22);
-                draw_set_alpha(alpha*(1-eg_fade)*0.22); draw_set_color(eg_cols[eg_i]);
-                draw_line_width(eg_tail_x,eg_tail_y,eg_x,eg_y,12);
-                draw_set_alpha(alpha*(1-eg_fade)*0.92);
-                draw_line_width(eg_tail_x,eg_tail_y,eg_x,eg_y,3.2);
-                draw_set_color(c_white); draw_circle(eg_x,eg_y,3.5,false);
-                draw_set_color(eg_cols[eg_i]); draw_circle(eg_x,eg_y,6,false);
+                var eg_prev_x=fx.tx+lengthdir_x(112,eg_i*90+eg_p*260);
+                var eg_prev_y=fx.ty-78+lengthdir_y(28,eg_i*90+eg_p*260);
+                for (var eg_seg=1;eg_seg<=30;eg_seg++)
+                {
+                    var eg_u=eg_seg/30, eg_a=eg_i*90+eg_p*260+eg_u*310;
+                    var eg_r=112-26*eg_u+sin(eg_p*16+eg_u*19+eg_i)*9;
+                    var eg_x=fx.tx+lengthdir_x(eg_r,eg_a);
+                    var eg_y=fx.ty-80+eg_u*160+lengthdir_y(30,eg_a);
+                    draw_set_alpha(alpha*(1-eg_fade)*0.17); draw_set_color(eg_cols[eg_i]);
+                    draw_line_width(eg_prev_x,eg_prev_y,eg_x,eg_y,15);
+                    draw_set_alpha(alpha*(1-eg_fade)*0.84);
+                    draw_line_width(eg_prev_x,eg_prev_y,eg_x,eg_y,3.4);
+                    if(eg_seg mod 5==0)
+                    {
+                        draw_set_color(c_white); draw_circle(eg_x,eg_y,2.2,false);
+                        draw_set_color(eg_cols[eg_i]); draw_circle(eg_x,eg_y,5.2,false);
+                    }
+                    eg_prev_x=eg_x; eg_prev_y=eg_y;
+                }
             }
-            // 四色能量在掌心轮流交替，不形成尖角符号。
-            for (var eg_pulse=0;eg_pulse<4;eg_pulse++)
+            // 四个元素核心在头顶、肩侧、腰侧和脚边轮流点亮。
+            for(var eg_node=0;eg_node<4;eg_node++)
             {
-                var eg_phase=(eg_p*4+eg_pulse*0.25) mod 1;
-                draw_set_alpha(alpha*(1-eg_fade)*(0.35+0.45*(1-eg_phase)));
-                draw_set_color(eg_cols[eg_pulse]);
-                draw_circle(fx.tx,fx.ty-18,7+eg_phase*17,false);
+                var eg_na=eg_node*90-eg_p*115;
+                var eg_nx=fx.tx+lengthdir_x(78,eg_na);
+                var eg_ny=fx.ty-55+lengthdir_y(112,eg_na);
+                var eg_breathe=1+0.18*sin(eg_p*22+eg_node*2);
+                draw_set_alpha(alpha*(1-eg_fade)*0.2); draw_set_color(eg_cols[eg_node]);
+                draw_circle(eg_nx,eg_ny,19*eg_breathe,false);
+                draw_set_alpha(alpha*(1-eg_fade)*0.9); draw_set_color(eg_cols[eg_node]);
+                draw_circle(eg_nx,eg_ny,10*eg_breathe,false);
+                draw_set_color(c_white); draw_circle(eg_nx-2,eg_ny-3,3.2,false);
+                for(var eg_s=0;eg_s<5;eg_s++)
+                {
+                    var eg_sa=eg_s*72+eg_p*180+eg_node*31;
+                    draw_set_alpha(alpha*(1-eg_fade)*0.7); draw_set_color(eg_cols[eg_node]);
+                    draw_circle(eg_nx+lengthdir_x(24,eg_sa),eg_ny+lengthdir_y(24,eg_sa),2.4,false);
+                }
+            }
+            // 胸前汇聚出四色交叠的光环，而不是单独一个小光点。
+            for(var eg_ring=0;eg_ring<3;eg_ring++)
+            {
+                draw_set_alpha(alpha*(1-eg_fade)*(0.42-eg_ring*0.09));
+                draw_set_color(eg_cols[eg_ring]);
+                draw_circle(fx.tx,fx.ty-65,24+eg_ring*15+sin(eg_p*18+eg_ring)*5,false);
             }
         }
         break;
-
         case "energy_pulse":
         {
-            // 临时魔力：一股由下向上涌动的蓝金色能量潮，像呼吸般分层推送。
-            var ep_p=clamp(t,0,1), ep_fade=clamp((ep_p-0.8)/0.2,0,1);
-            for (var ep_layer=0;ep_layer<3;ep_layer++)
+            // 临时魔力：从脚下贯穿头顶的三层能量潮，宽幅波纹与金色脉络包裹全身。
+            var ep_p=clamp(t,0,1), ep_fade=clamp((ep_p-0.82)/0.18,0,1);
+            for(var ep_layer=0;ep_layer<4;ep_layer++)
             {
-                var ep_phase=(ep_p*1.6+ep_layer*0.31) mod 1;
-                var ep_y=fx.ty+64-ep_phase*132;
-                var ep_w=28+sin(ep_phase*pi)*28;
-                draw_set_alpha(alpha*(1-ep_fade)*(0.16+0.22*sin(ep_phase*pi)));
-                draw_set_color(make_color_rgb(75,145,220));
-                draw_ellipse(fx.tx-ep_w,ep_y-8,fx.tx+ep_w,ep_y+8,false);
-                draw_set_alpha(alpha*(1-ep_fade)*0.78);
-                draw_set_color(make_color_rgb(255,202,105));
-                draw_line_width(fx.tx-ep_w*0.72,ep_y+3,fx.tx,ep_y-5,2.5);
-                draw_line_width(fx.tx,ep_y-5,fx.tx+ep_w*0.72,ep_y+3,2.5);
-                draw_set_color(c_white);
-                draw_circle(fx.tx+sin(ep_p*14+ep_layer*2)*ep_w*0.45,ep_y,2.2,false);
+                var ep_phase=(ep_p*1.35+ep_layer*0.24) mod 1;
+                var ep_y=fx.ty+72-ep_phase*250;
+                var ep_w=52+sin(ep_phase*pi)*42;
+                draw_set_alpha(alpha*(1-ep_fade)*0.14);
+                draw_set_color(make_color_rgb(65,135,225));
+                draw_ellipse(fx.tx-ep_w,ep_y-18,fx.tx+ep_w,ep_y+18,false);
+                draw_set_alpha(alpha*(1-ep_fade)*0.68);
+                draw_set_color(make_color_rgb(255,190,90));
+                for(var ep_strand=0;ep_strand<3;ep_strand++)
+                {
+                    var ep_off=(ep_strand-1)*ep_w*0.48;
+                    draw_line_width(fx.tx-ep_w*0.62+ep_off,ep_y+10,
+                        fx.tx+ep_off*0.35,ep_y-11,3.2-ep_strand*0.45);
+                    draw_line_width(fx.tx+ep_off*0.35,ep_y-11,
+                        fx.tx+ep_w*0.62+ep_off,ep_y+8,2.2);
+                }
+                for(var ep_spark=0;ep_spark<7;ep_spark++)
+                {
+                    var ep_x=fx.tx+sin(ep_p*19+ep_layer*2+ep_spark*1.7)*ep_w*0.82;
+                    var ep_sy=ep_y+cos(ep_p*15+ep_spark*2)*15;
+                    draw_set_alpha(alpha*(1-ep_fade)*0.85);
+                    draw_set_color(ep_spark mod 2==0?c_white:make_color_rgb(255,215,135));
+                    draw_circle(ep_x,ep_sy,1.5+(ep_spark mod 3),false);
+                }
             }
-            draw_set_alpha(alpha*(1-ep_fade)*0.32);
-            draw_set_color(make_color_rgb(65,145,230));
-            draw_ellipse(fx.tx-34,fx.ty-43,fx.tx+34,fx.ty+13,false);
-            draw_set_alpha(alpha*(1-ep_fade)*0.9);
-            draw_set_color(make_color_rgb(255,218,140));
-            draw_circle(fx.tx,fx.ty-16,5+sin(ep_p*20)*2,false);
+            // 头顶与脚边分别出现扩张波环，明确表现能量贯穿身体。
+            for(var ep_end=0;ep_end<2;ep_end++)
+            {
+                var ep_cy=fx.ty+(ep_end==0?-158:58);
+                var ep_r=22+frac(ep_p*2.2+ep_end*0.5)*48;
+                draw_set_alpha(alpha*(1-ep_fade)*0.55);
+                draw_set_color(make_color_rgb(100,175,245));
+                draw_ellipse(fx.tx-ep_r,ep_cy-ep_r*0.28,fx.tx+ep_r,ep_cy+ep_r*0.28,false);
+                draw_set_alpha(alpha*(1-ep_fade)*0.75);
+                draw_set_color(make_color_rgb(255,220,150));
+                draw_line_width(fx.tx-ep_r*0.7,ep_cy,fx.tx+ep_r*0.7,ep_cy,2);
+            }
+            draw_set_alpha(alpha*(1-ep_fade)*0.95);
+            draw_set_color(make_color_rgb(255,225,155));
+            draw_circle(fx.tx,fx.ty-74,10+sin(ep_p*20)*3,false);
+            draw_set_color(c_white); draw_circle(fx.tx-2,fx.ty-77,3.5,false);
         }
         break;
-
         case "mana_channel":
         {
-            // 凝聚魔力：两条紫蓝魔力带绕着角色交错盘旋，形成持续流动的双螺旋。
-            var mc_p=clamp(t,0,1), mc_fade=clamp((mc_p-0.8)/0.2,0,1);
-            var mc_cols=[make_color_rgb(72,75,170),make_color_rgb(125,112,225),
-                make_color_rgb(190,170,255),make_color_rgb(235,225,255)];
-            for (var mc_ribbon=0;mc_ribbon<2;mc_ribbon++)
+            // 凝聚魔力：两道巨大的紫蓝丝带从脚边盘绕至头顶，交错环抱整个角色。
+            var mc_p=clamp(t,0,1), mc_fade=clamp((mc_p-0.82)/0.18,0,1);
+            var mc_cols=[make_color_rgb(58,62,155),make_color_rgb(112,98,215),
+                make_color_rgb(185,164,255),make_color_rgb(238,228,255)];
+            for(var mc_ribbon=0;mc_ribbon<2;mc_ribbon++)
             {
-                var mc_prev_x=fx.tx+lengthdir_x(54,mc_p*260+mc_ribbon*180);
-                var mc_prev_y=fx.ty+lengthdir_y(34,mc_p*260+mc_ribbon*180)-12;
-                for (var mc_seg=1;mc_seg<=24;mc_seg++)
+                var mc_prev_x=fx.tx+lengthdir_x(94,mc_p*250+mc_ribbon*180);
+                var mc_prev_y=fx.ty+70;
+                for(var mc_seg=1;mc_seg<=52;mc_seg++)
                 {
-                    var mc_u=mc_seg/24;
-                    var mc_a=mc_p*310+mc_u*260+mc_ribbon*180;
-                    var mc_x=fx.tx+lengthdir_x(54-18*mc_u,mc_a);
-                    var mc_y=fx.ty-16+lengthdir_y(42-12*mc_u,mc_a);
-                    draw_set_alpha(alpha*(1-mc_fade)*0.2);
-                    draw_set_color(mc_cols[1]); draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,10);
-                    draw_set_alpha(alpha*(1-mc_fade)*0.86);
-                    draw_set_color(mc_cols[2+mc_ribbon]); draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,3.1);
-                    draw_set_color(c_white);
-                    if(mc_seg mod 4==0) draw_circle(mc_x,mc_y,1.6,false);
+                    var mc_u=mc_seg/52;
+                    var mc_a=mc_p*250+mc_u*720+mc_ribbon*180;
+                    var mc_x=fx.tx+lengthdir_x(92-16*mc_u,mc_a);
+                    var mc_y=fx.ty+70-mc_u*238;
+                    draw_set_alpha(alpha*(1-mc_fade)*0.18);
+                    draw_set_color(mc_cols[1]); draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,19);
+                    draw_set_alpha(alpha*(1-mc_fade)*0.82);
+                    draw_set_color(mc_cols[2+mc_ribbon]); draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,5.2);
+                    draw_set_alpha(alpha*(1-mc_fade)*0.92);
+                    draw_set_color(mc_cols[3]); draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,1.3);
+                    if(mc_seg mod 6==0)
+                    {
+                        draw_set_color(mc_cols[3]); draw_circle(mc_x,mc_y,3.2,false);
+                    }
                     mc_prev_x=mc_x; mc_prev_y=mc_y;
                 }
             }
-            // 魔力凝成偏心的双核心，缓慢靠近后再分开。
-            draw_set_alpha(alpha*(1-mc_fade)*0.34); draw_set_color(mc_cols[1]);
-            draw_circle(fx.tx-11+sin(mc_p*9)*7,fx.ty-22,16,false);
-            draw_circle(fx.tx+13-sin(mc_p*9)*7,fx.ty-9,12,false);
-            draw_set_alpha(alpha*(1-mc_fade)*0.95); draw_set_color(mc_cols[3]);
-            draw_circle(fx.tx-11+sin(mc_p*9)*7,fx.ty-22,4,false);
-            draw_circle(fx.tx+13-sin(mc_p*9)*7,fx.ty-9,3,false);
+            // 沿丝带漂浮的符文碎光，大小错落且有独立明灭节奏。
+            for(var mc_glyph=0;mc_glyph<10;mc_glyph++)
+            {
+                var mc_u=frac(mc_p*0.7+mc_glyph*0.137);
+                var mc_side=(mc_glyph mod 2==0)?-1:1;
+                var mc_a=mc_p*250+mc_u*720+(mc_glyph mod 2)*180;
+                var mc_gx=fx.tx+lengthdir_x(104,mc_a)+mc_side*10;
+                var mc_gy=fx.ty+62-mc_u*230;
+                var mc_sz=3+(mc_glyph mod 3)*1.7;
+                draw_set_alpha(alpha*(1-mc_fade)*(0.5+0.35*sin(mc_p*24+mc_glyph)));
+                draw_set_color(mc_cols[2]); draw_circle(mc_gx,mc_gy,mc_sz,false);
+                draw_set_color(c_white); draw_circle(mc_gx-1,mc_gy-1,1.4,false);
+            }
+            // 胸口魔力核心扩大为双层脉动光环。
+            draw_set_alpha(alpha*(1-mc_fade)*0.22); draw_set_color(mc_cols[1]);
+            draw_circle(fx.tx,fx.ty-72,36+sin(mc_p*14)*6,false);
+            draw_set_alpha(alpha*(1-mc_fade)*0.8); draw_set_color(mc_cols[2]);
+            draw_circle(fx.tx,fx.ty-72,19+sin(mc_p*17)*3,false);
+            draw_set_color(c_white); draw_circle(fx.tx-4,fx.ty-76,6,false);
         }
         break;
-
         case "palm_sun":
         {
             // 掌中微日：三团彼此分离的真实火焰，火舌向上翻卷而非单一光球。
