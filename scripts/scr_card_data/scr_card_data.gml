@@ -852,7 +852,6 @@ function card_get_effects(_id)
             return [ { type: EffectType.SELECT_HAND, amount: 1, filter_id: 2, mode: "multi", min: 0, max: 999, action: { kind: "wind_shield" } } ];
 
         // 31 狂风·流羽：消耗一张风刃，敌方前排移动；本回合风刃伤害+2
-        case 31:
             return [ { type: EffectType.SELECT_HAND, amount: 1, filter_id: 2, mode: "single", min: 1, max: 1, action: { kind: "wind_feather" } } ];
 
         // 32 冰寒·落雨：下一张霜落会对其他敌人各重复一次
@@ -874,7 +873,6 @@ function card_get_effects(_id)
 
         // 36 安宁：令你手中的所有牌获得保留一回合
         // 35 地岳·镇垒：将一张手牌变为岩盾
-        case 35:
             return [ { type: EffectType.SELECT_HAND, amount: 1, filter_id: 0, mode: "single", min: 1, max: 1, action: { kind: "convert_rockshield" } } ];
 
         case 36:
@@ -3320,8 +3318,6 @@ function card_play_effects(_card, _target, _enemy)
         case 12:
         case 13:
         case 17:
-        case 31:
-        case 35:
         {
             var vfx_owner = instance_exists(_target) ? _target : obj_hand_controller.char_1;
             if (instance_exists(vfx_owner))
@@ -3332,8 +3328,6 @@ function card_play_effects(_card, _target, _enemy)
                     case 12: obj_hand_controller.card_vfx_add("lava_ward", vfx_owner); break;
                     case 13: obj_hand_controller.card_vfx_add("wind_step", vfx_owner); break;
                     case 17: obj_hand_controller.card_vfx_add("wind_return", vfx_owner); break;
-                    case 31: obj_hand_controller.card_vfx_add("wind_feather", vfx_owner); break;
-                    case 35: obj_hand_controller.card_vfx_add("rock_bastion", vfx_owner); break;
                 }
             }
         }
@@ -3395,14 +3389,6 @@ function card_play_effects(_card, _target, _enemy)
         case 22:
             obj_hand_controller.card_vfx_add("frost_shatter", _enemy);
             break;
-
-        case 29:
-        {
-            for (var aoe_vfx_i = 0; aoe_vfx_i < array_length(obj_hand_controller.enemies); aoe_vfx_i++)
-                if (instance_exists(obj_hand_controller.enemies[aoe_vfx_i]))
-                    obj_hand_controller.card_vfx_add("fireball_aoe", obj_hand_controller.enemies[aoe_vfx_i]);
-        }
-        break;
 
         case 33:
             obj_hand_controller.card_vfx_add("frost_chain", _enemy);
