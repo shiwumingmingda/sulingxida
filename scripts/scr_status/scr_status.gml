@@ -28,6 +28,7 @@ enum StatusType
     ROCK_WALL,    // 地岳·镇垒：本回合岩盾前场化且护甲翻倍
     WITCH_CHANT,  // 女巫吟唱：本局每回合第一次初始牌延迟重放
     VULNERABLE,   // 脆弱：受到的伤害提高50%，层数表示剩余回合
+    FORBIDDEN_FROST, // 禁咒寒灾：受到的伤害提高100%，层数表示剩余回合
     COUNT        // 状态种类总数（放在最后，新状态加在它前面）
 	
 }
@@ -38,7 +39,8 @@ function status_get_sprite(_type)
     switch (_type)
     {
         case StatusType.CHILL:
-        case StatusType.FROST_RAIN: return spr_chill;
+        case StatusType.FROST_RAIN:
+        case StatusType.FORBIDDEN_FROST: return spr_chill;
 
         case StatusType.FROZEN: return spr_frozen;
         case StatusType.RESONANCE:
@@ -86,6 +88,7 @@ function status_shows_count(_type)
         case StatusType.STRENGTH_DOWN:
         case StatusType.MAGIC_DOWN:
         case StatusType.VULNERABLE:
+        case StatusType.FORBIDDEN_FROST:
         case StatusType.STRENGTH:
         case StatusType.DEXTERITY:
         case StatusType.SWORD_FORM:
@@ -286,6 +289,7 @@ function status_get_name(_type)
         case StatusType.STRENGTH_DOWN: return "力量下降";
         case StatusType.MAGIC_DOWN: return "魔力下降";
         case StatusType.VULNERABLE: return "脆弱";
+        case StatusType.FORBIDDEN_FROST: return "寒灾";
         case StatusType.STRENGTH: return "力量";
         case StatusType.DEXTERITY: return "敏捷";
         case StatusType.SWORD_FORM: return "剑招";
