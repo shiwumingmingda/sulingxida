@@ -4937,54 +4937,190 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "cover_casting":
         {
+            // 掩护施法：攻击部分是被压缩的奥术矢，连携部分则展开成有厚度的守护壁。
             var cover_dir = point_direction(fx.sx, fx.sy, fx.tx, fx.ty);
+            var cover_perp = cover_dir + 90;
             var cover_x = lerp(fx.sx, fx.tx, travel_ease);
             var cover_y = lerp(fx.sy, fx.ty, travel_ease);
+            var cover_flight = clamp(t / 0.62, 0, 1);
+            var cover_hit = clamp((t - 0.52) / 0.34, 0, 1);
+            var cover_hit_ease = cover_hit * cover_hit * (3 - 2 * cover_hit);
 
-            draw_set_alpha(alpha * 0.45);
-            draw_set_color(make_color_rgb(70, 155, 255));
-            draw_circle(cover_x, cover_y, 44 + sin(t * 16) * 8, true);
+            // 飞行轨迹：两股错位的弧形魔力束夹着一条白色核心，不是圆球光弹。
+            for (var cover_ribbon = 0; cover_ribbon < 2; cover_ribbon++)
+            {
+                var ribbon_side = (cover_ribbon == 0) ? -1 : 1;
+                for (var cover_seg = 0; cover_seg < 9; cover_seg++)
+                {
+                    var ca = cover_seg / 9;
+                    var cb = (cover_seg + 1) / 9;
+                    var wave_a = ribbon_side * (10 + sin(ca * 12 + t * 18) * 5) * (1 - ca * 0.35);
+                    var wave_b = ribbon_side * (10 + sin(cb * 12 + t * 18) * 5) * (1 - cb * 0.35);
+                    var cax = lerp(fx.sx, cover_x, ca) + lengthdir_x(wave_a, cover_perp);
+                    var cay = lerp(fx.sy, cover_y, ca) + lengthdir_y(wave_a, cover_perp);
+                    var cbx = lerp(fx.sx, cover_x, cb) + lengthdir_x(wave_b, cover_perp);
+                    var cby = lerp(fx.sy, cover_y, cb) + lengthdir_y(wave_b, cover_perp);
+                    draw_set_alpha(alpha * (0.22 + 0.5 * (1 - ca)));
+                    draw_set_color(cover_ribbon == 0
+                        ? make_color_rgb(55, 145, 255) : make_color_rgb(105, 220, 255));
+                    draw_line_width(cax, cay, cbx, cby, 8 * (1 - ca * 0.45));
+                    draw_set_alpha(alpha * (0.72 - ca * 0.35));
+                    draw_set_color(make_color_rgb(225, 250, 255));
+                    draw_line_width(cax, cay, cbx, cby, 1.6);
+                }
+            }
+
+            // 矢首由菱形晶核和两片侧翼组成，沿飞行方向切开空气。
+            var cover_tip_x = cover_x + lengthdir_x(24, cover_dir);
+            var cover_tip_y = cover_y + lengthdir_y(24, cover_dir);
+            var cover_wing1_x = cover_x + lengthdir_x(13, cover_perp);
+            var cover_wing1_y = cover_y + lengthdir_y(13, cover_perp);
+            var cover_wing2_x = cover_x + lengthdir_x(13, cover_perp + 180);
+            var cover_wing2_y = cover_y + lengthdir_y(13, cover_perp + 180);
+            var cover_tail_x = cover_x - lengthdir_x(17, cover_dir);
+            var cover_tail_y = cover_y - lengthdir_y(17, cover_dir);
             draw_set_alpha(alpha);
-            draw_set_color(make_color_rgb(115, 195, 255));
-            draw_circle(cover_x, cover_y, 26, true);
-            draw_set_color(make_color_rgb(235, 250, 255));
-            draw_circle(cover_x, cover_y, 13, true);
-            draw_line_width(
-                cover_x + lengthdir_x(43, cover_dir + 145), cover_y + lengthdir_y(43, cover_dir + 145),
-                cover_x + lengthdir_x(43, cover_dir - 145), cover_y + lengthdir_y(43, cover_dir - 145), 5);
+            draw_set_color(make_color_rgb(65, 160, 255));
+            draw_triangle(cover_wing1_x, cover_wing1_y, cover_tip_x, cover_tip_y,
+                cover_tail_x, cover_tail_y, false);
+            draw_triangle(cover_tail_x, cover_tail_y, cover_tip_x, cover_tip_y,
+                cover_wing2_x, cover_wing2_y, false);
+            draw_set_color(make_color_rgb(235, 252, 255));
+            draw_line_width(cover_tail_x, cover_tail_y, cover_tip_x, cover_tip_y, 3);
+            draw_circle(cover_x, cover_y, 4.5, false);
+
+            // 命中：四枚不等长的奥术楔片向外翻开，中心留下交错符纹。
+            if (t > 0.52)
+            {
+                var impact_r = 18 + cover_hit_ease * 46;
+                draw_set_alpha(alpha * (1 - cover_hit * 0.45));
+                for (var impact_blade = 0; impact_blade < 4; impact_blade++)
+                {
+                    var ia = cover_dir + impact_blade * 90 + 45;
+                    var il = impact_r * (0.72 + (impact_blade mod 3) * 0.14);
+                    var ibx = fx.tx + lengthdir_x(9, ia + 90);
+                    var iby = fx.ty + lengthdir_y(9, ia + 90);
+                    var icx = fx.tx + lengthdir_x(il, ia);
+                    var icy = fx.ty + lengthdir_y(il, ia);
+                    var idx = fx.tx + lengthdir_x(9, ia - 90);
+                    var idy = fx.ty + lengthdir_y(9, ia - 90);
+                    draw_set_color(make_color_rgb(65, 155, 255));
+                    draw_triangle(ibx, iby, icx, icy, idx, idy, false);
+                    draw_set_color(make_color_rgb(220, 248, 255));
+                    draw_line_width(fx.tx, fx.ty, icx, icy, 2);
+                }
+                draw_set_alpha(alpha * (1 - cover_hit * 0.55));
+                draw_set_color(make_color_rgb(150, 220, 255));
+                draw_circle(fx.tx, fx.ty, 20 + cover_hit_ease * 22, false);
+                draw_set_color(make_color_rgb(235, 250, 255));
+                draw_circle(fx.tx, fx.ty, 8 + cover_hit_ease * 5, false);
+            }
 
             if (fx.complex)
             {
                 var ally_x_now = instance_exists(fx.ally) ? fx.ally.x : fx.ally_x;
                 var ally_y_now = instance_exists(fx.ally) ? fx.ally.y : fx.ally_y;
-                var pulse_t = (t * 2.4) mod 1;
-                var pulse_x = lerp(ally_x_now, fx.sx, pulse_t);
-                var pulse_y = lerp(ally_y_now, fx.sy, pulse_t);
+                var shield_p = clamp((t - 0.16) / 0.48, 0, 1);
+                var shield_open = shield_p * shield_p * (3 - 2 * shield_p);
+                var shield_fade = 1 - max(0, t - 0.82) / 0.18;
+                var shield_w = 58 * shield_open;
+                var shield_h = 94 * shield_open;
+                var shield_top_x = ally_x_now;
+                var shield_top_y = ally_y_now - shield_h;
+                var shield_left_x = ally_x_now - shield_w;
+                var shield_left_y = ally_y_now - 20 * shield_open;
+                var shield_right_x = ally_x_now + shield_w;
+                var shield_right_y = ally_y_now - 20 * shield_open;
+                var shield_bottom_x = ally_x_now;
+                var shield_bottom_y = ally_y_now + 48 * shield_open;
 
-                draw_set_alpha(alpha * 0.55);
-                draw_set_color(make_color_rgb(90, 190, 255));
-                draw_line_width(ally_x_now, ally_y_now, fx.sx, fx.sy, 9);
-                draw_set_alpha(alpha);
-                draw_set_color(make_color_rgb(200, 240, 255));
-                draw_circle(pulse_x, pulse_y, 14 + sin(t * 22) * 5, true);
+                // 连携魔力沿独立支线回流：主线粗、分流细，脉冲节点依次经过。
+                var link_mid_x = lerp(ally_x_now, fx.sx, 0.5) + lengthdir_x(24, cover_perp);
+                var link_mid_y = lerp(ally_y_now - 24, fx.sy - 28, 0.5) + lengthdir_y(24, cover_perp);
+                draw_set_alpha(alpha * 0.28);
+                draw_set_color(make_color_rgb(65, 155, 255));
+                draw_line_width(ally_x_now, ally_y_now - 24, link_mid_x, link_mid_y, 10);
+                draw_line_width(link_mid_x, link_mid_y, fx.sx, fx.sy - 28, 10);
+                draw_set_alpha(alpha * 0.88);
+                draw_set_color(make_color_rgb(170, 230, 255));
+                draw_line_width(ally_x_now, ally_y_now - 24, link_mid_x, link_mid_y, 2);
+                draw_line_width(link_mid_x, link_mid_y, fx.sx, fx.sy - 28, 2);
 
-                var shield_radius = 68 + sin(t * 20) * 9;
-                draw_set_color(make_color_rgb(105, 205, 255));
-                draw_circle(ally_x_now, ally_y_now, shield_radius, true);
-                draw_set_color(make_color_rgb(225, 250, 255));
-                for (var shield_side = 0; shield_side < 6; shield_side++)
+                for (var link_node = 0; link_node < 4; link_node++)
                 {
-                    var shield_a1 = shield_side * 60;
-                    var shield_a2 = (shield_side + 1) * 60;
-                    draw_line_width(
-                        ally_x_now + lengthdir_x(shield_radius, shield_a1),
-                        ally_y_now + lengthdir_y(shield_radius, shield_a1),
-                        ally_x_now + lengthdir_x(shield_radius, shield_a2),
-                        ally_y_now + lengthdir_y(shield_radius, shield_a2), 5);
+                    var node_t = frac(t * 1.65 + link_node * 0.25);
+                    var node_x = node_t < 0.5
+                        ? lerp(ally_x_now, link_mid_x, node_t * 2)
+                        : lerp(link_mid_x, fx.sx, (node_t - 0.5) * 2);
+                    var node_y = node_t < 0.5
+                        ? lerp(ally_y_now - 24, link_mid_y, node_t * 2)
+                        : lerp(link_mid_y, fx.sy - 28, (node_t - 0.5) * 2);
+                    draw_set_alpha(alpha * 0.9);
+                    draw_set_color(make_color_rgb(220, 250, 255));
+                    draw_circle(node_x, node_y, 3.2 + sin(t * 22 + link_node) * 1.1, false);
                 }
-                draw_set_alpha(alpha * 0.7);
-                draw_set_color(make_color_rgb(135, 220, 255));
-                draw_circle(ally_x_now, ally_y_now, 94 + sin(t * 16) * 12, true);
+
+                // 护壁不是圆形光环：由尖顶、侧翼、下缘组成的立体晶盾包住连携者。
+                if (shield_p > 0)
+                {
+                    draw_set_alpha(alpha * shield_fade * 0.16);
+                    draw_set_color(make_color_rgb(65, 155, 255));
+                    draw_triangle(shield_top_x, shield_top_y, shield_left_x, shield_left_y,
+                        shield_bottom_x, shield_bottom_y, false);
+                    draw_triangle(shield_top_x, shield_top_y, shield_bottom_x, shield_bottom_y,
+                        shield_right_x, shield_right_y, false);
+                    draw_set_alpha(alpha * shield_fade * 0.9);
+                    draw_set_color(make_color_rgb(110, 205, 255));
+                    draw_line_width(shield_top_x, shield_top_y, shield_left_x, shield_left_y, 4);
+                    draw_line_width(shield_left_x, shield_left_y, shield_bottom_x, shield_bottom_y, 4);
+                    draw_line_width(shield_bottom_x, shield_bottom_y, shield_right_x, shield_right_y, 4);
+                    draw_line_width(shield_right_x, shield_right_y, shield_top_x, shield_top_y, 4);
+                    draw_set_color(make_color_rgb(225, 250, 255));
+                    draw_line_width(shield_top_x, shield_top_y, shield_bottom_x, shield_bottom_y, 2);
+
+                    // 内部晶面分成上下两层，边线不完全对称，强调材质厚度。
+                    var facet_y = ally_y_now - 12 * shield_open;
+                    draw_set_alpha(alpha * shield_fade * 0.58);
+                    draw_set_color(make_color_rgb(175, 230, 255));
+                    draw_line_width(shield_top_x, shield_top_y, ally_x_now - 27 * shield_open, facet_y, 1.5);
+                    draw_line_width(ally_x_now - 27 * shield_open, facet_y,
+                        ally_x_now, ally_y_now + 15 * shield_open, 1.5);
+                    draw_line_width(shield_top_x, shield_top_y, ally_x_now + 31 * shield_open, facet_y, 1.5);
+                    draw_line_width(ally_x_now + 31 * shield_open, facet_y,
+                        ally_x_now, ally_y_now + 15 * shield_open, 1.5);
+                    draw_line_width(shield_left_x, shield_left_y,
+                        ally_x_now - 14 * shield_open, ally_y_now + 14 * shield_open, 1.2);
+                    draw_line_width(shield_right_x, shield_right_y,
+                        ally_x_now + 16 * shield_open, ally_y_now + 14 * shield_open, 1.2);
+
+                    // 护盾表面有三枚浮动符节，沿盾面错位亮起。
+                    for (var shield_glyph = 0; shield_glyph < 3; shield_glyph++)
+                    {
+                        var glyph_x = ally_x_now + (shield_glyph - 1) * 23 * shield_open;
+                        var glyph_y = ally_y_now - (20 + (shield_glyph mod 2) * 24) * shield_open;
+                        var glyph_r = 5 + shield_glyph * 1.2;
+                        draw_set_alpha(alpha * shield_fade * 0.8);
+                        draw_set_color(make_color_rgb(205, 245, 255));
+                        draw_line_width(glyph_x - glyph_r, glyph_y,
+                            glyph_x, glyph_y - glyph_r * 1.4, 1.5);
+                        draw_line_width(glyph_x, glyph_y - glyph_r * 1.4,
+                            glyph_x + glyph_r, glyph_y, 1.5);
+                        draw_line_width(glyph_x + glyph_r, glyph_y,
+                            glyph_x, glyph_y + glyph_r * 1.1, 1.5);
+                        draw_line_width(glyph_x, glyph_y + glyph_r * 1.1,
+                            glyph_x - glyph_r, glyph_y, 1.5);
+                    }
+
+                    // 盾缘有三段短促折射亮边，避免整面像单薄线框。
+                    draw_set_alpha(alpha * shield_fade * 0.75);
+                    draw_set_color(c_white);
+                    draw_line_width(shield_top_x - 7 * shield_open, shield_top_y + 12 * shield_open,
+                        shield_left_x + 8 * shield_open, shield_left_y + 13 * shield_open, 2);
+                    draw_line_width(shield_top_x + 8 * shield_open, shield_top_y + 12 * shield_open,
+                        shield_right_x - 8 * shield_open, shield_right_y + 13 * shield_open, 2);
+                    draw_line_width(shield_left_x + 9 * shield_open, shield_left_y + 7 * shield_open,
+                        ally_x_now - 18 * shield_open, ally_y_now + 17 * shield_open, 1.5);
+                }
             }
         }
         break;
