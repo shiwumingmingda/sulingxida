@@ -3714,23 +3714,26 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             // 风步/风回：多道羽状气流掠过身体，方向随动作前后翻转。
             var gust_dir = (fx.kind == "wind_step") ? -1 : 1;
             var gust_p = clamp(t, 0, 1);
+            // 风回的气流中心上移至胸口，并拉成长椭圆覆盖头部、肩膀与腿部，不再堆在裙摆附近。
+            var gust_cy=fx.ty-82;
             for (var gust_i = 0; gust_i < 9; gust_i++)
             {
                 var gust_a = gust_i * 40 + gust_p * 210 * gust_dir;
-                var gust_r = 58 + (gust_i mod 3) * 24;
-                var gust_x = fx.tx + lengthdir_x(gust_r, gust_a);
-                var gust_y = fx.ty - 10 + lengthdir_y(gust_r * 0.72, gust_a);
+                var gust_rx = 62 + (gust_i mod 3) * 24;
+                var gust_ry = 94 + (gust_i mod 3) * 20;
+                var gust_x = fx.tx + lengthdir_x(gust_rx, gust_a);
+                var gust_y = gust_cy + lengthdir_y(gust_ry, gust_a);
                 var gust_tail_x = gust_x + lengthdir_x(58, gust_a + 115 * gust_dir);
-                var gust_tail_y = gust_y + lengthdir_y(34, gust_a + 115 * gust_dir);
+                var gust_tail_y = gust_y + lengthdir_y(42, gust_a + 115 * gust_dir);
                 draw_set_alpha(alpha * (1 - gust_p * 0.28));
                 draw_set_color(make_color_rgb(75, 205, 230));
                 draw_line_width(gust_x, gust_y, gust_tail_x, gust_tail_y, 12);
                 draw_set_color(c_white);
                 draw_line_width(gust_x, gust_y, gust_tail_x, gust_tail_y, 3.5);
             }
-            draw_set_alpha(alpha * 0.35);
+            draw_set_alpha(alpha * 0.28);
             draw_set_color(make_color_rgb(100, 225, 245));
-            draw_circle(fx.tx, fx.ty - 8, 55 + sin(t * 22) * 7, true);
+            draw_ellipse(fx.tx-72, gust_cy-112, fx.tx+72, gust_cy+112, true);
         }
         break;
 
