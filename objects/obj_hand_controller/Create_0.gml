@@ -321,7 +321,7 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
     if (_kind == "forbidden_construct") duration = 72;
     if (_kind == "forbidden_elements") duration = 78;
     if (_kind == "forbidden_incantation") duration = 92;
-    if (_kind == "forbidden_solar_breath") duration = 132;
+    if (_kind == "forbidden_solar_breath") duration = 168;
     if (_kind == "forbidden_storm") duration = 120;
     if (_kind == "forbidden_blizzard") duration = 112;
     if (_kind == "forbidden_mountain") duration = 120;
@@ -370,6 +370,9 @@ battle_permanent_cards = [];
 forbidden_storm_active = false;
 forbidden_storm_damage = 0;
 forbidden_frost_turns = 0;
+// 炎息演出结束后才执行伤害；卡牌实例在等待期间保持隐藏但不销毁。
+pending_solar_card = noone;
+pending_solar_target = noone;
 battle_permanent_card_seen = function(_card_id)
 {
     for (var pci = 0; pci < array_length(battle_permanent_cards); pci++)
@@ -1994,8 +1997,20 @@ pick_discover = function(_chosen)
     if (discover_tag == "forbidden_spell")
     {
         var forbidden_spell_enemy = (array_length(enemies) > 0) ? enemies[0] : noone;
-        card_play_effects(_chosen, char_1, forbidden_spell_enemy);
-        with (_chosen) instance_destroy();
+
+        if (_chosen.card_id == 61 && instance_exists(forbidden_spell_enemy))
+        {
+            // 炎息先完整播放飞行、黑白闪帧与蘑菇云；演出结束后才结算唯一一次伤害。
+            pending_solar_card = _chosen;
+            pending_solar_target = forbidden_spell_enemy;
+            _chosen.visible = false;
+            card_vfx_add("forbidden_solar_breath", forbidden_spell_enemy, char_1);
+        }
+        else
+        {
+            card_play_effects(_chosen, char_1, forbidden_spell_enemy);
+            with (_chosen) instance_destroy();
+        }
     }
     // 手牌已满时，选中的牌进入弃牌堆，避免发现界面突破手牌上限
     else if (array_length(hand) >= max_hand_size)
