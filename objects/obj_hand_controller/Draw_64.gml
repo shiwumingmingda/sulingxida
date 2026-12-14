@@ -3233,61 +3233,98 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         }
         break;
 
+        case "element_gather":
+        {
+            // 召集元素：四种元素各自沿不同弧线汇聚，最后在掌心交替闪现。
+            var eg_p=clamp(t,0,1), eg_fade=clamp((eg_p-0.8)/0.2,0,1);
+            var eg_cols=[make_color_rgb(255,112,45),make_color_rgb(90,195,245),
+                make_color_rgb(120,210,145),make_color_rgb(205,180,245)];
+            for (var eg_i=0;eg_i<4;eg_i++)
+            {
+                var eg_a=eg_i*90+eg_p*230;
+                var eg_r=lerp(112,18,eg_p)+sin(eg_p*18+eg_i*2)*5;
+                var eg_x=fx.tx+lengthdir_x(eg_r,eg_a);
+                var eg_y=fx.ty-18+lengthdir_y(eg_r*0.62,eg_a);
+                var eg_tail_x=fx.tx+lengthdir_x(eg_r+28,eg_a-22);
+                var eg_tail_y=fx.ty-18+lengthdir_y((eg_r+28)*0.62,eg_a-22);
+                draw_set_alpha(alpha*(1-eg_fade)*0.22); draw_set_color(eg_cols[eg_i]);
+                draw_line_width(eg_tail_x,eg_tail_y,eg_x,eg_y,12);
+                draw_set_alpha(alpha*(1-eg_fade)*0.92);
+                draw_line_width(eg_tail_x,eg_tail_y,eg_x,eg_y,3.2);
+                draw_set_color(c_white); draw_circle(eg_x,eg_y,3.5,false);
+                draw_set_color(eg_cols[eg_i]); draw_circle(eg_x,eg_y,6,false);
+            }
+            // 四色能量在掌心轮流交替，不形成尖角符号。
+            for (var eg_pulse=0;eg_pulse<4;eg_pulse++)
+            {
+                var eg_phase=(eg_p*4+eg_pulse*0.25) mod 1;
+                draw_set_alpha(alpha*(1-eg_fade)*(0.35+0.45*(1-eg_phase)));
+                draw_set_color(eg_cols[eg_pulse]);
+                draw_circle(fx.tx,fx.ty-18,7+eg_phase*17,false);
+            }
+        }
+        break;
+
         case "energy_pulse":
+        {
+            // 临时魔力：一股由下向上涌动的蓝金色能量潮，像呼吸般分层推送。
+            var ep_p=clamp(t,0,1), ep_fade=clamp((ep_p-0.8)/0.2,0,1);
+            for (var ep_layer=0;ep_layer<3;ep_layer++)
+            {
+                var ep_phase=(ep_p*1.6+ep_layer*0.31) mod 1;
+                var ep_y=fx.ty+64-ep_phase*132;
+                var ep_w=28+sin(ep_phase*pi)*28;
+                draw_set_alpha(alpha*(1-ep_fade)*(0.16+0.22*sin(ep_phase*pi)));
+                draw_set_color(make_color_rgb(75,145,220));
+                draw_ellipse(fx.tx-ep_w,ep_y-8,fx.tx+ep_w,ep_y+8,false);
+                draw_set_alpha(alpha*(1-ep_fade)*0.78);
+                draw_set_color(make_color_rgb(255,202,105));
+                draw_line_width(fx.tx-ep_w*0.72,ep_y+3,fx.tx,ep_y-5,2.5);
+                draw_line_width(fx.tx,ep_y-5,fx.tx+ep_w*0.72,ep_y+3,2.5);
+                draw_set_color(c_white);
+                draw_circle(fx.tx+sin(ep_p*14+ep_layer*2)*ep_w*0.45,ep_y,2.2,false);
+            }
+            draw_set_alpha(alpha*(1-ep_fade)*0.32);
+            draw_set_color(make_color_rgb(65,145,230));
+            draw_ellipse(fx.tx-34,fx.ty-43,fx.tx+34,fx.ty+13,false);
+            draw_set_alpha(alpha*(1-ep_fade)*0.9);
+            draw_set_color(make_color_rgb(255,218,140));
+            draw_circle(fx.tx,fx.ty-16,5+sin(ep_p*20)*2,false);
+        }
+        break;
+
         case "mana_channel":
         {
-            // 能量/魔力不再表现为相同圆点：能量是金色碎光上涌，魔力是紫蓝丝带盘绕。
-            var channel_p = clamp(t, 0, 1);
-            var channel_fade = clamp((channel_p - 0.76) / 0.24, 0, 1);
-            var channel_energy = (fx.kind == "energy_pulse");
-            var channel_cols = channel_energy
-                ? [make_color_rgb(210, 125, 45), make_color_rgb(255, 190, 75), make_color_rgb(255, 235, 165), make_color_rgb(255, 250, 220)]
-                : [make_color_rgb(85, 95, 205), make_color_rgb(145, 125, 245), make_color_rgb(195, 180, 255), make_color_rgb(225, 225, 255)];
-
-            for (var channel_i = 0; channel_i < 6; channel_i++)
+            // 凝聚魔力：两条紫蓝魔力带绕着角色交错盘旋，形成持续流动的双螺旋。
+            var mc_p=clamp(t,0,1), mc_fade=clamp((mc_p-0.8)/0.2,0,1);
+            var mc_cols=[make_color_rgb(72,75,170),make_color_rgb(125,112,225),
+                make_color_rgb(190,170,255),make_color_rgb(235,225,255)];
+            for (var mc_ribbon=0;mc_ribbon<2;mc_ribbon++)
             {
-                var channel_phase = t * (channel_energy ? 115 : 82) + channel_i * 59;
-                var channel_side = (channel_i mod 2 == 0) ? -1 : 1;
-                var channel_start_x = fx.tx + channel_side * (35 + (channel_i mod 3) * 8);
-                var channel_start_y = fx.ty + 42 + (channel_i mod 2) * 12;
-                var channel_prev_x = channel_start_x;
-                var channel_prev_y = channel_start_y;
-                for (var channel_j = 1; channel_j <= 7; channel_j++)
+                var mc_prev_x=fx.tx+lengthdir_x(54,mc_p*260+mc_ribbon*180);
+                var mc_prev_y=fx.ty+lengthdir_y(34,mc_p*260+mc_ribbon*180)-12;
+                for (var mc_seg=1;mc_seg<=24;mc_seg++)
                 {
-                    var channel_u = channel_j / 7;
-                    var channel_x = fx.tx + channel_side * (35 * (1 - channel_u))
-                        + sin(channel_phase + channel_u * 155) * (channel_energy ? 5 : 12) * (1 - channel_u * 0.35);
-                    var channel_y = fx.ty + 42 - channel_u * 104
-                        + cos(channel_phase * 0.7 + channel_u * 110) * 4;
-                    draw_set_alpha(alpha * (1 - channel_fade) * (0.18 + 0.5 * sin(channel_u * pi)));
-                    draw_set_color(channel_cols[(channel_i + channel_j) mod 4]);
-                    draw_line_width(channel_prev_x, channel_prev_y, channel_x, channel_y,
-                        (channel_energy ? 3.4 : 4.2) * (1 - channel_u * 0.72));
-                    channel_prev_x = channel_x;
-                    channel_prev_y = channel_y;
+                    var mc_u=mc_seg/24;
+                    var mc_a=mc_p*310+mc_u*260+mc_ribbon*180;
+                    var mc_x=fx.tx+lengthdir_x(54-18*mc_u,mc_a);
+                    var mc_y=fx.ty-16+lengthdir_y(42-12*mc_u,mc_a);
+                    draw_set_alpha(alpha*(1-mc_fade)*0.2);
+                    draw_set_color(mc_cols[1]); draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,10);
+                    draw_set_alpha(alpha*(1-mc_fade)*0.86);
+                    draw_set_color(mc_cols[2+mc_ribbon]); draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,3.1);
+                    draw_set_color(c_white);
+                    if(mc_seg mod 4==0) draw_circle(mc_x,mc_y,1.6,false);
+                    mc_prev_x=mc_x; mc_prev_y=mc_y;
                 }
-
-                // 每道流光末端有不同形狀的能量碎片。
-                draw_set_alpha(alpha * (1 - channel_fade) * 0.82);
-                draw_set_color(channel_cols[channel_i mod 4]);
-                if (channel_i mod 3 == 0)
-                    draw_triangle(channel_prev_x - 3, channel_prev_y + 3, channel_prev_x + 4, channel_prev_y,
-                        channel_prev_x + 1, channel_prev_y - 7, false);
-                else
-                    draw_ellipse(channel_prev_x - 2, channel_prev_y - 4, channel_prev_x + 2, channel_prev_y + 4, false);
-                draw_set_color(c_white);
-                draw_circle(channel_prev_x, channel_prev_y, 1.2, false);
             }
-
-            // 汇聚核心：金色能量呈短促脉冲；紫蓝魔力则有偏心双层光核。
-            draw_set_alpha(alpha * (1 - channel_fade) * 0.38);
-            draw_set_color(channel_cols[1]);
-            draw_circle(fx.tx, fx.ty - 18, (channel_energy ? 20 : 27) + sin(t * 18) * 4, true);
-            draw_set_alpha(alpha * (1 - channel_fade) * 0.88);
-            draw_set_color(channel_cols[2]);
-            draw_circle(fx.tx + (channel_energy ? 0 : 5), fx.ty - 18, channel_energy ? 5 : 7, false);
-            draw_set_color(c_white);
-            draw_circle(fx.tx - 2, fx.ty - 20, 2.2, false);
+            // 魔力凝成偏心的双核心，缓慢靠近后再分开。
+            draw_set_alpha(alpha*(1-mc_fade)*0.34); draw_set_color(mc_cols[1]);
+            draw_circle(fx.tx-11+sin(mc_p*9)*7,fx.ty-22,16,false);
+            draw_circle(fx.tx+13-sin(mc_p*9)*7,fx.ty-9,12,false);
+            draw_set_alpha(alpha*(1-mc_fade)*0.95); draw_set_color(mc_cols[3]);
+            draw_circle(fx.tx-11+sin(mc_p*9)*7,fx.ty-22,4,false);
+            draw_circle(fx.tx+13-sin(mc_p*9)*7,fx.ty-9,3,false);
         }
         break;
 
