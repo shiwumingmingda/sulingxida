@@ -179,6 +179,13 @@ function card_draw_colored_description(_x, _y, _str, _base_str, _ts, _angle)
 
             if (ch == "\n")
             {
+                // 换行前必须先提交当前文字片段，否则会把前后两行拼成一整串。
+                if (token != "")
+                {
+                    segments[array_length(segments)] = token;
+                    colors[array_length(colors)] = c_white;
+                    token = "";
+                }
                 segments[array_length(segments)] = "\n";
                 colors[array_length(colors)] = c_white;
             }
