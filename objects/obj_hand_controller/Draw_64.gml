@@ -6412,7 +6412,7 @@ for (var exhaust_draw_i = 0; exhaust_draw_i < array_length(exhaust_anims); exhau
     var burn_progress = clamp((ep - 0.04) / 0.82, 0, 1);
     var burn_ease = burn_progress * burn_progress * (3 - 2 * burn_progress);
     var card_fade = 1 - clamp((ep - 0.84) / 0.16, 0, 1);
-    var burn_y = ex.y - 2 * burn_ease;
+    self.burn_y = ex.y - 2 * burn_ease;
     var burn_alpha = card_fade * (0.96 + 0.04 * sin(ex.timer * 0.42));
 
     // 卡面不再缩小：完整绘制原卡，下面再用焦黑区域逐步覆盖。
@@ -6427,7 +6427,7 @@ for (var exhaust_draw_i = 0; exhaust_draw_i < array_length(exhaust_anims); exhau
     {
         return [
             ex.x + lengthdir_x(_lx, ex.angle) - lengthdir_y(_ly, ex.angle),
-            burn_y + lengthdir_y(_lx, ex.angle) + lengthdir_x(_ly, ex.angle)
+            self.burn_y + lengthdir_y(_lx, ex.angle) + lengthdir_x(_ly, ex.angle)
         ];
     };
 
