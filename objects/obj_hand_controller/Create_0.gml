@@ -244,6 +244,8 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
     if (_kind == "gourmet_pause") duration = 64;
     if (_kind == "mana_channel" || _kind == "energy_pulse") duration = 42;
     if (_kind == "fireball_enhance" || _kind == "wind_draw") duration = 44;
+    if (_kind == "palm_sun") duration = 62;
+    if (_kind == "palm_sun_release") duration = 88;
     if (_kind == "focus_aura" || _kind == "starfire" || _kind == "tomorrow_vision") duration = 58;
     if (_kind == "star_orbit") duration = 48;
     if (_kind == "frost_guard" || _kind == "element_ember") duration = 52;
@@ -2023,6 +2025,8 @@ countdown_fire = function(_cd)
     // 其他倒计时仍使用通用法术释放效果。
     if (variable_struct_exists(_cd, "name") && _cd.name == "压缩")
         card_vfx_add("compress_release", noone, owner_inst);
+    else if (variable_struct_exists(_cd, "name") && _cd.name == "掌中微日")
+        card_vfx_add("palm_sun_release", noone, owner_inst);
     else
         card_vfx_add("countdown_magic", noone, owner_inst);
 
