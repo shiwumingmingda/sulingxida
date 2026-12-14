@@ -3403,52 +3403,120 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         break;
         case "mana_channel":
         {
-            // 凝聚魔力：两道巨大的紫蓝丝带从脚边盘绕至头顶，交错环抱整个角色。
-            var mc_p=clamp(t,0,1), mc_fade=clamp((mc_p-0.82)/0.18,0,1);
-            var mc_cols=[make_color_rgb(58,62,155),make_color_rgb(112,98,215),
-                make_color_rgb(185,164,255),make_color_rgb(238,228,255)];
-            for(var mc_ribbon=0;mc_ribbon<2;mc_ribbon++)
+            // 凝聚魔力：明亮的蓝紫色魔力流从身体四周被牵引，沿螺旋轨迹汇入胸前核心。
+            // 主体由宽阔的能量弧、清晰的旋涡轨迹和逐渐收束的魔力流组成，不再使用暗色粗丝带。
+            var mc_p=clamp(t,0,1), mc_fade=clamp((mc_p-0.84)/0.16,0,1);
+            var mc_live=1-mc_fade;
+            var mc_cols=[
+                make_color_rgb(70,170,255),
+                make_color_rgb(105,205,255),
+                make_color_rgb(170,145,255),
+                make_color_rgb(225,215,255),
+                make_color_rgb(255,255,255)
+            ];
+            var mc_cx=fx.tx, mc_cy=fx.ty-48;
+
+            // 三道由外向内收紧的明亮螺旋弧，表现魔力被吸引并压缩。
+            for(var mc_ring=0;mc_ring<3;mc_ring++)
             {
-                var mc_prev_x=fx.tx+lengthdir_x(94,mc_p*250+mc_ribbon*180);
-                var mc_prev_y=fx.ty+70;
-                for(var mc_seg=1;mc_seg<=52;mc_seg++)
+                var mc_phase=mc_p*300+mc_ring*120;
+                var mc_prev_x=mc_cx+lengthdir_x(118,mc_phase);
+                var mc_prev_y=mc_cy+lengthdir_y(70,mc_phase);
+                for(var mc_seg=1;mc_seg<=42;mc_seg++)
                 {
-                    var mc_u=mc_seg/52;
-                    var mc_a=mc_p*250+mc_u*720+mc_ribbon*180;
-                    var mc_x=fx.tx+lengthdir_x(92-16*mc_u,mc_a);
-                    var mc_y=fx.ty+70-mc_u*238;
-                    draw_set_alpha(alpha*(1-mc_fade)*0.18);
-                    draw_set_color(mc_cols[1]); draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,19);
-                    draw_set_alpha(alpha*(1-mc_fade)*0.82);
-                    draw_set_color(mc_cols[2+mc_ribbon]); draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,5.2);
-                    draw_set_alpha(alpha*(1-mc_fade)*0.92);
-                    draw_set_color(mc_cols[3]); draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,1.3);
-                    if(mc_seg mod 6==0)
-                    {
-                        draw_set_color(mc_cols[3]); draw_circle(mc_x,mc_y,3.2,false);
-                    }
-                    mc_prev_x=mc_x; mc_prev_y=mc_y;
+                    var mc_u=mc_seg/42;
+                    var mc_ang=mc_phase+mc_u*500;
+                    var mc_rad=118-mc_u*(48+mc_ring*7);
+                    var mc_x=mc_cx+lengthdir_x(mc_rad,mc_ang);
+                    var mc_y=mc_cy+lengthdir_y(mc_rad*0.62,mc_ang);
+                    draw_set_alpha(alpha*mc_live*0.22);
+                    draw_set_color(mc_cols[1]);
+                    draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,15-mc_u*5);
+                    draw_set_alpha(alpha*mc_live*0.9);
+                    draw_set_color(mc_cols[2+mc_ring mod 2]);
+                    draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,3.8-mc_u*1.1);
+                    draw_set_alpha(alpha*mc_live*0.95);
+                    draw_set_color(mc_cols[3]);
+                    draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,1.1);
+                    mc_prev_x=mc_x;
+                    mc_prev_y=mc_y;
                 }
             }
-            // 沿丝带漂浮的符文碎光，大小错落且有独立明灭节奏。
-            for(var mc_glyph=0;mc_glyph<10;mc_glyph++)
+
+            // 四股宽而明亮的魔力流从肩侧、腰侧和身旁汇入胸口，方向明确地指向核心。
+            for(var mc_stream=0;mc_stream<4;mc_stream++)
             {
-                var mc_u=frac(mc_p*0.7+mc_glyph*0.137);
-                var mc_side=(mc_glyph mod 2==0)?-1:1;
-                var mc_a=mc_p*250+mc_u*720+(mc_glyph mod 2)*180;
-                var mc_gx=fx.tx+lengthdir_x(104,mc_a)+mc_side*10;
-                var mc_gy=fx.ty+62-mc_u*230;
-                var mc_sz=3+(mc_glyph mod 3)*1.7;
-                draw_set_alpha(alpha*(1-mc_fade)*(0.5+0.35*sin(mc_p*24+mc_glyph)));
-                draw_set_color(mc_cols[2]); draw_circle(mc_gx,mc_gy,mc_sz,false);
-                draw_set_color(c_white); draw_circle(mc_gx-1,mc_gy-1,1.4,false);
+                var mc_side=(mc_stream mod 2==0)?-1:1;
+                var mc_start_x=mc_cx+mc_side*(108+(mc_stream div 2)*12);
+                var mc_start_y=mc_cy+((mc_stream div 2)==0?-72:66);
+                var mc_prev_x=mc_start_x;
+                var mc_prev_y=mc_start_y;
+                for(var mc_step=1;mc_step<=18;mc_step++)
+                {
+                    var mc_u=mc_step/18;
+                    var mc_curve=sin(mc_u*180+mc_p*260+mc_stream*55)*20*(1-mc_u);
+                    var mc_x=lerp(mc_start_x,mc_cx,mc_u)+mc_curve;
+                    var mc_y=lerp(mc_start_y,mc_cy,mc_u)+sin(mc_u*360+mc_p*180)*8*(1-mc_u);
+                    draw_set_alpha(alpha*mc_live*0.26);
+                    draw_set_color(mc_cols[1]);
+                    draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,13*(1-mc_u*0.48));
+                    draw_set_alpha(alpha*mc_live*0.9);
+                    draw_set_color(mc_cols[2]);
+                    draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,4.2*(1-mc_u*0.45));
+                    draw_set_alpha(alpha*mc_live);
+                    draw_set_color(mc_cols[4]);
+                    draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,1.2);
+                    mc_prev_x=mc_x;
+                    mc_prev_y=mc_y;
+                }
             }
-            // 胸口魔力核心扩大为双层脉动光环。
-            draw_set_alpha(alpha*(1-mc_fade)*0.22); draw_set_color(mc_cols[1]);
-            draw_circle(fx.tx,fx.ty-72,36+sin(mc_p*14)*6,false);
-            draw_set_alpha(alpha*(1-mc_fade)*0.8); draw_set_color(mc_cols[2]);
-            draw_circle(fx.tx,fx.ty-72,19+sin(mc_p*17)*3,false);
-            draw_set_color(c_white); draw_circle(fx.tx-4,fx.ty-76,6,false);
+
+            // 魔力碎晶沿螺旋轨迹向内移动，尺寸明显，避免只剩零散小光点。
+            for(var mc_orb=0;mc_orb<12;mc_orb++)
+            {
+                var mc_u=frac(mc_p*0.72+mc_orb/12);
+                var mc_ang=mc_p*300+mc_orb*137+mc_u*500;
+                var mc_rad=116-mc_u*82;
+                var mc_ox=mc_cx+lengthdir_x(mc_rad,mc_ang);
+                var mc_oy=mc_cy+lengthdir_y(mc_rad*0.62,mc_ang);
+                var mc_size=3.5+(mc_orb mod 3)*1.4;
+                draw_set_alpha(alpha*mc_live*0.32);
+                draw_set_color(mc_cols[1]);
+                draw_circle(mc_ox,mc_oy,mc_size*2.4,false);
+                draw_set_alpha(alpha*mc_live*0.96);
+                draw_set_color(mc_cols[3]);
+                draw_circle(mc_ox,mc_oy,mc_size,false);
+                draw_set_color(mc_cols[4]);
+                draw_circle(mc_ox-1.2,mc_oy-1.2,mc_size*0.42,false);
+            }
+
+            // 胸前核心从松散光团逐渐压缩成高亮魔力结晶。
+            var mc_core=13+sin(mc_p*18)*2.5;
+            draw_set_alpha(alpha*mc_live*0.2);
+            draw_set_color(mc_cols[1]);
+            draw_circle(mc_cx,mc_cy,42+sin(mc_p*12)*5,false);
+            draw_set_alpha(alpha*mc_live*0.55);
+            draw_set_color(mc_cols[2]);
+            draw_circle(mc_cx,mc_cy,27+sin(mc_p*15)*3,false);
+            draw_set_alpha(alpha*mc_live*0.95);
+            draw_set_color(mc_cols[3]);
+            draw_circle(mc_cx,mc_cy,mc_core,false);
+            draw_set_color(mc_cols[4]);
+            draw_circle(mc_cx-3,mc_cy-4,mc_core*0.48,false);
+
+            // 核心周围的短弧逐步向中心合拢，强化“凝聚”而不是单纯环绕的感觉。
+            for(var mc_arc=0;mc_arc<6;mc_arc++)
+            {
+                var mc_a=mc_arc*60+mc_p*90;
+                var mc_r=31-mc_p*8;
+                var mc_x1=mc_cx+lengthdir_x(mc_r,mc_a-12);
+                var mc_y1=mc_cy+lengthdir_y(mc_r*0.72,mc_a-12);
+                var mc_x2=mc_cx+lengthdir_x(mc_r-9,mc_a+12);
+                var mc_y2=mc_cy+lengthdir_y((mc_r-9)*0.72,mc_a+12);
+                draw_set_alpha(alpha*mc_live*0.9);
+                draw_set_color(mc_cols[4]);
+                draw_line_width(mc_x1,mc_y1,mc_x2,mc_y2,2.2);
+            }
         }
         break;
         case "palm_sun":
