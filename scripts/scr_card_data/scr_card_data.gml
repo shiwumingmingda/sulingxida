@@ -3230,7 +3230,7 @@ function card_play_effects(_card, _target, _enemy)
     {
         case 21: case 23: case 26: case 32:
         case 36: case 37: case 38: case 39: case 40: case 41:
-        case 43: case 44: case 46: case 47: case 48: case 49: case 50: case 51: case 53: case 57:
+        case 43: case 44: case 47: case 48: case 49: case 50: case 51: case 53: case 57:
         {
             var extra_owner = obj_hand_controller.char_1;
             if (instance_exists(extra_owner))
@@ -3250,7 +3250,6 @@ function card_play_effects(_card, _target, _enemy)
                     case 40: obj_hand_controller.card_vfx_add("element_affinity", extra_owner); break;
                     case 50: obj_hand_controller.card_vfx_add("element_command", extra_owner); break;
                     case 39: case 43: obj_hand_controller.card_vfx_add("countdown_magic", extra_owner); break;
-                    case 46: obj_hand_controller.card_vfx_add("compress_card", extra_owner); break;
                     case 44: obj_hand_controller.card_vfx_add("wind_garden", extra_owner); break;
                     case 47: obj_hand_controller.card_vfx_add("homeward_flame", extra_owner); break;
                     case 48: obj_hand_controller.card_vfx_add("candle_flame", extra_owner); break;
