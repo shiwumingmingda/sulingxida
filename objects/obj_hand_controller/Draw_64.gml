@@ -1329,142 +1329,130 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "frost_fall":
         {
-            // 冰枪斜贯而下：冰晶枪身、切面高光、环绕碎晶与空气凝霜。
-            if (t < 0.76)
+            // 霜落：一枚精雕的冰棱贯落，重点表现晶体切面；
+            // 命中后冰层沿地面自然龟裂，不再铺满同心圆与密集射线。
+            var ff_hit_phase=clamp((t-0.72)/0.28,0,1);
+            if(t<0.72)
             {
-                var fall_angle = point_direction(fx.sx, fx.sy, fx.tx, fx.ty);
-                var spear_length = 138;
-                var spear_width = 46;
-                var spear_tip_x = px + lengthdir_x(spear_length, fall_angle);
-                var spear_tip_y = py + lengthdir_y(spear_length, fall_angle);
-                var spear_back_x = px - lengthdir_x(spear_length * 0.62, fall_angle);
-                var spear_back_y = py - lengthdir_y(spear_length * 0.62, fall_angle);
-                var spear_left_x = px + lengthdir_x(spear_width, fall_angle + 90);
-                var spear_left_y = py + lengthdir_y(spear_width, fall_angle + 90);
-                var spear_right_x = px + lengthdir_x(spear_width, fall_angle - 90);
-                var spear_right_y = py + lengthdir_y(spear_width, fall_angle - 90);
+                var ff_ang=point_direction(fx.sx,fx.sy,fx.tx,fx.ty);
+                var ff_len=142;
+                var ff_perp=ff_ang+90;
+                var ff_tip_x=px+lengthdir_x(ff_len,ff_ang);
+                var ff_tip_y=py+lengthdir_y(ff_len,ff_ang);
+                var ff_tail_x=px-lengthdir_x(ff_len*0.66,ff_ang);
+                var ff_tail_y=py-lengthdir_y(ff_len*0.66,ff_ang);
+                var ff_w=25;
+                var ff_lx=px+lengthdir_x(ff_w,ff_perp);
+                var ff_ly=py+lengthdir_y(ff_w,ff_perp);
+                var ff_rx=px-lengthdir_x(ff_w,ff_perp);
+                var ff_ry=py-lengthdir_y(ff_w,ff_perp);
 
-                // 低透明度冰雾尾迹与冰枪主体。
-                draw_set_alpha(alpha * 0.18);
-                draw_set_color(make_color_rgb(55, 160, 255));
-                draw_line_width(spear_back_x, spear_back_y, spear_tip_x, spear_tip_y, 66);
-                draw_set_alpha(alpha);
-                draw_set_color(make_color_rgb(35, 125, 220));
-                draw_triangle(spear_tip_x, spear_tip_y, spear_left_x, spear_left_y, spear_back_x, spear_back_y, false);
-                draw_triangle(spear_tip_x, spear_tip_y, spear_back_x, spear_back_y, spear_right_x, spear_right_y, false);
-                draw_set_color(make_color_rgb(110, 205, 250));
-                draw_line_width(spear_back_x, spear_back_y, spear_tip_x, spear_tip_y, 22);
-                draw_set_color(make_color_rgb(225, 250, 255));
-                draw_line_width(
-                    px + lengthdir_x(17, fall_angle + 90), py + lengthdir_y(17, fall_angle + 90),
-                    spear_tip_x, spear_tip_y, 8);
+                // 冰棱外缘：细冷雾只托出轮廓，不再使用整根粗光柱。
+                draw_set_alpha(alpha*0.13);
+                draw_set_color(make_color_rgb(105,205,250));
+                draw_line_width(ff_tail_x,ff_tail_y,ff_tip_x,ff_tip_y,34);
 
-                // 两侧不对称的晶体切面。
-                draw_set_color(make_color_rgb(80, 185, 245));
-                draw_line_width(
-                    spear_back_x + lengthdir_x(42, fall_angle + 90), spear_back_y + lengthdir_y(42, fall_angle + 90),
-                    spear_tip_x + lengthdir_x(28, fall_angle + 90), spear_tip_y + lengthdir_y(28, fall_angle + 90), 7);
-                draw_set_color(make_color_rgb(195, 240, 255));
-                draw_line_width(
-                    spear_back_x + lengthdir_x(30, fall_angle - 90), spear_back_y + lengthdir_y(30, fall_angle - 90),
-                    spear_tip_x + lengthdir_x(18, fall_angle - 90), spear_tip_y + lengthdir_y(18, fall_angle - 90), 4);
+                // 主晶体分成冷蓝侧面与近白主切面，尖端明确、尾部收窄。
+                draw_set_alpha(alpha*0.94);
+                draw_set_color(make_color_rgb(55,145,215));
+                draw_triangle(ff_tip_x,ff_tip_y,ff_lx,ff_ly,ff_tail_x,ff_tail_y,false);
+                draw_set_color(make_color_rgb(105,195,235));
+                draw_triangle(ff_tip_x,ff_tip_y,ff_tail_x,ff_tail_y,ff_rx,ff_ry,false);
+                draw_set_color(make_color_rgb(205,242,255));
+                draw_triangle(ff_tip_x,ff_tip_y,
+                    px+lengthdir_x(7,ff_perp),py+lengthdir_y(7,ff_perp),
+                    ff_tail_x+lengthdir_x(5,ff_perp),ff_tail_y+lengthdir_y(5,ff_perp),false);
 
-                // 环绕枪身旋转的碎晶与冷色粒子。
-                for (var falling_ice = 0; falling_ice < 7; falling_ice++)
+                // 一条偏心的晶脊和两道短切面，制造折射，而不是叠很多同类碎片。
+                draw_set_color(c_white);
+                draw_line_width(px+lengthdir_x(10,ff_perp),py+lengthdir_y(10,ff_perp),
+                    ff_tip_x,ff_tip_y,2.6);
+                draw_set_color(make_color_rgb(145,220,250));
+                draw_line_width(ff_tail_x+lengthdir_x(18,ff_perp),ff_tail_y+lengthdir_y(18,ff_perp),
+                    px+lengthdir_x(18,ff_perp),py+lengthdir_y(18,ff_perp),2);
+                draw_line_width(px-lengthdir_x(15,ff_perp),py-lengthdir_y(15,ff_perp),
+                    ff_tip_x-lengthdir_x(23,ff_perp),ff_tip_y-lengthdir_y(23,ff_perp),1.5);
+
+                // 尖端前方仅留两道错位的薄霜切痕，暗示下坠速度。
+                for(var ff_wake=0;ff_wake<2;ff_wake++)
                 {
-                    var ice_u = falling_ice / 6;
-                    var ice_offset = 30 + ice_u * 180;
-                    var orbit_a = t * 520 + falling_ice * 61;
-                    var orbit_r = 28 + 12 * sin(t * 24 + falling_ice);
-                    var ice_x = px - lengthdir_x(ice_offset, fall_angle)
-                        + lengthdir_x(orbit_r, orbit_a);
-                    var ice_y = py - lengthdir_y(ice_offset, fall_angle)
-                        + lengthdir_y(orbit_r, orbit_a);
-                    var ice_size = 5 + (falling_ice mod 3) * 3;
-                    draw_set_alpha(alpha * (0.55 + 0.35 * sin(t * 20 + falling_ice)));
-                    draw_set_color(make_color_rgb(95, 205, 255));
-                    draw_triangle(
-                        ice_x + lengthdir_x(ice_size * 2, orbit_a),
-                        ice_y + lengthdir_y(ice_size * 2, orbit_a),
-                        ice_x + lengthdir_x(ice_size, orbit_a + 130),
-                        ice_y + lengthdir_y(ice_size, orbit_a + 130),
-                        ice_x + lengthdir_x(ice_size, orbit_a - 130),
-                        ice_y + lengthdir_y(ice_size, orbit_a - 130), false);
-                    draw_set_color(c_white);
-                    draw_circle(ice_x, ice_y, 2, false);
-                }
-
-                // 枪尖前方的风压弧线，强调高速坠落。
-                for (var frost_wake = 0; frost_wake < 3; frost_wake++)
-                {
-                    var wake_offset = 22 + frost_wake * 15;
-                    draw_set_alpha(alpha * 0.48);
-                    draw_set_color(make_color_rgb(125, 220, 255));
+                    var ff_wo=18+ff_wake*13;
+                    draw_set_alpha(alpha*(0.42-ff_wake*0.12));
+                    draw_set_color(ff_wake==0?make_color_rgb(220,248,255):make_color_rgb(105,195,235));
                     draw_line_width(
-                        spear_tip_x - lengthdir_x(wake_offset, fall_angle + 90),
-                        spear_tip_y - lengthdir_y(wake_offset, fall_angle + 90),
-                        spear_tip_x + lengthdir_x(wake_offset, fall_angle + 90),
-                        spear_tip_y + lengthdir_y(wake_offset, fall_angle + 90), 3);
+                        ff_tip_x-lengthdir_x(ff_wo,ff_perp)-lengthdir_x(18,ff_ang),
+                        ff_tip_y-lengthdir_y(ff_wo,ff_perp)-lengthdir_y(18,ff_ang),
+                        ff_tip_x+lengthdir_x(ff_wo,ff_perp)-lengthdir_x(18,ff_ang),
+                        ff_tip_y+lengthdir_y(ff_wo,ff_perp)-lengthdir_y(18,ff_ang),
+                        ff_wake==0?2.2:1.2);
                 }
             }
             else
             {
-                var frost_hit = clamp((t - 0.76) / 0.24, 0, 1);
-                // 落地闪光、三层超大扩散环
-                draw_set_alpha(alpha * (1 - frost_hit * 0.3));
-                draw_set_color(make_color_rgb(40, 140, 255));
-                draw_circle(fx.tx, fx.ty, 18 + frost_hit * 160, true);
-                draw_set_color(make_color_rgb(85, 195, 255));
-                draw_circle(fx.tx, fx.ty, 12 + frost_hit * 110, true);
-                draw_set_color(make_color_rgb(180, 235, 255));
-                draw_circle(fx.tx, fx.ty, 6 + frost_hit * 62, true);
-                draw_set_color(c_white);
-                draw_circle(fx.tx, fx.ty, 4 + frost_hit * 32, true);
+                // 冰棱触地：短促白蓝闪光后，裂纹向不同方向延伸并逐渐冻结。
+                var ff_p=ff_hit_phase;
+                var ff_flash=1-clamp(ff_p*2.4,0,1);
+                draw_set_alpha(alpha*ff_flash*0.72);
+                draw_set_color(make_color_rgb(220,248,255));
+                draw_circle(fx.tx,fx.ty,7+ff_p*17,true);
+                draw_set_alpha(alpha*(1-ff_p)*0.2);
+                draw_set_color(make_color_rgb(85,175,230));
+                draw_circle(fx.tx,fx.ty,14+ff_p*78,false);
 
-                // 18 条冰射线（从 12 加到 18，更密更长）
-                for (var ice_ray = 0; ice_ray < 18; ice_ray++)
+                // 六道长度、方向各异的冰裂隙；每道只带一条短分叉，避免规则放射轮。
+                var ff_dirs=[-164,-111,-48,13,72,139];
+                var ff_lengths=[74,112,88,126,68,101];
+                for(var ff_crack=0;ff_crack<6;ff_crack++)
                 {
-                    var ice_dir = ice_ray * 20;
-                    var ice_ray_len = 55 + frost_hit * 140 + 14 * sin(t * 25 + ice_ray);
-                    draw_set_alpha(alpha * (1 - frost_hit * 0.5));
-                    draw_set_color(make_color_rgb(80, 200, 255));
-                    draw_line_width(
-                        fx.tx + lengthdir_x(16, ice_dir), fx.ty + lengthdir_y(16, ice_dir),
-                        fx.tx + lengthdir_x(ice_ray_len, ice_dir), fx.ty + lengthdir_y(ice_ray_len, ice_dir), 7);
-                    draw_set_color(make_color_rgb(200, 240, 255));
-                    draw_line_width(
-                        fx.tx + lengthdir_x(20, ice_dir), fx.ty + lengthdir_y(20, ice_dir),
-                        fx.tx + lengthdir_x(ice_ray_len * 0.7, ice_dir), fx.ty + lengthdir_y(ice_ray_len * 0.7, ice_dir), 3);
-                    draw_set_color(c_white);
-                    draw_line_width(
-                        fx.tx + lengthdir_x(24, ice_dir), fx.ty + lengthdir_y(24, ice_dir),
-                        fx.tx + lengthdir_x(ice_ray_len * 0.4, ice_dir), fx.ty + lengthdir_y(ice_ray_len * 0.4, ice_dir), 1);
-                }
+                    var ff_a=ff_dirs[ff_crack]+sin(ff_p*90+ff_crack*37)*3;
+                    var ff_l=ff_lengths[ff_crack]*(0.35+ff_p*0.65);
+                    var ff_bend=(ff_crack mod 2==0)?9:-11;
+                    var ff_x1=fx.tx+lengthdir_x(8,ff_a);
+                    var ff_y1=fx.ty+lengthdir_y(8,ff_a);
+                    var ff_x2=fx.tx+lengthdir_x(ff_l*0.56,ff_a)+lengthdir_x(ff_bend,ff_a+90);
+                    var ff_y2=fx.ty+lengthdir_y(ff_l*0.56,ff_a)+lengthdir_y(ff_bend,ff_a+90);
+                    var ff_x3=fx.tx+lengthdir_x(ff_l,ff_a)+lengthdir_x(ff_bend*0.45,ff_a+90);
+                    var ff_y3=fx.ty+lengthdir_y(ff_l,ff_a)+lengthdir_y(ff_bend*0.45,ff_a+90);
+                    draw_set_alpha(alpha*(1-ff_p*0.48));
+                    draw_set_color(make_color_rgb(95,185,230));
+                    draw_line_width(ff_x1,ff_y1,ff_x2,ff_y2,2.6);
+                    draw_line_width(ff_x2,ff_y2,ff_x3,ff_y3,1.7);
+                    draw_set_color(make_color_rgb(215,245,255));
+                    draw_line_width(ff_x1,ff_y1,ff_x2,ff_y2,0.9);
 
-                // 地面冰纹：三道断续六边形边线（加大半径）
-                for (var frost_ring = 0; frost_ring < 4; frost_ring++)
-                {
-                    var ring_r = 52 + frost_ring * 36 + frost_hit * 30;
-                    for (var ring_seg = 0; ring_seg < 6; ring_seg++)
+                    // 只在部分裂隙旁形成细小分叉，像冰层受力后自然延展。
+                    if(ff_crack==1||ff_crack==4)
                     {
-                        var ring_a1 = ring_seg * 60 + 8 + t * 25 + frost_hit * 20;
-                        var ring_a2 = ring_a1 + 50;
-                        draw_set_alpha(alpha * (0.75 - frost_hit * 0.3));
-                        draw_set_color(make_color_rgb(135, 220, 255));
-                        draw_line_width(
-                            fx.tx + lengthdir_x(ring_r, ring_a1), fx.ty + lengthdir_y(ring_r, ring_a1),
-                            fx.tx + lengthdir_x(ring_r, ring_a2), fx.ty + lengthdir_y(ring_r, ring_a2), 4);
+                        var ff_branch_a=ff_a+((ff_crack==1)?-34:39);
+                        draw_set_alpha(alpha*(1-ff_p)*0.72);
+                        draw_set_color(make_color_rgb(160,220,245));
+                        draw_line_width(ff_x2,ff_y2,
+                            ff_x2+lengthdir_x(27*ff_p,ff_branch_a),
+                            ff_y2+lengthdir_y(27*ff_p,ff_branch_a),1.3);
                     }
                 }
-                
-                // 最外圈冲击波淡光（超大范围）
-                draw_set_alpha(alpha * 0.12 * (1 - frost_hit * 0.8));
-                draw_set_color(make_color_rgb(160, 230, 255));
-                draw_circle(fx.tx, fx.ty, frost_hit * 220, false);
+
+                // 命中点凝成一枚低矮冰晶花瓣，只有三片不等长切面，不画大光圈。
+                var ff_bloom=1+ff_p*0.22;
+                for(var ff_pet=0;ff_pet<3;ff_pet++)
+                {
+                    var ff_pa=ff_pet*120-22;
+                    var ff_pl=24+ff_pet*8;
+                    var ff_base_x=fx.tx+lengthdir_x(5,ff_pa);
+                    var ff_base_y=fx.ty+lengthdir_y(5,ff_pa);
+                    var ff_tip2_x=fx.tx+lengthdir_x(ff_pl*ff_bloom,ff_pa);
+                    var ff_tip2_y=fx.ty+lengthdir_y(ff_pl*ff_bloom,ff_pa);
+                    var ff_side_x=fx.tx+lengthdir_x(10,ff_pa+90);
+                    var ff_side_y=fx.ty+lengthdir_y(10,ff_pa+90);
+                    draw_set_alpha(alpha*(1-ff_p*0.55));
+                    draw_set_color(make_color_rgb(105,190,230));
+                    draw_triangle(ff_base_x,ff_base_y,ff_tip2_x,ff_tip2_y,ff_side_x,ff_side_y,false);
+                    draw_set_color(make_color_rgb(225,248,255));
+                    draw_line_width(ff_base_x,ff_base_y,ff_tip2_x,ff_tip2_y,1.5);
+                }
             }
         }
         break;
-
 
         case "ignite":
         {
