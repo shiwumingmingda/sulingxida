@@ -3709,31 +3709,85 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         break;
 
         case "wind_step":
+        {
+            // 风步：轻快的羽状气流掠过身体，保持向前疾行的感觉。
+            var step_p = clamp(t, 0, 1);
+            for (var step_i = 0; step_i < 7; step_i++)
+            {
+                var step_a = step_i * 51 + step_p * 230;
+                var step_x = fx.tx + lengthdir_x(66 + (step_i mod 3) * 15, step_a);
+                var step_y = fx.ty - 12 + lengthdir_y(48 + (step_i mod 2) * 12, step_a);
+                var step_tx = step_x + lengthdir_x(43, step_a + 105);
+                var step_ty = step_y + lengthdir_y(29, step_a + 105);
+                draw_set_alpha(alpha * (1 - step_p * 0.25) * 0.72);
+                draw_set_color(make_color_rgb(75, 205, 230));
+                draw_line_width(step_x, step_y, step_tx, step_ty, 8);
+                draw_set_color(c_white);
+                draw_line_width(step_x, step_y, step_tx, step_ty, 2.4);
+            }
+        }
+        break;
+
         case "wind_return":
         {
-            // 风步/风回：多道羽状气流掠过身体，方向随动作前后翻转。
-            var gust_dir = (fx.kind == "wind_step") ? -1 : 1;
-            var gust_p = clamp(t, 0, 1);
-            // 风回的气流中心上移至胸口，并拉成长椭圆覆盖头部、肩膀与腿部，不再堆在裙摆附近。
-            var gust_cy=fx.ty-82;
-            for (var gust_i = 0; gust_i < 9; gust_i++)
+            // 风回：风不再绕着上半身，而是在脚下形成一圈贴地旋转的回风。
+            var return_p = clamp(t, 0, 1);
+            var return_fade = 1 - clamp((return_p - 0.78) / 0.22, 0, 1);
+            var return_cy = fx.ty + 96;
+            var return_spin = return_p * 720;
+
+            // 三道低矮、宽阔的风环；用连续弧段绘制，避免竖长条和竖椭圆。
+            for (var return_ring = 0; return_ring < 3; return_ring++)
             {
-                var gust_a = gust_i * 40 + gust_p * 210 * gust_dir;
-                var gust_rx = 62 + (gust_i mod 3) * 24;
-                var gust_ry = 94 + (gust_i mod 3) * 20;
-                var gust_x = fx.tx + lengthdir_x(gust_rx, gust_a);
-                var gust_y = gust_cy + lengthdir_y(gust_ry, gust_a);
-                var gust_tail_x = gust_x + lengthdir_x(58, gust_a + 115 * gust_dir);
-                var gust_tail_y = gust_y + lengthdir_y(42, gust_a + 115 * gust_dir);
-                draw_set_alpha(alpha * (1 - gust_p * 0.28));
-                draw_set_color(make_color_rgb(75, 205, 230));
-                draw_line_width(gust_x, gust_y, gust_tail_x, gust_tail_y, 12);
-                draw_set_color(c_white);
-                draw_line_width(gust_x, gust_y, gust_tail_x, gust_tail_y, 3.5);
+                var return_rx = 88 + return_ring * 23;
+                var return_ry = 13 + return_ring * 4;
+                var return_prev_x = fx.tx + lengthdir_x(return_rx, return_spin);
+                var return_prev_y = return_cy + lengthdir_y(return_ry, return_spin);
+                for (var return_seg = 1; return_seg <= 32; return_seg++)
+                {
+                    var return_a = return_spin + return_seg * 11.25;
+                    var return_wobble = sin(return_a * 2 + return_ring * 70) * 3;
+                    var return_x = fx.tx + lengthdir_x(return_rx + return_wobble, return_a);
+                    var return_y = return_cy + lengthdir_y(return_ry + return_wobble * 0.35, return_a);
+                    draw_set_alpha(alpha * return_fade * (0.42 + return_ring * 0.12));
+                    draw_set_color(return_ring == 1 ? make_color_rgb(85, 210, 235) : make_color_rgb(145, 235, 245));
+                    draw_line_width(return_prev_x, return_prev_y, return_x, return_y, 8 - return_ring);
+                    draw_set_alpha(alpha * return_fade * 0.78);
+                    draw_set_color(c_white);
+                    draw_line_width(return_prev_x, return_prev_y, return_x, return_y, 1.8);
+                    return_prev_x = return_x;
+                    return_prev_y = return_y;
+                }
             }
-            draw_set_alpha(alpha * 0.28);
-            draw_set_color(make_color_rgb(100, 225, 245));
-            draw_ellipse(fx.tx-72, gust_cy-112, fx.tx+72, gust_cy+112, true);
+
+            // 两股风舌沿地面反向卷入，再从另一侧甩出，明确表现旋转方向。
+            for (var return_stream = 0; return_stream < 2; return_stream++)
+            {
+                var return_phase = return_spin + return_stream * 180;
+                var return_last_x = fx.tx + lengthdir_x(132, return_phase);
+                var return_last_y = return_cy + lengthdir_y(25, return_phase);
+                for (var return_part = 1; return_part <= 16; return_part++)
+                {
+                    var return_u = return_part / 16;
+                    var return_a2 = return_phase + return_u * 145;
+                    var return_r2 = lerp(132, 48, return_u);
+                    var return_x2 = fx.tx + lengthdir_x(return_r2, return_a2);
+                    var return_y2 = return_cy + lengthdir_y(25 * (1 - return_u) + 5, return_a2);
+                    draw_set_alpha(alpha * return_fade * 0.62);
+                    draw_set_color(make_color_rgb(75, 195, 225));
+                    draw_line_width(return_last_x, return_last_y, return_x2, return_y2, 10 - return_u * 4);
+                    draw_set_alpha(alpha * return_fade * 0.82);
+                    draw_set_color(c_white);
+                    draw_line_width(return_last_x, return_last_y, return_x2, return_y2, 2.1);
+                    return_last_x = return_x2;
+                    return_last_y = return_y2;
+                }
+            }
+
+            // 脚边扬起一层薄薄的风尘光雾，主体仍是横向旋转风环。
+            draw_set_alpha(alpha * return_fade * 0.16);
+            draw_set_color(make_color_rgb(95, 220, 240));
+            draw_ellipse(fx.tx - 112, return_cy - 8, fx.tx + 112, return_cy + 8, true);
         }
         break;
 
