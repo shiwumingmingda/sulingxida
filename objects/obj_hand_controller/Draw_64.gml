@@ -400,57 +400,8 @@ if (selection_active)
     switch (selection_action.kind)
     {
         case "fireball_aoe": select_title = "选择一张【火球】消耗"; break;
-        case "wind_shield":
-        {
-            // 凝盾：数片弯月形风刃在身前交叠，形成有缺口的扇面护盾。
-            var shield_p=clamp(t,0,1);
-            var shield_fade=clamp((shield_p-0.78)/0.22,0,1);
-            var shield_cols=[make_color_rgb(35,125,180),make_color_rgb(65,190,215),
-                make_color_rgb(145,230,230),make_color_rgb(225,250,245)];
-            for (var shield_i=0;shield_i<5;shield_i++)
-            {
-                var shield_center=-68+shield_i*34;
-                var shield_sweep=sin(shield_p*11+shield_i*1.7)*9;
-                var shield_radius=67+(shield_i mod 3)*9;
-                var shield_prev_x=fx.tx+lengthdir_x(shield_radius,shield_center-15+shield_sweep);
-                var shield_prev_y=fx.ty-10+lengthdir_y(shield_radius*0.66,shield_center-15+shield_sweep);
-                for (var shield_j=1;shield_j<=7;shield_j++)
-                {
-                    var shield_u=shield_j/7;
-                    var shield_a=shield_center-15+shield_u*31+shield_sweep;
-                    var shield_r=shield_radius+sin(shield_u*pi)*10;
-                    var shield_x=fx.tx+lengthdir_x(shield_r,shield_a);
-                    var shield_y=fx.ty-10+lengthdir_y(shield_r*0.66,shield_a);
-                    draw_set_alpha(alpha*(1-shield_fade)*0.22);
-                    draw_set_color(shield_cols[shield_i mod 4]);
-                    draw_line_width(shield_prev_x,shield_prev_y,shield_x,shield_y,10+(shield_i mod 2)*3);
-                    draw_set_alpha(alpha*(1-shield_fade)*0.86);
-                    draw_set_color(shield_cols[(shield_i+1) mod 4]);
-                    draw_line_width(shield_prev_x,shield_prev_y,shield_x,shield_y,3.2);
-                    draw_set_color(c_white);
-                    if (shield_j mod 2==0)
-                        draw_line_width(shield_prev_x+1,shield_prev_y-1,shield_x,shield_y,0.9);
-                    shield_prev_x=shield_x;
-                    shield_prev_y=shield_y;
-                }
-                draw_set_alpha(alpha*(1-shield_fade)*0.9);
-                draw_set_color(c_white);
-                draw_circle(shield_prev_x,shield_prev_y,1.5+(shield_i mod 2),false);
-            }
-            // 护盾内侧几道反向回旋细丝，显示气流正在交织。
-            for (var shield_k=0;shield_k<4;shield_k++)
-            {
-                var shield_y=fx.ty-26+shield_k*17+sin(t*19+shield_k)*4;
-                draw_set_alpha(alpha*(1-shield_fade)*0.58);
-                draw_set_color(shield_cols[(shield_k+2) mod 4]);
-                draw_line_width(fx.tx-37+shield_k*4,shield_y,
-                    fx.tx+12+shield_k*5,shield_y-10+sin(t*13+shield_k)*5,1.4);
-            }
-        }
-        break;
-
-
-        case "wind_feather": select_title = "选择一张【风刃】消耗"; break;
+        case "wind_shield": select_title = "选择一张【风刃】消耗"; break;
+                case "wind_feather": select_title = "选择一张【风刃】消耗"; break;
         case "convert_rockshield": select_title = "选择一张手牌，将其变为【岩盾】"; break;
         case "compress": select_title = "选择一张初始牌消耗"; break;
         case "topdeck_draw_three": select_title = "选择一张手牌置入牌堆顶"; break;
