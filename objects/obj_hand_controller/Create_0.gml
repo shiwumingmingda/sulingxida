@@ -201,10 +201,14 @@ card_vfx = [];
 var battle_bg_layer = layer_get_id("Background");
 if (battle_bg_layer != -1)
 {
-    layer_background_sprite(battle_bg_layer, Sprite6);
-    layer_background_stretch(battle_bg_layer, false);
-    layer_background_htiled(battle_bg_layer, false);
-    layer_background_vtiled(battle_bg_layer, false);
+    var battle_bg_element = layer_background_get_id(battle_bg_layer);
+    if (battle_bg_element != -1)
+    {
+        layer_background_sprite(battle_bg_element, Sprite6);
+        layer_background_stretch(battle_bg_element, false);
+        layer_background_htiled(battle_bg_element, false);
+        layer_background_vtiled(battle_bg_element, false);
+    }
 }
 // 吟唱禁咒：先完整播放法阵展开，再开放四选一。
 forbidden_discover_pending = false;
@@ -264,10 +268,14 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
         var blizzard_bg_layer = layer_get_id("Background");
         if (blizzard_bg_layer != -1)
         {
-            layer_background_sprite(blizzard_bg_layer, Spr_fengxuehuxiaodehanzai);
-            layer_background_stretch(blizzard_bg_layer, true);
-            layer_background_htiled(blizzard_bg_layer, false);
-            layer_background_vtiled(blizzard_bg_layer, false);
+            var blizzard_bg_element = layer_background_get_id(blizzard_bg_layer);
+            if (blizzard_bg_element != -1)
+            {
+                layer_background_sprite(blizzard_bg_element, Spr_fengxuehuxiaodehanzai);
+                layer_background_stretch(blizzard_bg_element, true);
+                layer_background_htiled(blizzard_bg_element, false);
+                layer_background_vtiled(blizzard_bg_element, false);
+            }
         }
     }
 
