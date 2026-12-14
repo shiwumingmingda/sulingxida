@@ -327,6 +327,9 @@ four_starters_count = 4;
 
 // 每场战斗每张永久状态牌只登记一次，避免能力重复叠加。
 battle_permanent_cards = [];
+forbidden_storm_active = false;
+forbidden_storm_damage = 0;
+forbidden_frost_turns = 0;
 battle_permanent_card_seen = function(_card_id)
 {
     for (var pci = 0; pci < array_length(battle_permanent_cards); pci++)
@@ -1228,6 +1231,9 @@ shuffle_into_deck = function(_card_obj)
 // 战斗结束时调用：把卡牌全部恢复成战斗开始时的样子
 reset_cards_to_battle_start = function()
 {
+    forbidden_storm_active = false;
+    forbidden_storm_damage = 0;
+    forbidden_frost_turns = 0;
 	countdowns = [];
     countdown_fire_queue = [];
     countdown_fire_delay = 0;
@@ -1301,6 +1307,7 @@ for (var ci = 1; ci <= 4; ci++)
 
     if (instance_exists(cc))
     {
+        cc.armor_general_permanent = 0;
         clear_status(cc, StatusType.RESONANCE);
         clear_status(cc, StatusType.STRENGTH);
         clear_status(cc, StatusType.DEXTERITY);
@@ -1943,8 +1950,15 @@ pick_discover = function(_chosen)
         }
     }
 
+    // 禁咒选项不是加入手牌，而是在选中时立即结算其专属效果。
+    if (discover_tag == "forbidden_spell")
+    {
+        var forbidden_spell_enemy = (array_length(enemies) > 0) ? enemies[0] : noone;
+        card_play_effects(_chosen, char_1, forbidden_spell_enemy);
+        with (_chosen) instance_destroy();
+    }
     // 手牌已满时，选中的牌进入弃牌堆，避免发现界面突破手牌上限
-    if (array_length(hand) >= max_hand_size)
+    else if (array_length(hand) >= max_hand_size)
     {
         discard_pile[array_length(discard_pile)] = card_entry_from_instance(_chosen);
         with (_chosen) instance_destroy();
