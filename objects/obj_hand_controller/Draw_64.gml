@@ -1703,26 +1703,126 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "frost_shatter":
         {
-            var shatter_fall = clamp(t / 0.62, 0, 1);
-            var shatter_x = lerp(fx.sx, fx.tx, shatter_fall);
-            var shatter_y = lerp(fx.sy, fx.ty, shatter_fall);
-            var shard_dir = point_direction(fx.sx, fx.sy, fx.tx, fx.ty);
-            draw_set_alpha(alpha);
-            draw_set_color(make_color_rgb(80, 205, 255));
-            draw_line_width(shatter_x, shatter_y, shatter_x + lengthdir_x(70, shard_dir), shatter_y + lengthdir_y(70, shard_dir), 18);
-            draw_set_color(c_white);
-            draw_line_width(shatter_x, shatter_y, shatter_x + lengthdir_x(55, shard_dir), shatter_y + lengthdir_y(55, shard_dir), 6);
-            if (t > 0.58)
+            // 霜碎：一枚有厚度的冰晶从高处坠落，命中后沿冰面崩裂。
+            var shatter_fall = clamp(t / 0.58, 0, 1);
+            var shatter_ease = shatter_fall * shatter_fall * (3 - 2 * shatter_fall);
+            var shatter_x = lerp(fx.sx, fx.tx, shatter_ease);
+            var shatter_y = lerp(fx.sy, fx.ty, shatter_ease);
+            var shatter_angle = point_direction(fx.sx, fx.sy, fx.tx, fx.ty);
+            var shatter_len = 72;
+            var shatter_w = 21;
+
+            if (t < 0.62)
             {
-                var shatter_p = clamp((t - 0.58) / 0.42, 0, 1);
-                draw_set_color(make_color_rgb(70, 190, 255));
-                draw_circle(fx.tx, fx.ty, 24 + shatter_p * 90, true);
-                for (var shatter_i = 0; shatter_i < 10; shatter_i++)
+                // 冰晶主脊与两侧切面，不用单一粗光束代替晶体。
+                var shard_tip_x = shatter_x + lengthdir_x(shatter_len, shatter_angle);
+                var shard_tip_y = shatter_y + lengthdir_y(shatter_len, shatter_angle);
+                var shard_left_x = shatter_x + lengthdir_x(shatter_w, shatter_angle + 90);
+                var shard_left_y = shatter_y + lengthdir_y(shatter_w, shatter_angle + 90);
+                var shard_right_x = shatter_x + lengthdir_x(shatter_w, shatter_angle - 90);
+                var shard_right_y = shatter_y + lengthdir_y(shatter_w, shatter_angle - 90);
+                var shard_back_x = shatter_x - lengthdir_x(30, shatter_angle);
+                var shard_back_y = shatter_y - lengthdir_y(30, shatter_angle);
+
+                draw_set_alpha(alpha * 0.28);
+                draw_set_color(make_color_rgb(65, 175, 245));
+                draw_line_width(shatter_x - lengthdir_x(48, shatter_angle),
+                    shatter_y - lengthdir_y(48, shatter_angle), shard_tip_x, shard_tip_y, 22);
+                draw_set_alpha(alpha);
+                draw_set_color(make_color_rgb(65, 155, 220));
+                draw_triangle(shard_left_x, shard_left_y, shard_tip_x, shard_tip_y,
+                    shard_back_x, shard_back_y, false);
+                draw_set_color(make_color_rgb(145, 220, 250));
+                draw_triangle(shard_right_x, shard_right_y, shard_tip_x, shard_tip_y,
+                    shard_back_x, shard_back_y, false);
+                draw_set_color(make_color_rgb(225, 250, 255));
+                draw_line_width(shard_back_x, shard_back_y, shard_tip_x, shard_tip_y, 3);
+                draw_line_width(shard_x - lengthdir_x(7, shatter_angle + 90),
+                    shard_y - lengthdir_y(7, shatter_angle + 90),
+                    shard_tip_x, shard_tip_y, 2);
+
+                // 两侧短促气流与冰屑，强调高速下坠。
+                for (var shatter_trail = 0; shatter_trail < 5; shatter_trail++)
                 {
-                    var shatter_a = shatter_i * 36 + 18;
-                    draw_line_width(fx.tx + lengthdir_x(12, shatter_a), fx.ty + lengthdir_y(12, shatter_a),
-                        fx.tx + lengthdir_x(30 + shatter_p * 76, shatter_a), fx.ty + lengthdir_y(30 + shatter_p * 76, shatter_a), 6);
+                    var trail_side = (shatter_trail mod 2 == 0) ? 1 : -1;
+                    var trail_back = 38 + shatter_trail * 12;
+                    var trail_side_offset = 25 + (shatter_trail mod 3) * 12;
+                    var trail_x1 = shatter_x - lengthdir_x(trail_back, shatter_angle)
+                        + lengthdir_x(trail_side_offset * trail_side, shatter_angle + 90);
+                    var trail_y1 = shatter_y - lengthdir_y(trail_back, shatter_angle)
+                        + lengthdir_y(trail_side_offset * trail_side, shatter_angle + 90);
+                    draw_set_alpha(alpha * (0.55 - shatter_trail * 0.07));
+                    draw_set_color(make_color_rgb(145, 220, 250));
+                    draw_line_width(trail_x1, trail_y1,
+                        trail_x1 - lengthdir_x(24, shatter_angle),
+                        trail_y1 - lengthdir_y(24, shatter_angle), 2);
                 }
+            }
+
+            if (t > 0.56)
+            {
+                var shatter_p = clamp((t - 0.56) / 0.44, 0, 1);
+                var shatter_burst = 1 - power(1 - shatter_p, 2);
+                var shatter_fade = 1 - shatter_p * 0.72;
+
+                // 冰面裂纹先向外蔓延，再由裂纹边缘崩出不规则冰片。
+                draw_set_alpha(alpha * 0.75 * shatter_fade);
+                draw_set_color(make_color_rgb(80, 185, 235));
+                for (var crack_i = 0; crack_i < 9; crack_i++)
+                {
+                    var crack_a = crack_i * 40 + 7;
+                    var crack_r1 = 8 + shatter_burst * 20;
+                    var crack_r2 = 28 + shatter_burst * 86;
+                    var crack_mid = crack_r1 + (crack_r2 - crack_r1) * 0.58;
+                    var crack_bend = (crack_i mod 2 == 0) ? 11 : -9;
+                    var crack_x1 = fx.tx + lengthdir_x(crack_r1, crack_a);
+                    var crack_y1 = fx.ty + lengthdir_y(crack_r1 * 0.52, crack_a);
+                    var crack_xm = fx.tx + lengthdir_x(crack_mid, crack_a + crack_bend);
+                    var crack_ym = fx.ty + lengthdir_y(crack_mid * 0.52, crack_a + crack_bend);
+                    var crack_x2 = fx.tx + lengthdir_x(crack_r2, crack_a);
+                    var crack_y2 = fx.ty + lengthdir_y(crack_r2 * 0.52, crack_a);
+                    draw_line_width(crack_x1, crack_y1, crack_xm, crack_ym, 3);
+                    draw_line_width(crack_xm, crack_ym, crack_x2, crack_y2, 2);
+                    draw_set_color(make_color_rgb(195, 240, 255));
+                    draw_line_width(crack_x1, crack_y1, crack_xm, crack_ym, 1);
+                    draw_set_color(make_color_rgb(80, 185, 235));
+                }
+
+                for (var shatter_piece = 0; shatter_piece < 11; shatter_piece++)
+                {
+                    var piece_a = shatter_piece * 32.727 + 13;
+                    var piece_dist = 22 + shatter_burst * (48 + (shatter_piece mod 4) * 12);
+                    var piece_x = fx.tx + lengthdir_x(piece_dist, piece_a);
+                    var piece_y = fx.ty + lengthdir_y(piece_dist * 0.58, piece_a);
+                    var piece_size = (8 + (shatter_piece mod 3) * 4) * (1 - shatter_p * 0.22);
+                    var piece_tip_x = piece_x + lengthdir_x(piece_size * 1.8, piece_a + 18);
+                    var piece_tip_y = piece_y + lengthdir_y(piece_size * 1.8, piece_a + 18);
+                    var piece_back_x = piece_x - lengthdir_x(piece_size, piece_a + 90);
+                    var piece_back_y = piece_y - lengthdir_y(piece_size * 0.55, piece_a + 90);
+                    var piece_front_x = piece_x + lengthdir_x(piece_size, piece_a + 90);
+                    var piece_front_y = piece_y + lengthdir_y(piece_size * 0.55, piece_a + 90);
+                    draw_set_alpha(alpha * shatter_fade);
+                    draw_set_color(make_color_rgb(75, 165, 220));
+                    draw_triangle(piece_back_x, piece_back_y, piece_tip_x, piece_tip_y,
+                        piece_x, piece_y, false);
+                    draw_set_color(make_color_rgb(175, 230, 250));
+                    draw_triangle(piece_x, piece_y, piece_tip_x, piece_tip_y,
+                        piece_front_x, piece_front_y, false);
+                    draw_set_color(make_color_rgb(235, 250, 255));
+                    draw_line_width(piece_x, piece_y, piece_tip_x, piece_tip_y, 1.5);
+                }
+
+                // 中心保留一簇低矮冰晶碎脊，避免只剩一圈抽象光环。
+                var core_h = 34 * (1 - shatter_p * 0.35);
+                draw_set_alpha(alpha * shatter_fade);
+                draw_set_color(make_color_rgb(75, 165, 220));
+                draw_triangle(fx.tx - 20, fx.ty + 8, fx.tx - 5, fx.ty - core_h,
+                    fx.tx + 2, fx.ty + 10, false);
+                draw_set_color(make_color_rgb(155, 220, 245));
+                draw_triangle(fx.tx + 2, fx.ty + 10, fx.tx + 13, fx.ty - core_h * 0.72,
+                    fx.tx + 24, fx.ty + 8, false);
+                draw_set_color(make_color_rgb(235, 250, 255));
+                draw_line_width(fx.tx - 5, fx.ty - core_h, fx.tx + 2, fx.ty + 10, 2);
             }
         }
         break;
