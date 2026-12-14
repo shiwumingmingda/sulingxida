@@ -3393,6 +3393,33 @@ function card_play_effects(_card, _target, _enemy)
         }
         break;
 
+        case 58: case 59: case 60: case 61: case 62: case 63: case 64:
+        {
+            var forbidden_vfx_owner = obj_hand_controller.char_1;
+            if (instance_exists(forbidden_vfx_owner))
+            {
+                var forbidden_vfx_target = forbidden_vfx_owner;
+                if (_card.card_id == 61 || _card.card_id == 62 || _card.card_id == 63)
+                {
+                    if (array_length(obj_hand_controller.enemies) > 0
+                    && instance_exists(obj_hand_controller.enemies[0]))
+                        forbidden_vfx_target = obj_hand_controller.enemies[0];
+                }
+
+                switch (_card.card_id)
+                {
+                    case 58: obj_hand_controller.card_vfx_add("forbidden_construct", forbidden_vfx_owner, forbidden_vfx_owner); break;
+                    case 59: obj_hand_controller.card_vfx_add("forbidden_elements", forbidden_vfx_owner, forbidden_vfx_owner); break;
+                    case 60: obj_hand_controller.card_vfx_add("forbidden_incantation", forbidden_vfx_owner, forbidden_vfx_owner); break;
+                    case 61: obj_hand_controller.card_vfx_add("forbidden_solar_breath", forbidden_vfx_target, forbidden_vfx_owner); break;
+                    case 62: obj_hand_controller.card_vfx_add("forbidden_storm", forbidden_vfx_target, forbidden_vfx_owner); break;
+                    case 63: obj_hand_controller.card_vfx_add("forbidden_blizzard", forbidden_vfx_target, forbidden_vfx_owner); break;
+                    case 64: obj_hand_controller.card_vfx_add("forbidden_mountain", forbidden_vfx_owner, forbidden_vfx_owner); break;
+                }
+            }
+        }
+        break;
+
         case 154:
         {
             var dust_owner = obj_hand_controller.char_2;
