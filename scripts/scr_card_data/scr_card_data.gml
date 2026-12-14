@@ -4421,7 +4421,8 @@ function reward_pool(_rarity)
 
         for (var cn = card_range[0]; cn <= card_range[1]; cn++)
         {
-            if (card_rarity(cn) == _rarity && card_get_object(cn) != -1)
+            if (card_rarity(cn) == _rarity && card_get_object(cn) != -1
+            && card_in_pool(cn) && !card_is_unplayable(cn))
             {
                 // 不适用于当前队伍的连携牌不进入奖励池；可用连携牌按三倍权重加入。
                 if (!card_combo_allowed_for_party(cn)) continue;
