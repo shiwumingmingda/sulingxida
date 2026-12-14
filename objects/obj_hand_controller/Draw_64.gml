@@ -4406,7 +4406,7 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
 
     var state_owner = state_fx_draw.owner;
     var state_x = state_owner.x;
-    var state_y = state_owner.y + 76;
+    var state_y = state_owner.y + 18; // 持续状态以角色躯干为中心，不再压在裙摆/脚边。
     var state_t = state_fx_draw.timer * 0.4; // 所有持续状态整体放慢约 2.5 倍，避免高频颤动。
     var state_pulse = (state_fx_draw.pulse > 0)
         ? (state_fx_draw.pulse / 18) * state_fx_draw.pulse_strength : 0;
@@ -4642,7 +4642,7 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
                 var chant_fade = (chant_phase < 0.52) ? 1 : (1 - (chant_phase - 0.52) / 0.20);
                 var chant_x = state_x + chant_offsets_x[chant_i];
                 var chant_y = state_owner.y + chant_offsets_y[chant_i];
-                var chant_size = 7 + (chant_i mod 3) * 1.5;
+                var chant_size = 12 + (chant_i mod 3) * 2.5;
                 var chant_col = chant_cols[chant_i mod 3];
 
                 // 不画圆环或法阵，只让少量细腻的咒文笔画短暂悬浮在空间中。
@@ -4653,13 +4653,13 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
                 draw_set_alpha(0.82 * chant_fade);
                 draw_set_color(chant_glow);
                 draw_line_width(chant_x - chant_size, chant_y + chant_size * 0.25,
-                    chant_x - 1, chant_y - chant_size, 1.35);
+                    chant_x - 1, chant_y - chant_size, 2.4);
                 draw_line_width(chant_x - 1, chant_y - chant_size,
-                    chant_x + chant_size, chant_y + chant_size * 0.15, 1.35);
+                    chant_x + chant_size, chant_y + chant_size * 0.15, 2.4);
                 draw_line_width(chant_x - chant_size * 0.55, chant_y + chant_size * 0.35,
-                    chant_x + chant_size * 0.5, chant_y + chant_size * 0.35, 1.0);
+                    chant_x + chant_size * 0.5, chant_y + chant_size * 0.35, 1.8);
                 draw_line_width(chant_x + chant_size * 0.1, chant_y - chant_size * 0.5,
-                    chant_x + chant_size * 0.1, chant_y + chant_size, 0.9);
+                    chant_x + chant_size * 0.1, chant_y + chant_size, 1.6);
 
                 draw_set_alpha(0.72 * chant_fade);
                 draw_set_color(chant_col);
@@ -4683,7 +4683,7 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
             for (var wind_stream = 0; wind_stream < 4; wind_stream++)
             {
                 var wind_ang = 330 + wind_stream * 79 + sin(state_t * (0.7 + wind_stream * 0.08)) * 13;
-                var wind_len = 25 + (wind_stream mod 3) * 8 + wind_pulse * 7;
+                var wind_len = 42 + (wind_stream mod 3) * 13 + wind_pulse * 12;
                 var wind_x = state_x + lengthdir_x(9 + wind_stream * 5, wind_ang);
                 var wind_yy = wind_y + lengthdir_y(5, wind_ang);
                 _state_paint_stroke(wind_x, wind_yy, wind_ang, wind_len, 24 - wind_stream * 9,
@@ -4697,11 +4697,11 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
                 var feather_ang = 195 + feather_i * 39 + sin(state_t * (0.62 + feather_i * 0.04) + feather_i) * 11;
                 var feather_x = state_x + lengthdir_x(17 + (feather_i mod 3) * 6, feather_ang);
                 var feather_yy = wind_y + lengthdir_y(8 + (feather_i mod 2) * 3, feather_ang);
-                var feather_len = 12 + (feather_i mod 3) * 3 + wind_pulse * 2;
+                var feather_len = 29 + (feather_i mod 3) * 7 + wind_pulse * 5;
                 var feather_col = wind_cols[feather_i mod 4];
 
                 _state_paint_stroke(feather_x, feather_yy, feather_ang - 90, feather_len, 25,
-                    2.1, feather_col, 0.78, 0.6);
+                    4.2, feather_col, 0.86, 0.6);
                 _state_paint_stroke(feather_x, feather_yy, feather_ang + 90, feather_len * 0.72, -22,
                     0.8, state_high, 0.7, -0.4);
                 for (var feather_branch = 0; feather_branch < 2; feather_branch++)
@@ -4710,7 +4710,7 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
                     var branch_x = feather_x + lengthdir_x(feather_len * branch_u, feather_ang - 90);
                     var branch_y = feather_yy + lengthdir_y(feather_len * branch_u, feather_ang - 90);
                     _state_paint_stroke(branch_x, branch_y, feather_ang + (feather_branch == 0 ? 4 : 176),
-                        5 + feather_branch * 2, 14, 0.75, wind_cols[(feather_i + feather_branch + 1) mod 4],
+                        11 + feather_branch * 4, 14, 1.5, wind_cols[(feather_i + feather_branch + 1) mod 4],
                         0.72, 0.2);
                 }
             }
@@ -4736,16 +4736,16 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
             {
                 var focus_ang = state_rot * (focus_i mod 2 == 0 ? 0.35 : -0.28) + focus_i * 120;
                 _state_paint_stroke(state_x + lengthdir_x(5, focus_ang), focus_y + lengthdir_y(2, focus_ang),
-                                    focus_ang + 20, 29 - focus_i * 3, 58, 2.2 - focus_i * 0.35,
+                                    focus_ang + 20, 46 - focus_i * 5, 58, 3.6 - focus_i * 0.45,
                                     state_color, 0.68, focus_i * 0.55);
             }
-            _state_paint_stroke(state_x, focus_y, 90, 13, 10, 1.5, state_high, 0.95, 0.1);
+            _state_paint_stroke(state_x, focus_y, 90, 24, 18, 2.8, state_high, 0.95, 0.1);
             draw_set_alpha(0.28 + state_pulse * 0.2);
             draw_set_color(state_color);
-            draw_circle(state_x, focus_y, 7 + state_breathe * 2 + state_pulse * 2, false);
+            draw_circle(state_x, focus_y, 13 + state_breathe * 3 + state_pulse * 3, false);
             draw_set_alpha(0.9);
             draw_set_color(state_high);
-            draw_circle(state_x, focus_y, 2.0 + state_pulse, false);
+            draw_circle(state_x, focus_y, 4.2 + state_pulse * 1.4, false);
         }
         break;
 
