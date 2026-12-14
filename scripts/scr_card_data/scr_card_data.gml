@@ -1899,8 +1899,10 @@ break;
                 case "four_starters":
                 {
                     var four_pool = [card_get_object(1), card_get_object(2), card_get_object(3), card_get_object(4)];
-                    obj_hand_controller.request_discover(four_pool, 4);
-                    obj_hand_controller.request_discover(four_pool, 4);
+                    obj_hand_controller.four_starters_pool = four_pool;
+                    obj_hand_controller.four_starters_count = 4;
+                    obj_hand_controller.four_starters_timer = 60;
+                    obj_hand_controller.four_starters_pending = true;
                 }
                 break;
 
