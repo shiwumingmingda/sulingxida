@@ -3254,7 +3254,9 @@ function card_play_effects(_card, _target, _enemy)
                     case 39: case 43: obj_hand_controller.card_vfx_add("countdown_magic", extra_owner); break;
                     case 46: obj_hand_controller.card_vfx_add("compress_card", extra_owner); break;
                     case 44: obj_hand_controller.card_vfx_add("wind_garden", extra_owner); break;
-                    case 47: case 48: case 51: obj_hand_controller.card_vfx_add("hearth_light", extra_owner); break;
+                    case 47: obj_hand_controller.card_vfx_add("homeward_flame", extra_owner); break;
+                    case 48: obj_hand_controller.card_vfx_add("candle_flame", extra_owner); break;
+                    case 51: obj_hand_controller.card_vfx_add("star_spark", extra_owner); break;
                 }
             }
         }
