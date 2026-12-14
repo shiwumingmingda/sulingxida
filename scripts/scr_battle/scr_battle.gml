@@ -27,17 +27,29 @@ function armor_absorb(_target, _name, _dmg)
 
     var have = variable_instance_get(_target, _name);
     var used = min(have, _dmg);
-
     variable_instance_set(_target, _name, have - used);
 
-    return _dmg - used;
+    var remaining_damage = _dmg - used;
+    // 土石山脉的投影：永久护甲与普通护甲分开存储，普通护甲耗尽后才消耗永久护甲。
+    if (_name == "armor_general" && remaining_damage > 0
+    && variable_instance_exists(_target, "armor_general_permanent"))
+    {
+        var permanent_have = _target.armor_general_permanent;
+        var permanent_used = min(permanent_have, remaining_damage);
+        _target.armor_general_permanent -= permanent_used;
+        remaining_damage -= permanent_used;
+    }
+
+    return remaining_damage;
 }
 // 单位当前所有护甲的总和
 function unit_armor_total(_u)
 {
     if (!variable_instance_exists(_u, "armor_general")) return 0;
 
-    return _u.armor_general + _u.armor_physical + _u.armor_magic;
+    var permanent_general = variable_instance_exists(_u, "armor_general_permanent")
+        ? _u.armor_general_permanent : 0;
+    return _u.armor_general + permanent_general + _u.armor_physical + _u.armor_magic;
 }
 // 造成伤害：先扣对应类型的护甲 → 再扣通用护甲 → 最后扣血
 function deal_damage(_target, _amount, _dtype)
@@ -88,6 +100,11 @@ function deal_damage(_target, _amount, _dtype)
         if (get_status(_target, StatusType.ROCK_WALL) > 0) guard_armor *= 2;
         add_armor(_target, ArmorType.GENERAL, guard_armor);
     }
+
+    // 禁咒寒灾：所有敌人受到的伤害翻倍；全局持续回合数由玩家回合开始时递减。
+    if (!is_friend_target && instance_exists(obj_hand_controller)
+    && obj_hand_controller.forbidden_frost_turns > 0)
+        _amount *= 2;
 
     // 脆弱：受到的伤害提高50%，向下取整；状态层数由回合开始时递减。
     if (get_status(_target, StatusType.VULNERABLE) > 0)
@@ -191,6 +208,16 @@ enum ArmorType
     MAGIC
 }
 
+// 给友方角色增加不会在回合开始时消失的通用护甲。
+function add_permanent_armor(_target, _amount)
+{
+    if (!instance_exists(_target) || _amount <= 0) return;
+    if (!variable_instance_exists(_target, "armor_general_permanent"))
+        _target.armor_general_permanent = 0;
+    _target.armor_general_permanent += _amount;
+    spawn_float_text(_target, "+" + string(_amount) + " 永久护甲", make_color_rgb(205, 220, 255));
+}
+
 // 给角色增加护甲
 function add_armor(_target, _type, _amount)
 {
@@ -285,14 +312,16 @@ function heal_hp(_target, _amount)
 // 画单位的护甲条（三种护甲共用一条）；没有护甲不画，返回是否画了
 function draw_unit_armor_bar(_u, _x, _y, _w, _h)
 {
-    var total = _u.armor_general + _u.armor_physical + _u.armor_magic;
+    var permanent_general = variable_instance_exists(_u, "armor_general_permanent")
+        ? _u.armor_general_permanent : 0;
+    var total = _u.armor_general + permanent_general + _u.armor_physical + _u.armor_magic;
 
     if (total <= 0) return false;
 
     draw_set_color(make_color_rgb(55, 55, 55));
     draw_rectangle(_x, _y, _x + _w, _y + _h, false);
 
-    var vals = [_u.armor_general, _u.armor_physical, _u.armor_magic];
+    var vals = [_u.armor_general + permanent_general, _u.armor_physical, _u.armor_magic];
     var cols = [c_white, make_color_rgb(240, 200, 60), make_color_rgb(160, 90, 220)];
     var tcols = [c_black, c_black, c_white];
     var seg_x = _x;
