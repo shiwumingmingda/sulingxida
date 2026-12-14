@@ -1882,7 +1882,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             var surge_fade = clamp((surge_p - 0.78) / 0.22, 0, 1);
             var surge_x = fx.tx;
             var surge_y = fx.ty - 24;
-            var surge_r = lerp(8, 76, surge_burst);
+            var surge_r = lerp(14, 112, surge_burst);
             for (var surge_i = 0; surge_i < 4; surge_i++)
             {
                 var surge_a = surge_i * 90 + 45;
@@ -1890,38 +1890,53 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 var surge_ey = surge_y + lengthdir_y(surge_r * 0.72, surge_a);
                 draw_set_alpha(alpha * (1 - surge_fade) * 0.72);
                 draw_set_color(make_color_rgb(255, 135, 55));
-                draw_line_width(surge_x, surge_y, surge_ex, surge_ey, 4);
+                draw_line_width(surge_x, surge_y, surge_ex, surge_ey, 8);
                 draw_set_color(make_color_rgb(255, 225, 145));
-                draw_circle(surge_ex, surge_ey, 5 + sin(t * 20 + surge_i) * 2, false);
+                draw_circle(surge_ex, surge_ey, 9 + sin(t * 20 + surge_i) * 3, false);
             }
             draw_set_alpha(alpha * (1 - surge_fade) * 0.42);
             draw_set_color(make_color_rgb(255, 115, 35));
             draw_circle(surge_x, surge_y, surge_r + 12, true);
             draw_set_alpha(alpha * (1 - surge_fade));
             draw_set_color(make_color_rgb(255, 205, 105));
-            draw_circle(surge_x, surge_y, 10 + sin(t * 24) * 3, false);
+            draw_circle(surge_x, surge_y, 18 + sin(t * 24) * 5, false);
             draw_set_color(c_white);
-            draw_circle(surge_x, surge_y, 4, false);
+            draw_circle(surge_x, surge_y, 7, false);
         }
         break;
 
         case "element_ember":
         {
-            // 元素余烬：不同颜色的微小火种留在角色周围，逐渐升空。
+            // 元素余烬：数簇清晰可见的火焰/冰焰/灵焰沿角色全身升腾，不再用小点代替主体。
             var ember_p = clamp(t, 0, 1);
             var ember_fade = clamp((ember_p - 0.78) / 0.22, 0, 1);
-            for (var ember_i = 0; ember_i < 12; ember_i++)
+            for (var ember_i = 0; ember_i < 8; ember_i++)
             {
-                var ember_a = ember_i * 30 + ember_p * 42;
-                var ember_r = 30 + (ember_i mod 4) * 16;
+                var ember_a = ember_i * 45 + ember_p * 38;
+                var ember_r = 58 + (ember_i mod 4) * 18;
                 var ember_x = fx.tx + lengthdir_x(ember_r, ember_a);
-                var ember_y = fx.ty + 24 - ember_p * (28 + (ember_i mod 3) * 9)
-                    + lengthdir_y(ember_r * 0.45, ember_a);
+                var ember_y = fx.ty - 18 - ember_p * (48 + (ember_i mod 3) * 13)
+                    + lengthdir_y(ember_r * 0.58, ember_a);
                 var ember_col = (ember_i mod 3 == 0) ? make_color_rgb(255, 145, 65)
                     : ((ember_i mod 3 == 1) ? make_color_rgb(115, 205, 245) : make_color_rgb(235, 205, 125));
                 draw_set_alpha(alpha * (1 - ember_fade) * 0.85);
                 draw_set_color(ember_col);
-                draw_circle(ember_x, ember_y, 3 + (ember_i mod 2) * 2, false);
+                var ember_len = 24 + (ember_i mod 3) * 9 + sin(ember_p * 19 + ember_i) * 5;
+                var ember_side = ember_a + 90;
+                draw_set_alpha(alpha * (1 - ember_fade) * 0.22);
+                draw_circle(ember_x, ember_y - ember_len * 0.28, 13 + (ember_i mod 2) * 3, false);
+                draw_set_alpha(alpha * (1 - ember_fade) * 0.9);
+                draw_line_width(ember_x, ember_y + 8,
+                    ember_x + lengthdir_x(ember_len, ember_a - 90),
+                    ember_y + lengthdir_y(ember_len, ember_a - 90), 9 + (ember_i mod 2) * 2);
+                draw_set_color(make_color_rgb(255, 220, 155));
+                draw_line_width(ember_x - 2, ember_y + 5,
+                    ember_x + lengthdir_x(ember_len * 0.78, ember_a - 90) - 2,
+                    ember_y + lengthdir_y(ember_len * 0.78, ember_a - 90), 3.2);
+                draw_set_color(c_white);
+                draw_line_width(ember_x - 3, ember_y + 4,
+                    ember_x + lengthdir_x(ember_len * 0.42, ember_a - 90) - 3,
+                    ember_y + lengthdir_y(ember_len * 0.42, ember_a - 90), 1.2);
             }
         }
         break;
@@ -2057,10 +2072,10 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             for (var oath_i = 0; oath_i < 4; oath_i++)
             {
                 var oath_ang = -145 + oath_i * 82 + sin(oath_p * 7 + oath_i) * 8;
-                var oath_dist = lerp(18, 72, clamp(oath_p * 1.45 - oath_i * 0.055, 0, 1));
+                var oath_dist = lerp(24, 94, clamp(oath_p * 1.45 - oath_i * 0.055, 0, 1));
                 var oath_x = oath_cx + lengthdir_x(oath_dist, oath_ang);
                 var oath_y = oath_cy + lengthdir_y(oath_dist * 0.58, oath_ang);
-                var oath_size = 5 + sin(oath_p * 12 + oath_i * 1.8) * 1.1;
+                var oath_size = 9 + sin(oath_p * 12 + oath_i * 1.8) * 1.8;
 
                 draw_set_alpha(alpha * (1 - oath_fade) * 0.22);
                 draw_set_color(oath_cols[oath_i]);
@@ -2128,18 +2143,18 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             for (var retain_i = 0; retain_i < 2; retain_i++)
             {
                 var retain_start = -150 + retain_i * 180 + retain_p * 95;
-                var retain_prev_x = retain_cx + lengthdir_x(66, retain_start);
-                var retain_prev_y = retain_cy + lengthdir_y(34, retain_start);
+                var retain_prev_x = retain_cx + lengthdir_x(96, retain_start);
+                var retain_prev_y = retain_cy + lengthdir_y(52, retain_start);
                 for (var retain_seg = 1; retain_seg <= 12; retain_seg++)
                 {
                     var retain_u = retain_seg / 12;
                     var retain_a = retain_start + retain_u * 112;
-                    var retain_r = 66 - 10 * sin(retain_u * pi);
+                    var retain_r = 96 - 15 * sin(retain_u * pi);
                     var retain_x = retain_cx + lengthdir_x(retain_r, retain_a);
-                    var retain_y = retain_cy + lengthdir_y(34 - 5 * sin(retain_u * pi), retain_a);
+                    var retain_y = retain_cy + lengthdir_y(52 - 8 * sin(retain_u * pi), retain_a);
                     draw_set_alpha(retain_alpha * (0.25 + 0.55 * sin(retain_u * pi)));
                     draw_set_color(retain_i == 0 ? make_color_rgb(145, 195, 255) : make_color_rgb(225, 190, 255));
-                    draw_line_width(retain_prev_x, retain_prev_y, retain_x, retain_y, 2.5 + sin(retain_u * pi) * 1.8);
+                    draw_line_width(retain_prev_x, retain_prev_y, retain_x, retain_y, 4.2 + sin(retain_u * pi) * 2.2);
                     retain_prev_x = retain_x;
                     retain_prev_y = retain_y;
                 }
@@ -2149,18 +2164,18 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             for (var retain_i = 0; retain_i < 5; retain_i++)
             {
                 var retain_a = -138 + retain_i * 34 + retain_p * (retain_i mod 2 == 0 ? 48 : -42);
-                var retain_r = 56 + sin(retain_p * 9 + retain_i) * 5;
+                var retain_r = 82 + sin(retain_p * 9 + retain_i) * 8;
                 var retain_x = retain_cx + lengthdir_x(retain_r, retain_a);
                 var retain_y = retain_cy + lengthdir_y(31, retain_a);
-                var retain_tip_x = retain_x + lengthdir_x(12, retain_a + 90);
-                var retain_tip_y = retain_y + lengthdir_y(8, retain_a + 90);
+                var retain_tip_x = retain_x + lengthdir_x(24, retain_a + 90);
+                var retain_tip_y = retain_y + lengthdir_y(16, retain_a + 90);
                 draw_set_alpha(retain_alpha * 0.78);
                 draw_set_color(make_color_rgb(195, 220, 255));
-                draw_line_width(retain_x - 5, retain_y + 3, retain_tip_x, retain_tip_y, 3);
+                draw_line_width(retain_x - 9, retain_y + 6, retain_tip_x, retain_tip_y, 5.5);
                 draw_set_color(c_white);
-                draw_line_width(retain_x - 2, retain_y + 1, retain_tip_x, retain_tip_y, 1);
+                draw_line_width(retain_x - 4, retain_y + 2, retain_tip_x, retain_tip_y, 1.8);
                 draw_set_alpha(retain_alpha * 0.8);
-                draw_circle(retain_tip_x, retain_tip_y, 2.2, false);
+                draw_circle(retain_tip_x, retain_tip_y, 4.0, false);
             }
         }
         break;
@@ -2701,29 +2716,29 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             for (var focus_i = 0; focus_i < 7; focus_i++)
             {
                 var focus_a = focus_i * 51 + focus_p * 34;
-                var focus_prev_x = focus_cx + lengthdir_x(82, focus_a);
-                var focus_prev_y = focus_cy + lengthdir_y(48, focus_a);
+                var focus_prev_x = focus_cx + lengthdir_x(116, focus_a);
+                var focus_prev_y = focus_cy + lengthdir_y(72, focus_a);
                 for (var focus_j = 1; focus_j <= 7; focus_j++)
                 {
                     var focus_u = focus_j / 7;
-                    var focus_r = lerp(82, 5, focus_p * 0.55 + focus_u * 0.45);
+                    var focus_r = lerp(116, 7, focus_p * 0.55 + focus_u * 0.45);
                     var focus_curve_a = focus_a + focus_u * 26;
                     var focus_x = focus_cx + lengthdir_x(focus_r, focus_curve_a);
                     var focus_y = focus_cy + lengthdir_y(focus_r * 0.58, focus_curve_a)
                         + sin(focus_u * pi) * 7;
                     draw_set_alpha(alpha * (1 - focus_fade) * (0.12 + 0.5 * sin(focus_u * pi)));
                     draw_set_color(focus_i mod 2 == 0 ? make_color_rgb(255, 220, 145) : make_color_rgb(190, 225, 255));
-                    draw_line_width(focus_prev_x, focus_prev_y, focus_x, focus_y, 3.8 * (1 - focus_u) + 0.6);
+                    draw_line_width(focus_prev_x, focus_prev_y, focus_x, focus_y, 6.2 * (1 - focus_u) + 1.2);
                     focus_prev_x = focus_x;
                     focus_prev_y = focus_y;
                 }
                 draw_set_alpha(alpha * (1 - focus_fade) * 0.85);
                 draw_set_color(c_white);
-                draw_circle(focus_prev_x, focus_prev_y, 2.2, false);
+                draw_circle(focus_prev_x, focus_prev_y, 4.0, false);
             }
             draw_set_alpha(alpha * (1 - focus_fade) * 0.9);
             draw_set_color(make_color_rgb(255, 225, 165));
-            draw_circle(focus_cx, focus_cy, 4 + sin(t * 22) * 2, false);
+            draw_circle(focus_cx, focus_cy, 8 + sin(t * 22) * 3, false);
         }
         break;
 
@@ -2830,7 +2845,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             // 描绘下一场明天：星光在角色周围铺开一道由暗至明的弧形天际线。
             var vision_p = clamp(t, 0, 1);
             var vision_fade = clamp((vision_p - 0.8) / 0.2, 0, 1);
-            var vision_r = 30 + vision_p * 92;
+            var vision_r = 42 + vision_p * 132;
             draw_set_alpha(alpha * (1 - vision_fade) * 0.35);
             draw_set_color(make_color_rgb(90, 135, 220));
             draw_circle(fx.tx, fx.ty - 8, vision_r, true);
@@ -2861,32 +2876,32 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             for (var elem_i = 0; elem_i < 4; elem_i++)
             {
                 var elem_a = elem_i * 90 + elem_p * 42;
-                var elem_prev_x = fx.tx + lengthdir_x(92, elem_a);
-                var elem_prev_y = fx.ty - 18 + lengthdir_y(58, elem_a);
+                var elem_prev_x = fx.tx + lengthdir_x(138, elem_a);
+                var elem_prev_y = fx.ty - 18 + lengthdir_y(86, elem_a);
                 for (var elem_j = 1; elem_j <= 10; elem_j++)
                 {
                     var elem_u = elem_j / 10;
-                    var elem_r = lerp(92, 9, elem_u);
+                    var elem_r = lerp(138, 12, elem_u);
                     var elem_curve_a = elem_a + elem_u * (elem_i mod 2 == 0 ? 38 : -38);
                     var elem_x = fx.tx + lengthdir_x(elem_r, elem_curve_a);
                     var elem_y = fx.ty - 18 + lengthdir_y(elem_r * 0.62, elem_curve_a)
                         + sin(elem_u * pi) * (elem_i mod 2 == 0 ? -8 : 8);
                     draw_set_alpha(alpha * (1 - elem_fade) * (0.18 + 0.62 * sin(elem_u * pi)));
                     draw_set_color(elem_cols[elem_i]);
-                    draw_line_width(elem_prev_x, elem_prev_y, elem_x, elem_y, 7 * (1 - elem_u) + 0.8);
+                    draw_line_width(elem_prev_x, elem_prev_y, elem_x, elem_y, 12 * (1 - elem_u) + 1.5);
                     elem_prev_x = elem_x;
                     elem_prev_y = elem_y;
                 }
                 draw_set_alpha(alpha * (1 - elem_fade) * 0.95);
                 draw_set_color(elem_cols[elem_i]);
-                draw_circle(elem_prev_x, elem_prev_y, 3.5 + sin(t * 17 + elem_i) * 1.5, false);
+                draw_circle(elem_prev_x, elem_prev_y, 7 + sin(t * 17 + elem_i) * 2, false);
                 draw_set_alpha(alpha * (1 - elem_fade) * 0.7);
                 draw_set_color(c_white);
                 draw_circle(elem_prev_x, elem_prev_y, 1.8, false);
             }
             draw_set_alpha(alpha * (1 - elem_fade) * 0.45);
             draw_set_color(make_color_rgb(235, 225, 255));
-            draw_circle(fx.tx, fx.ty - 18, 12 + sin(t * 20) * 4, false);
+            draw_circle(fx.tx, fx.ty - 18, 22 + sin(t * 20) * 6, false);
         }
         break;
 
@@ -3531,12 +3546,12 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 draw_set_alpha(alpha * (1 - winddraw_fade));
                 draw_set_color(make_color_rgb(105, 220, 245));
                 draw_line_width(winddraw_x, winddraw_y,
-                    winddraw_x - lengthdir_x(28, winddraw_a + 90),
-                    winddraw_y - lengthdir_y(14, winddraw_a + 90), 6);
+                    winddraw_x - lengthdir_x(54, winddraw_a + 90),
+                    winddraw_y - lengthdir_y(27, winddraw_a + 90), 13);
                 draw_set_color(c_white);
                 draw_line_width(winddraw_x, winddraw_y,
                     winddraw_x - lengthdir_x(28, winddraw_a + 90),
-                    winddraw_y - lengthdir_y(14, winddraw_a + 90), 2);
+                    winddraw_y - lengthdir_y(27, winddraw_a + 90), 3.5);
             }
         }
         break;
