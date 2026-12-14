@@ -1057,12 +1057,10 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             var fs_p = clamp(t, 0, 1);
             var fs_w = display_get_gui_width();
             var fs_h = display_get_gui_height();
-
             var fs_sx = clamp(fx.sx / max(1, room_width), 0, 1) * fs_w + 34;
             var fs_sy = clamp(fx.sy / max(1, room_height), 0, 1) * fs_h - 36;
             var fs_tx = clamp(fx.tx / max(1, room_width), 0, 1) * fs_w;
             var fs_ty = clamp(fx.ty / max(1, room_height), 0, 1) * fs_h - 22;
-
             var fs_flight = clamp(fs_p / 0.48, 0, 1);
             var fs_flight_ease = 1 - power(1 - fs_flight, 3);
             var fs_flash = clamp((fs_p - 0.48) / 0.10, 0, 1);
@@ -1072,491 +1070,223 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             var fs_y = lerp(fs_sy, fs_ty, fs_flight_ease);
             var fs_dir = point_direction(fs_sx, fs_sy, fs_tx, fs_ty);
             var fs_perp = fs_dir + 90;
-            var fs_core = lerp(13, 31, fs_flight);
+            var fs_core = lerp(15, 34, fs_flight);
 
-            // 全屏压暗并向目标位置聚焦，避免火球看起来朝着玩家视角飞来。
-            draw_set_alpha(alpha * (0.18 + 0.22 * fs_flight));
+            draw_set_alpha(alpha * (0.20 + 0.24 * fs_flight));
             draw_set_color(c_black);
             draw_rectangle(0, 0, fs_w, fs_h, false);
 
+            // 飛行段：以不規則熔融團塊構成火球與尾部焰流，刻意避免線束、長條和放射線。
             if (fs_p < 0.50)
             {
-                var fs_tail = lerp(90, fs_w * 0.24, fs_flight);
-                var fs_wide = lerp(7, 24, fs_flight);
-                var fs_back_x = fs_x - lengthdir_x(fs_tail, fs_dir);
-                var fs_back_y = fs_y - lengthdir_y(fs_tail, fs_dir);
+                var fs_tail = lerp(74, fs_w * 0.17, fs_flight);
+                var fs_tail_w = lerp(13, 29, fs_flight);
+                for (var fs_plume = 0; fs_plume < 13; fs_plume++)
+                {
+                    var fs_u = fs_plume / 12;
+                    var fs_side = sin(fs_plume * 2.17 + fs_p * 13) * fs_tail_w * (0.25 + fs_u * 0.55);
+                    var fs_dist = fs_tail * fs_u;
+                    var fs_pr = fs_tail_w * (0.20 + 0.52 * sin((1 - fs_u) * pi));
+                    var fs_px = fs_x - lengthdir_x(fs_dist, fs_dir) + lengthdir_x(fs_side, fs_perp);
+                    var fs_py = fs_y - lengthdir_y(fs_dist, fs_dir) + lengthdir_y(fs_side, fs_perp);
+                    draw_set_alpha(alpha * (0.30 + 0.32 * (1 - fs_u)));
+                    draw_set_color(fs_plume mod 3 == 0 ? make_color_rgb(130,28,15) : make_color_rgb(220,58,17));
+                    draw_circle(fs_px + 2, fs_py + 3, fs_pr * 1.35, true);
+                    draw_set_alpha(alpha * (0.55 + 0.30 * (1 - fs_u)));
+                    draw_set_color(fs_plume mod 3 == 0 ? make_color_rgb(255,105,24) : make_color_rgb(255,157,43));
+                    draw_circle(fs_px, fs_py, fs_pr, true);
+                    if (fs_plume mod 2 == 0)
+                    {
+                        draw_set_alpha(alpha * 0.72);
+                        draw_set_color(make_color_rgb(255,220,139));
+                        draw_circle(fs_px - fs_pr * 0.18, fs_py - fs_pr * 0.22, fs_pr * 0.40, true);
+                    }
+                }
 
-                // 三层收束尾焰：外层暗红、主焰橙金、中心近白，宽度沿飞行方向变化。
+                // 不对称火舌像熔岩瓣一样从球体边缘鼓出，而不是细长尖刺。
+                for (var fs_flame = 0; fs_flame < 12; fs_flame++)
+                {
+                    var fs_fa = fs_flame * 30 + sin(fs_p * 16 + fs_flame * 1.8) * 11;
+                    var fs_fr = fs_core * (0.72 + 0.18 * sin(fs_flame * 2.4 + fs_p * 8));
+                    var fs_fx = fs_x + lengthdir_x(fs_core * 0.72, fs_fa);
+                    var fs_fy = fs_y + lengthdir_y(fs_core * 0.72, fs_fa);
+                    draw_set_alpha(alpha * 0.72);
+                    draw_set_color(make_color_rgb(167,36,15));
+                    draw_circle(fs_fx + 2, fs_fy + 3, fs_fr * 0.72, true);
+                    draw_set_alpha(alpha * 0.88);
+                    draw_set_color(fs_flame mod 3 == 0 ? make_color_rgb(255,91,20) : make_color_rgb(255,143,35));
+                    draw_circle(fs_fx, fs_fy, fs_fr * 0.58, true);
+                    draw_set_alpha(alpha * 0.64);
+                    draw_set_color(make_color_rgb(255,213,126));
+                    draw_circle(fs_fx - fs_fr * 0.16, fs_fy - fs_fr * 0.20, fs_fr * 0.25, true);
+                }
+
+                // 日核由多層偏心熔融體填滿，避免只有輪廓或空心環。
                 draw_set_alpha(alpha * 0.42);
-                draw_set_color(make_color_rgb(105, 25, 17));
-                draw_triangle(fs_x, fs_y,
-                    fs_back_x + lengthdir_x(fs_wide * 1.8, fs_perp), fs_back_y + lengthdir_y(fs_wide * 1.8, fs_perp),
-                    fs_back_x - lengthdir_x(fs_wide * 1.8, fs_perp), fs_back_y - lengthdir_y(fs_wide * 1.8, fs_perp), false);
-                draw_set_alpha(alpha * 0.76);
-                draw_set_color(make_color_rgb(219, 62, 19));
-                draw_triangle(fs_x, fs_y,
-                    fs_back_x + lengthdir_x(fs_wide, fs_perp), fs_back_y + lengthdir_y(fs_wide, fs_perp),
-                    fs_back_x - lengthdir_x(fs_wide, fs_perp), fs_back_y - lengthdir_y(fs_wide, fs_perp), false);
-                draw_set_alpha(alpha * 0.92);
-                draw_set_color(make_color_rgb(255, 160, 49));
-                draw_triangle(fs_x, fs_y,
-                    fs_back_x + lengthdir_x(fs_wide * 0.36, fs_perp), fs_back_y + lengthdir_y(fs_wide * 0.36, fs_perp),
-                    fs_back_x - lengthdir_x(fs_wide * 0.36, fs_perp), fs_back_y - lengthdir_y(fs_wide * 0.36, fs_perp), false);
-
-                // 尾焰不是三根直线：多条不同长度的熔流在路径上扭曲、分叉。
-                for (var fs_stream = 0; fs_stream < 9; fs_stream++)
-                {
-                    var fs_u = 0.18 + fs_stream * 0.085;
-                    var fs_side = sin(fs_stream * 2.31 + fs_p * 15) * fs_wide * (0.35 + fs_stream * 0.06);
-                    var fs_len = fs_tail * (0.42 + 0.055 * (fs_stream mod 5));
-                    var fs_ax = fs_x - lengthdir_x(fs_tail * fs_u, fs_dir) + lengthdir_x(fs_side, fs_perp);
-                    var fs_ay = fs_y - lengthdir_y(fs_tail * fs_u, fs_dir) + lengthdir_y(fs_side, fs_perp);
-                    var fs_bx = fs_ax - lengthdir_x(fs_len * 0.42, fs_dir) + lengthdir_x(fs_side * 0.34, fs_perp);
-                    var fs_by = fs_ay - lengthdir_y(fs_len * 0.42, fs_dir) + lengthdir_y(fs_side * 0.34, fs_perp);
-                    draw_set_alpha(alpha * (0.30 + 0.06 * (fs_stream mod 4)));
-                    draw_set_color(fs_stream mod 3 == 0 ? make_color_rgb(255, 224, 151) : make_color_rgb(255, 105, 28));
-                    draw_line_width(fs_ax, fs_ay, fs_bx, fs_by, 1.4 + (fs_stream mod 3));
-                }
-
-                // 日核的火舌沿外缘不规则翻卷，尺寸与角度各不相同。
-                for (var fs_flame = 0; fs_flame < 16; fs_flame++)
-                {
-                    var fs_a = fs_flame * 22.5 + sin(fs_p * 18 + fs_flame * 1.7) * 9;
-                    var fs_len = fs_core * (1.05 + 0.48 * (0.5 + 0.5 * sin(fs_flame * 2.7 + fs_p * 12)));
-                    var fs_root_x = fs_x + lengthdir_x(fs_core * 0.70, fs_a);
-                    var fs_root_y = fs_y + lengthdir_y(fs_core * 0.70, fs_a);
-                    var fs_tip_x = fs_x + lengthdir_x(fs_core + fs_len, fs_a + sin(fs_flame * 1.9 + fs_p * 10) * 10);
-                    var fs_tip_y = fs_y + lengthdir_y(fs_core + fs_len, fs_a + sin(fs_flame * 1.9 + fs_p * 10) * 10);
-                    var fs_side_w = fs_core * (0.22 + 0.08 * (fs_flame mod 3));
-                    draw_set_alpha(alpha * 0.82);
-                    draw_set_color(fs_flame mod 3 == 0 ? make_color_rgb(183, 42, 18) : make_color_rgb(255, 105, 25));
-                    draw_triangle(fs_root_x + lengthdir_x(fs_side_w, fs_a + 90),
-                        fs_root_y + lengthdir_y(fs_side_w, fs_a + 90),
-                        fs_root_x + lengthdir_x(fs_side_w, fs_a - 90),
-                        fs_root_y + lengthdir_y(fs_side_w, fs_a - 90),
-                        fs_tip_x, fs_tip_y, false);
-                }
-
-                // 多层实心日核：暗色背面、熔金外壳、炽白内核与偏心高光，形成体积而非空心圆圈。
-                draw_set_alpha(alpha * 0.34);
-                draw_set_color(make_color_rgb(91, 24, 17));
-                draw_circle(fs_x + 3, fs_y + 5, fs_core * 1.42, true);
-                draw_set_alpha(alpha * 0.96);
-                draw_set_color(make_color_rgb(205, 49, 18));
-                draw_circle(fs_x, fs_y, fs_core * 1.24, true);
-                draw_set_color(make_color_rgb(255, 105, 24));
-                draw_circle(fs_x - fs_core * 0.08, fs_y - fs_core * 0.06, fs_core * 0.96, true);
-                draw_set_color(make_color_rgb(255, 191, 75));
-                draw_circle(fs_x - fs_core * 0.16, fs_y - fs_core * 0.18, fs_core * 0.68, true);
-                draw_set_color(make_color_rgb(255, 238, 190));
-                draw_circle(fs_x - fs_core * 0.20, fs_y - fs_core * 0.22, fs_core * 0.39, true);
+                draw_set_color(make_color_rgb(105,22,13));
+                draw_circle(fs_x + 4, fs_y + 6, fs_core * 1.42, true);
+                draw_set_alpha(alpha * 0.98);
+                draw_set_color(make_color_rgb(194,39,14));
+                draw_circle(fs_x, fs_y, fs_core * 1.20, true);
+                draw_set_color(make_color_rgb(255,91,18));
+                draw_circle(fs_x - fs_core * 0.08, fs_y - fs_core * 0.06, fs_core * 0.98, true);
+                draw_set_color(make_color_rgb(255,169,48));
+                draw_circle(fs_x - fs_core * 0.17, fs_y - fs_core * 0.19, fs_core * 0.72, true);
+                draw_set_color(make_color_rgb(255,226,137));
+                draw_circle(fs_x - fs_core * 0.20, fs_y - fs_core * 0.23, fs_core * 0.47, true);
+                draw_set_color(make_color_rgb(255,250,218));
+                draw_circle(fs_x - fs_core * 0.25, fs_y - fs_core * 0.28, fs_core * 0.25, true);
                 draw_set_color(c_white);
-                draw_circle(fs_x - fs_core * 0.25, fs_y - fs_core * 0.28, fs_core * 0.17, true);
+                draw_circle(fs_x - fs_core * 0.28, fs_y - fs_core * 0.30, fs_core * 0.12, true);
 
-                // 表面熔流：沿日核弧面切过的亮纹，避免单一平面圆球。
-                for (var fs_vein = 0; fs_vein < 6; fs_vein++)
+                // 熔壳不是描边：用不规则色块压在球面上，产生厚实的熔融褶皱。
+                for (var fs_melt = 0; fs_melt < 10; fs_melt++)
                 {
-                    var fs_va = fs_vein * 57 + fs_p * 110;
-                    var fs_vx1 = fs_x + lengthdir_x(fs_core * 0.42, fs_va);
-                    var fs_vy1 = fs_y + lengthdir_y(fs_core * 0.42, fs_va);
-                    var fs_vx2 = fs_x + lengthdir_x(fs_core * 0.86, fs_va + 24);
-                    var fs_vy2 = fs_y + lengthdir_y(fs_core * 0.86, fs_va + 24);
-                    draw_set_alpha(alpha * 0.70);
-                    draw_set_color(make_color_rgb(255, 231, 160));
-                    draw_line_width(fs_vx1, fs_vy1, fs_vx2, fs_vy2, 1.5);
+                    var fs_ma = fs_melt * 36 + sin(fs_p * 12 + fs_melt) * 8;
+                    var fs_mr = fs_core * (0.42 + 0.20 * sin(fs_melt * 2.1));
+                    var fs_mx = fs_x + lengthdir_x(fs_mr, fs_ma);
+                    var fs_my = fs_y + lengthdir_y(fs_mr * 0.78, fs_ma);
+                    var fs_ms = fs_core * (0.15 + 0.045 * (fs_melt mod 4));
+                    draw_set_alpha(alpha * 0.58);
+                    draw_set_color(fs_melt mod 3 == 0 ? make_color_rgb(130,27,14) : make_color_rgb(255,111,24));
+                    draw_circle(fs_mx, fs_my, fs_ms, true);
+                    draw_set_alpha(alpha * 0.68);
+                    draw_set_color(make_color_rgb(255,204,104));
+                    draw_circle(fs_mx - fs_ms * 0.20, fs_my - fs_ms * 0.24, fs_ms * 0.43, true);
                 }
             }
-
-
-                if (fs_p < 0.50)
-                {
-                // 熔壳切面：用不规则楔形片覆盖日核表面，明暗交替形成球体的受光转折。
-                for (var fs_plate = 0; fs_plate < 12; fs_plate++)
-                {
-                    var fs_pa = fs_plate * 30 + sin(fs_p * 9 + fs_plate * 1.4) * 7;
-                    var fs_pb = fs_pa + 13 + (fs_plate mod 3) * 4;
-                    var fs_pr = fs_core * (0.72 + 0.12 * sin(fs_plate * 2.2));
-                    var fs_p1x = fs_x + lengthdir_x(fs_pr, fs_pa);
-                    var fs_p1y = fs_y + lengthdir_y(fs_pr, fs_pa);
-                    var fs_p2x = fs_x + lengthdir_x(fs_pr * 0.78, fs_pb);
-                    var fs_p2y = fs_y + lengthdir_y(fs_pr * 0.78, fs_pb);
-                    var fs_p3x = fs_x + lengthdir_x(fs_core * 0.34, fs_pa + 18);
-                    var fs_p3y = fs_y + lengthdir_y(fs_core * 0.34, fs_pa + 18);
-                    draw_set_alpha(alpha * 0.46);
-                    draw_set_color(fs_plate mod 3 == 0 ? make_color_rgb(133,31,18) :
-                        (fs_plate mod 3 == 1 ? make_color_rgb(255,126,31) : make_color_rgb(255,197,83)));
-                    draw_triangle(fs_p1x, fs_p1y, fs_p2x, fs_p2y, fs_p3x, fs_p3y, false);
-                    draw_set_alpha(alpha * 0.58);
-                    draw_set_color(make_color_rgb(255,226,153));
-                    draw_line_width(fs_p1x, fs_p1y, fs_p3x, fs_p3y, 1.1);
-                }
-
-                // 日核周围的碎裂熔屑沿飞行方向拖曳，粒子具有不同距离和明暗层次。
-                for (var fs_cinder = 0; fs_cinder < 15; fs_cinder++)
-                {
-                    var fs_ca = fs_cinder * 41 + fs_p * 260;
-                    var fs_crad = fs_core * (1.35 + (fs_cinder mod 4) * 0.42);
-                    var fs_cx = fs_x + lengthdir_x(fs_crad, fs_ca);
-                    var fs_cy = fs_y + lengthdir_y(fs_crad * 0.68, fs_ca);
-                    var fs_csize = 1.4 + (fs_cinder mod 4) * 0.9;
-                    draw_set_alpha(alpha * (0.36 + (fs_cinder mod 3) * 0.16));
-                    draw_set_color(fs_cinder mod 3 == 0 ? c_white : make_color_rgb(255,139,45));
-                    draw_circle(fs_cx, fs_cy, fs_csize, true);
-                    draw_line_width(fs_cx, fs_cy,
-                        fs_cx - lengthdir_x(fs_csize * 3.2, fs_dir),
-                        fs_cy - lengthdir_y(fs_csize * 3.2, fs_dir), 1);
-                }
-
-
-                    // 核心补光层：在所有熔壳切面之后重新填实中心，确保火球不会露出空洞。
-                    draw_set_alpha(alpha * 0.96);
-                    draw_set_color(make_color_rgb(173, 35, 13));
-                    draw_circle(fs_x, fs_y, fs_core * 0.78, true);
-                    draw_set_alpha(alpha * 0.98);
-                    draw_set_color(make_color_rgb(255, 91, 20));
-                    draw_ellipse(fs_x - fs_core * 0.76, fs_y - fs_core * 0.69,
-                        fs_x + fs_core * 0.68, fs_y + fs_core * 0.71, true);
-                    draw_set_alpha(alpha * 0.98);
-                    draw_set_color(make_color_rgb(255, 166, 48));
-                    draw_ellipse(fs_x - fs_core * 0.58, fs_y - fs_core * 0.57,
-                        fs_x + fs_core * 0.47, fs_y + fs_core * 0.53, true);
-                    draw_set_alpha(alpha);
-                    draw_set_color(make_color_rgb(255, 226, 133));
-                    draw_ellipse(fs_x - fs_core * 0.39, fs_y - fs_core * 0.42,
-                        fs_x + fs_core * 0.28, fs_y + fs_core * 0.34, true);
-                    draw_set_alpha(alpha);
-                    draw_set_color(make_color_rgb(255, 250, 220));
-                    draw_circle(fs_x - fs_core * 0.10, fs_y - fs_core * 0.12, fs_core * 0.22, true);
-                    draw_set_alpha(alpha * 0.90);
-                    draw_set_color(c_white);
-                    draw_circle(fs_x - fs_core * 0.13, fs_y - fs_core * 0.17, fs_core * 0.10, true);
-
-                    // 内部熔流从偏心白热核心向外分叉，填充球体内部而非只描边。
-                    for (var fs_inner = 0; fs_inner < 7; fs_inner++)
-                    {
-                        var fs_ia = fs_inner * 51 + fs_p * 95;
-                        var fs_ir = fs_core * (0.18 + (fs_inner mod 3) * 0.10);
-                        var fs_ix1 = fs_x + lengthdir_x(fs_ir, fs_ia);
-                        var fs_iy1 = fs_y + lengthdir_y(fs_ir * 0.75, fs_ia);
-                        var fs_ix2 = fs_x + lengthdir_x(fs_core * (0.52 + (fs_inner mod 2) * 0.12), fs_ia + 23);
-                        var fs_iy2 = fs_y + lengthdir_y(fs_core * (0.42 + (fs_inner mod 3) * 0.08), fs_ia + 23);
-                        draw_set_alpha(alpha * 0.76);
-                        draw_set_color(fs_inner mod 2 == 0 ? make_color_rgb(255,241,187) : make_color_rgb(255,190,75));
-                        draw_line_width(fs_ix1, fs_iy1, fs_ix2, fs_iy2, 1.6 + (fs_inner mod 2));
-                    }
-
-                }
 
             // 命中前短促黑白断帧，闪光中心固定在敌方位置。
             if (fs_p >= 0.48 && fs_p < 0.58)
             {
                 var fs_flash_step = floor((fs_p - 0.48) * 260);
-                draw_set_alpha(alpha * 0.88);
+                draw_set_alpha(alpha * 0.90);
                 draw_set_color((fs_flash_step mod 2 == 0) ? c_white : c_black);
                 draw_rectangle(0, 0, fs_w, fs_h, false);
                 draw_set_alpha(alpha);
                 draw_set_color(c_white);
-                draw_circle(fs_tx, fs_ty, 24 + fs_flash * 92, true);
+                draw_circle(fs_tx, fs_ty, 28 + fs_flash * 98, true);
             }
 
-            // 命中后形成蘑菇云：先冲击地表，再升起火柱与翻卷云帽。
+            // 命中后：冲击云由密集、互相遮叠的实体焰团构成；不再使用长条火柱或线状裂纹。
             if (fs_p >= 0.58)
             {
-                var fs_blast_alpha = alpha * (1 - fs_cloud_p * 0.30);
-                var fs_ring_r = lerp(24, max(fs_w, fs_h) * 0.70, fs_cloud_ease);
-                var fs_stem_h = lerp(24, fs_h * 0.70, fs_cloud_ease);
-                var fs_cap_w = lerp(34, fs_w * 0.43, fs_cloud_ease);
-                var fs_cap_h = lerp(22, fs_h * 0.22, fs_cloud_ease);
-                var fs_ground_y = fs_ty + 12;
-                var fs_cap_y = fs_ground_y - fs_stem_h;
+                var fs_ba = alpha * (1 - fs_cloud_p * 0.26);
+                var fs_grow = fs_cloud_ease;
+                var fs_cap_w = lerp(40, fs_w * 0.42, fs_grow);
+                var fs_cap_h = lerp(26, fs_h * 0.23, fs_grow);
+                var fs_ground_y = fs_ty + 14;
+                var fs_cap_y = fs_ground_y - lerp(34, fs_h * 0.63, fs_grow);
+                var fs_ring = lerp(26, max(fs_w,fs_h) * 0.62, fs_grow);
 
-                draw_set_alpha(fs_blast_alpha * 0.68);
-                draw_set_color(make_color_rgb(255, 205, 115));
-                draw_ellipse(fs_tx - fs_ring_r, fs_ground_y - fs_ring_r * 0.13,
-                    fs_tx + fs_ring_r, fs_ground_y + fs_ring_r * 0.13, true);
-                draw_set_alpha(fs_blast_alpha * 0.58);
-                draw_set_color(make_color_rgb(193, 49, 18));
-                draw_ellipse(fs_tx - fs_ring_r * 0.76, fs_ground_y - fs_ring_r * 0.08,
-                    fs_tx + fs_ring_r * 0.76, fs_ground_y + fs_ring_r * 0.08, true);
-
-
-                // 蘑菇云背后的厚重烟柱：先铺暗层，再叠冷灰烟团，给火焰云帽建立纵深。
-                draw_set_alpha(fs_blast_alpha * 0.42);
-                draw_set_color(make_color_rgb(54,43,42));
-                draw_ellipse(fs_tx - fs_cap_w * 0.64, fs_cap_y - fs_cap_h * 0.88,
-                    fs_tx + fs_cap_w * 0.64, fs_cap_y + fs_cap_h * 0.42, true);
-                draw_set_alpha(fs_blast_alpha * 0.38);
-                draw_set_color(make_color_rgb(91,76,69));
-                draw_ellipse(fs_tx - fs_cap_w * 0.48, fs_cap_y - fs_cap_h * 1.18,
-                    fs_tx + fs_cap_w * 0.48, fs_cap_y + fs_cap_h * 0.12, true);
-                for (var fs_smoke = 0; fs_smoke < 13; fs_smoke++)
+                // 地面冲击不是细环，而是几层贴地扩张的宽厚尘焰团。
+                for (var fs_ground = 0; fs_ground < 15; fs_ground++)
                 {
-                    var fs_sma = 186 + fs_smoke * 14.5;
-                    var fs_smx = fs_tx + lengthdir_x(fs_cap_w * (0.45 + 0.18 * sin(fs_smoke * 1.7)), fs_sma);
-                    var fs_smy = fs_cap_y - fs_cap_h * (0.38 + 0.32 * sin(fs_smoke * 2.1 + 1));
-                    var fs_smr = fs_cap_h * (0.22 + (fs_smoke mod 4) * 0.045);
-                    draw_set_alpha(fs_blast_alpha * 0.36);
-                    draw_set_color(make_color_rgb(65,54,51));
-                    draw_circle(fs_smx + 3, fs_smy + 5, fs_smr * 1.14, true);
-                    draw_set_alpha(fs_blast_alpha * 0.32);
-                    draw_set_color(make_color_rgb(127,104,89));
-                    draw_circle(fs_smx, fs_smy, fs_smr, true);
-                    draw_set_alpha(fs_blast_alpha * 0.20);
-                    draw_set_color(make_color_rgb(173,143,112));
-                    draw_ellipse(fs_smx - fs_smr * 0.68, fs_smy - fs_smr * 0.52,
-                        fs_smx + fs_smr * 0.54, fs_smy - fs_smr * 0.05, true);
+                    var fs_ga = fs_ground * 24;
+                    var fs_gr = fs_ring * (0.56 + 0.10 * sin(fs_ground * 1.7));
+                    var fs_gx = fs_tx + lengthdir_x(fs_gr, fs_ga);
+                    var fs_gy = fs_ground_y + lengthdir_y(fs_ring * 0.055, fs_ga);
+                    var fs_gs = lerp(8, 28, fs_grow) * (0.72 + 0.30 * sin(fs_ground * 2.3));
+                    draw_set_alpha(fs_ba * 0.52);
+                    draw_set_color(make_color_rgb(99,28,17));
+                    draw_ellipse(fs_gx - fs_gs * 1.55, fs_gy - fs_gs * 0.56,
+                        fs_gx + fs_gs * 1.55, fs_gy + fs_gs * 0.70, true);
+                    draw_set_alpha(fs_ba * 0.66);
+                    draw_set_color(make_color_rgb(232,76,21));
+                    draw_ellipse(fs_gx - fs_gs * 1.15, fs_gy - fs_gs * 0.48,
+                        fs_gx + fs_gs * 1.15, fs_gy + fs_gs * 0.42, true);
                 }
 
-                // 火柱由宽度不一的多股上升焰流组成，边缘不再是简单三角形。
-                for (var fs_stem = 0; fs_stem < 9; fs_stem++)
+                // 背景烟柱由不规则暗烟团向上堆叠，团块彼此遮盖而非排列成长条。
+                for (var fs_smoke = 0; fs_smoke < 22; fs_smoke++)
                 {
-                    var fs_stem_side = (fs_stem - 4) * fs_cap_w * 0.075;
-                    var fs_stem_bend = sin(fs_cloud_p * 4 + fs_stem * 1.3) * fs_cap_w * 0.035;
-                    var fs_stem_w = fs_cap_w * (0.045 + 0.018 * (fs_stem mod 3));
-                    draw_set_alpha(fs_blast_alpha * 0.68);
-                    draw_set_color(fs_stem mod 2 == 0 ? make_color_rgb(174, 39, 17) : make_color_rgb(235, 79, 22));
-                    draw_triangle(fs_tx + fs_stem_side - fs_stem_w, fs_ground_y,
-                        fs_tx + fs_stem_side + fs_stem_w, fs_ground_y,
-                        fs_tx + fs_stem_bend + fs_stem_side * 0.45, fs_cap_y + fs_cap_h * 0.20, false);
+                    var fs_sa = fs_smoke * 137.5;
+                    var fs_slevel = (fs_smoke mod 8) / 7;
+                    var fs_sx = fs_tx + lengthdir_x(fs_cap_w * (0.12 + 0.38 * (1 - fs_slevel)), fs_sa);
+                    var fs_sy = lerp(fs_ground_y - fs_cap_h * 0.18, fs_cap_y + fs_cap_h * 0.22, fs_slevel);
+                    var fs_sr = fs_cap_h * (0.16 + 0.11 * ((fs_smoke * 3) mod 5) / 4);
+                    draw_set_alpha(fs_ba * 0.38);
+                    draw_set_color(make_color_rgb(45,35,34));
+                    draw_circle(fs_sx + 4, fs_sy + 6, fs_sr * 1.18, true);
+                    draw_set_alpha(fs_ba * 0.42);
+                    draw_set_color(make_color_rgb(91,68,59));
+                    draw_circle(fs_sx, fs_sy, fs_sr, true);
+                    draw_set_alpha(fs_ba * 0.26);
+                    draw_set_color(make_color_rgb(151,105,76));
+                    draw_circle(fs_sx - fs_sr * 0.22, fs_sy - fs_sr * 0.28, fs_sr * 0.54, true);
                 }
 
-                // 云帽多层实体叠合，轮廓由大小不一的翻卷焰团组成。
-                draw_set_alpha(fs_blast_alpha * 0.78);
-                draw_set_color(make_color_rgb(111, 30, 22));
-                draw_ellipse(fs_tx - fs_cap_w * 1.02, fs_cap_y - fs_cap_h * 0.30,
-                    fs_tx + fs_cap_w * 1.02, fs_cap_y + fs_cap_h * 0.58, true);
-                draw_set_color(make_color_rgb(204, 62, 24));
-                draw_ellipse(fs_tx - fs_cap_w * 0.80, fs_cap_y - fs_cap_h * 0.54,
-                    fs_tx + fs_cap_w * 0.80, fs_cap_y + fs_cap_h * 0.38, true);
-                draw_set_color(make_color_rgb(255, 143, 43));
-                draw_ellipse(fs_tx - fs_cap_w * 0.55, fs_cap_y - fs_cap_h * 0.60,
-                    fs_tx + fs_cap_w * 0.55, fs_cap_y + fs_cap_h * 0.25, true);
-                draw_set_color(make_color_rgb(255, 220, 151));
-                draw_ellipse(fs_tx - fs_cap_w * 0.28, fs_cap_y - fs_cap_h * 0.30,
-                    fs_tx + fs_cap_w * 0.28, fs_cap_y + fs_cap_h * 0.12, true);
-
-                for (var fs_roll = 0; fs_roll < 11; fs_roll++)
+                // 火柱改为多层翻卷的宽焰团，从爆心向上鼓起；每层都有厚度和偏移。
+                for (var fs_rise = 0; fs_rise < 17; fs_rise++)
                 {
-                    var fs_roll_a = 180 + fs_roll * 18;
-                    var fs_roll_x = fs_tx + lengthdir_x(fs_cap_w * 0.88, fs_roll_a);
-                    var fs_roll_y = fs_cap_y + lengthdir_y(fs_cap_h * 0.34, fs_roll_a)
-                        + sin(fs_roll * 1.7 + fs_cloud_p * 3) * fs_cap_h * 0.10;
-                    var fs_roll_r = fs_cap_h * (0.16 + (fs_roll mod 4) * 0.045);
-                    draw_set_alpha(fs_blast_alpha * 0.80);
-                    draw_set_color(fs_roll mod 2 == 0 ? make_color_rgb(255, 174, 70) : make_color_rgb(180, 48, 23));
-                    draw_circle(fs_roll_x, fs_roll_y, fs_roll_r, true);
-                    draw_set_color(make_color_rgb(255, 225, 163));
-                    draw_circle(fs_roll_x - fs_roll_r * 0.18, fs_roll_y - fs_roll_r * 0.18, fs_roll_r * 0.40, true);
+                    var fs_ru = fs_rise / 16;
+                    var fs_rx = fs_tx + sin(fs_cloud_p * 5 + fs_rise * 0.83) * fs_cap_w * 0.12;
+                    var fs_ry = lerp(fs_ground_y - fs_cap_h * 0.08, fs_cap_y + fs_cap_h * 0.18, fs_ru);
+                    var fs_rr = fs_cap_w * (0.12 + 0.10 * sin(fs_ru * pi)) * (0.72 + 0.28 * sin(fs_rise * 1.9));
+                    draw_set_alpha(fs_ba * 0.70);
+                    draw_set_color(make_color_rgb(117,27,16));
+                    draw_ellipse(fs_rx - fs_rr * 1.20, fs_ry - fs_rr * 0.78,
+                        fs_rx + fs_rr * 1.20, fs_ry + fs_rr * 0.82, true);
+                    draw_set_alpha(fs_ba * 0.78);
+                    draw_set_color(make_color_rgb(225,61,17));
+                    draw_circle(fs_rx, fs_ry, fs_rr * 0.83, true);
+                    draw_set_alpha(fs_ba * 0.72);
+                    draw_set_color(make_color_rgb(255,135,32));
+                    draw_circle(fs_rx - fs_rr * 0.18, fs_ry - fs_rr * 0.20, fs_rr * 0.56, true);
                 }
 
-
-                // 云帽外沿的翻卷层：每个焰团都有暗部、主焰面和窄亮边，不再是一整块椭圆。
-                for (var fs_lobe = 0; fs_lobe < 15; fs_lobe++)
+                // 蘑菇云帽：以错落的厚重焰团形成完整穹顶，不画放射状长线。
+                for (var fs_lobe = 0; fs_lobe < 29; fs_lobe++)
                 {
-                    var fs_la = 188 + fs_lobe * 12.8;
-                    var fs_lx = fs_tx + lengthdir_x(fs_cap_w * (0.72 + 0.16 * sin(fs_lobe * 2.4)), fs_la);
-                    var fs_ly = fs_cap_y + lengthdir_y(fs_cap_h * 0.47, fs_la)
-                        + sin(fs_lobe * 2.0 + fs_cloud_p * 4) * fs_cap_h * 0.10;
-                    var fs_lr = fs_cap_h * (0.19 + (fs_lobe mod 4) * 0.035);
-                    draw_set_alpha(fs_blast_alpha * 0.76);
-                    draw_set_color(make_color_rgb(119,31,19));
-                    draw_ellipse(fs_lx - fs_lr * 1.18, fs_ly - fs_lr * 0.55,
-                        fs_lx + fs_lr * 1.18, fs_ly + fs_lr * 0.68, true);
-                    draw_set_alpha(fs_blast_alpha * 0.82);
-                    draw_set_color(fs_lobe mod 3 == 0 ? make_color_rgb(255,117,29) : make_color_rgb(224,72,22));
-                    draw_ellipse(fs_lx - fs_lr, fs_ly - fs_lr * 0.62,
-                        fs_lx + fs_lr, fs_ly + fs_lr * 0.48, true);
-                    draw_set_alpha(fs_blast_alpha * 0.64);
-                    draw_set_color(make_color_rgb(255,205,119));
-                    draw_ellipse(fs_lx - fs_lr * 0.48, fs_ly - fs_lr * 0.46,
-                        fs_lx + fs_lr * 0.52, fs_ly - fs_lr * 0.04, true);
+                    var fs_la = 180 + fs_lobe * 6.35;
+                    var fs_lx = fs_tx + lengthdir_x(fs_cap_w * (0.68 + 0.12 * sin(fs_lobe * 1.73)), fs_la);
+                    var fs_ly = fs_cap_y + lengthdir_y(fs_cap_h * (0.32 + 0.12 * sin(fs_lobe * 2.11)), fs_la);
+                    var fs_lr = fs_cap_h * (0.18 + 0.075 * ((fs_lobe * 7) mod 5) / 4);
+                    draw_set_alpha(fs_ba * 0.78);
+                    draw_set_color(make_color_rgb(105,25,17));
+                    draw_ellipse(fs_lx - fs_lr * 1.38, fs_ly - fs_lr * 0.92,
+                        fs_lx + fs_lr * 1.38, fs_ly + fs_lr * 0.88, true);
+                    draw_set_alpha(fs_ba * 0.84);
+                    draw_set_color(fs_lobe mod 4 == 0 ? make_color_rgb(255,105,24) : make_color_rgb(211,55,18));
+                    draw_circle(fs_lx, fs_ly, fs_lr, true);
+                    draw_set_alpha(fs_ba * 0.72);
+                    draw_set_color(make_color_rgb(255,169,54));
+                    draw_circle(fs_lx - fs_lr * 0.20, fs_ly - fs_lr * 0.27, fs_lr * 0.62, true);
+                    draw_set_alpha(fs_ba * 0.54);
+                    draw_set_color(make_color_rgb(255,225,145));
+                    draw_circle(fs_lx - fs_lr * 0.32, fs_ly - fs_lr * 0.38, fs_lr * 0.27, true);
                 }
 
-                // 云帽内部的弧形翻卷纹，表现高温气体向外翻滚而非静止的平面色块。
-                for (var fs_fold = 0; fs_fold < 8; fs_fold++)
+                // 顶部中央也由实心焰团连续覆盖，避免出现两翼厚、顶部空的轮廓。
+                for (var fs_top = 0; fs_top < 13; fs_top++)
                 {
-                    var fs_fa = 198 + fs_fold * 21;
-                    var fs_fx1 = fs_tx + lengthdir_x(fs_cap_w * 0.18, fs_fa);
-                    var fs_fy1 = fs_cap_y + lengthdir_y(fs_cap_h * 0.16, fs_fa);
-                    var fs_fx2 = fs_tx + lengthdir_x(fs_cap_w * (0.42 + 0.035 * (fs_fold mod 3)), fs_fa + 13);
-                    var fs_fy2 = fs_cap_y + lengthdir_y(fs_cap_h * 0.38, fs_fa + 13);
-                    var fs_fx3 = fs_tx + lengthdir_x(fs_cap_w * 0.69, fs_fa + 24);
-                    var fs_fy3 = fs_cap_y + lengthdir_y(fs_cap_h * 0.22, fs_fa + 24);
-                    draw_set_alpha(fs_blast_alpha * 0.62);
-                    draw_set_color(make_color_rgb(255,220,157));
-                    draw_line_width(fs_fx1, fs_fy1, fs_fx2, fs_fy2, 2.0);
-                    draw_line_width(fs_fx2, fs_fy2, fs_fx3, fs_fy3, 1.2);
-                    draw_set_alpha(fs_blast_alpha * 0.36);
-                    draw_set_color(make_color_rgb(119,30,18));
-                    draw_line_width(fs_fx1 + 2, fs_fy1 + 4, fs_fx3 + 3, fs_fy3 + 5, 3.0);
+                    var fs_tu = fs_top / 12;
+                    var fs_tx2 = fs_tx + (fs_tu - 0.5) * fs_cap_w * 1.02;
+                    var fs_ty2 = fs_cap_y - fs_cap_h * (0.35 + 0.18 * sin(fs_tu * pi) + 0.06 * sin(fs_top * 2.4));
+                    var fs_tr = fs_cap_h * (0.22 + 0.08 * sin(fs_top * 1.6 + 0.4));
+                    draw_set_alpha(fs_ba * 0.78);
+                    draw_set_color(make_color_rgb(127,30,18));
+                    draw_circle(fs_tx2 + 2, fs_ty2 + 4, fs_tr * 1.12, true);
+                    draw_set_alpha(fs_ba * 0.82);
+                    draw_set_color(make_color_rgb(231,76,21));
+                    draw_circle(fs_tx2, fs_ty2, fs_tr, true);
+                    draw_set_alpha(fs_ba * 0.70);
+                    draw_set_color(make_color_rgb(255,159,47));
+                    draw_circle(fs_tx2 - fs_tr * 0.18, fs_ty2 - fs_tr * 0.24, fs_tr * 0.66, true);
                 }
 
-                // 冲击波采用多道不完整的椭圆环，亮边与暗边错开，增强地面扩张的厚度。
-                for (var fs_shock = 0; fs_shock < 4; fs_shock++)
+                // 前景碎屑是短促的不规则火星团，不再出现长线、裂纹或条状光束。
+                for (var fs_ember = 0; fs_ember < 34; fs_ember++)
                 {
-                    var fs_sr = fs_ring_r * (0.42 + fs_shock * 0.18);
-                    draw_set_alpha(fs_blast_alpha * (0.42 - fs_shock * 0.065));
-                    draw_set_color(fs_shock mod 2 == 0 ? make_color_rgb(255,230,174) : make_color_rgb(184,53,22));
-                    draw_ellipse(fs_tx - fs_sr, fs_ground_y - fs_sr * 0.105 - fs_shock * 2,
-                        fs_tx + fs_sr, fs_ground_y + fs_sr * 0.105 - fs_shock * 2, false);
-                    draw_set_alpha(fs_blast_alpha * 0.30);
-                    draw_set_color(make_color_rgb(255,143,49));
-                    draw_ellipse(fs_tx - fs_sr * 0.86, fs_ground_y - fs_sr * 0.052 + 3,
-                        fs_tx + fs_sr * 0.86, fs_ground_y + fs_sr * 0.052 + 3, false);
+                    var fs_ea = fs_ember * 137.5 + 17;
+                    var fs_ed = fs_ring * (0.22 + 0.68 * ((fs_ember * 7) mod 13) / 12);
+                    var fs_ex = fs_tx + lengthdir_x(fs_ed, fs_ea);
+                    var fs_ey = fs_ground_y + lengthdir_y(fs_ed * 0.18, fs_ea) - fs_cloud_p * fs_h * (0.04 + (fs_ember mod 5) * 0.012);
+                    var fs_er = 1.8 + (fs_ember mod 4) * 1.25;
+                    draw_set_alpha(fs_ba * 0.70);
+                    draw_set_color(fs_ember mod 3 == 0 ? c_white : make_color_rgb(255,128,35));
+                    draw_circle(fs_ex, fs_ey, fs_er, true);
                 }
-
-                // 爆心向外抛出的不规则燃烧碎片：有长短不同的轨迹，不排成均匀放射线。
-                for (var fs_shard = 0; fs_shard < 24; fs_shard++)
-                {
-                    var fs_sha = fs_shard * 47 + sin(fs_shard * 2.6) * 19;
-                    var fs_shdist = fs_ring_r * (0.34 + 0.54 * ((fs_shard * 7) mod 11) / 10);
-                    var fs_shx = fs_tx + lengthdir_x(fs_shdist, fs_sha);
-                    var fs_shy = fs_ground_y + lengthdir_y(fs_shdist * 0.24, fs_sha) - fs_cloud_p * fs_h * (0.04 + (fs_shard mod 4) * 0.018);
-                    var fs_shlen = 3 + (fs_shard mod 5) * 2;
-                    draw_set_alpha(fs_blast_alpha * 0.58);
-                    draw_set_color(fs_shard mod 4 == 0 ? c_white : make_color_rgb(255,126,36));
-                    draw_line_width(fs_shx, fs_shy,
-                        fs_shx + lengthdir_x(fs_shlen, fs_sha + 24),
-                        fs_shy + lengthdir_y(fs_shlen, fs_sha + 24), 1.2 + (fs_shard mod 2));
-                }
-
-                // 火柱的纵向热流分层，明暗交替并略微偏转，避免单一三角柱的剪纸感。
-                for (var fs_heat = 0; fs_heat < 7; fs_heat++)
-                {
-                    var fs_hx = fs_tx + (fs_heat - 3) * fs_cap_w * 0.095;
-                    var fs_hy = lerp(fs_ground_y, fs_cap_y + fs_cap_h * 0.18, 0.22 + (fs_heat mod 4) * 0.17);
-                    var fs_hw = fs_cap_w * (0.018 + (fs_heat mod 3) * 0.009);
-                    draw_set_alpha(fs_blast_alpha * 0.48);
-                    draw_set_color(fs_heat mod 2 == 0 ? make_color_rgb(255,190,87) : make_color_rgb(255,91,25));
-                    draw_line_width(fs_hx, fs_hy, fs_hx + sin(fs_cloud_p * 5 + fs_heat) * fs_hw * 2,
-                        fs_hy - fs_stem_h * 0.18, fs_hw);
-                }
-
-
-                // 火云内部的翻卷焰舌：从核心向云帽两翼弯折，形成不同长度的层叠火脊。
-                for (var fs_tongue = 0; fs_tongue < 12; fs_tongue++)
-                {
-                    var fs_ta = 188 + fs_tongue * 15.2;
-                    var fs_tbase = fs_cap_w * (0.18 + 0.035 * (fs_tongue mod 5));
-                    var fs_tend = fs_cap_w * (0.48 + 0.035 * (fs_tongue mod 4));
-                    var fs_t1x = fs_tx + lengthdir_x(fs_tbase, fs_ta);
-                    var fs_t1y = fs_cap_y + fs_cap_h * (0.20 + (fs_tongue mod 3) * 0.10);
-                    var fs_t2x = fs_tx + lengthdir_x(fs_tend, fs_ta + 12);
-                    var fs_t2y = fs_cap_y + fs_cap_h * (0.04 + (fs_tongue mod 4) * 0.045);
-                    var fs_t3x = fs_tx + lengthdir_x(fs_tend * 0.92, fs_ta + 25);
-                    var fs_t3y = fs_cap_y - fs_cap_h * (0.10 + (fs_tongue mod 3) * 0.035);
-                    draw_set_alpha(fs_blast_alpha * 0.62);
-                    draw_set_color(make_color_rgb(142,34,18));
-                    draw_triangle(fs_t1x - 4, fs_t1y + 5, fs_t1x + 5, fs_t1y + 4, fs_t3x, fs_t3y + 5, false);
-                    draw_set_alpha(fs_blast_alpha * 0.72);
-                    draw_set_color(fs_tongue mod 3 == 0 ? make_color_rgb(255,196,91) : make_color_rgb(255,112,30));
-                    draw_triangle(fs_t1x - 2, fs_t1y, fs_t1x + 3, fs_t1y + 2, fs_t2x, fs_t2y, false);
-                    draw_set_alpha(fs_blast_alpha * 0.46);
-                    draw_set_color(make_color_rgb(255,230,171));
-                    draw_line_width(fs_t1x, fs_t1y, fs_t2x, fs_t2y, 1.4);
-                }
-
-                // 烟柱与火柱交界处的热浪折射纹，表现向上卷吸的空气层。
-                for (var fs_warp = 0; fs_warp < 9; fs_warp++)
-                {
-                    var fs_wy = lerp(fs_ground_y - fs_stem_h * 0.18, fs_cap_y + fs_cap_h * 0.30, fs_warp / 8);
-                    var fs_ww = fs_cap_w * (0.20 + 0.035 * (fs_warp mod 4));
-                    var fs_wx = fs_tx + sin(fs_cloud_p * 7 + fs_warp * 1.8) * fs_cap_w * 0.07;
-                    draw_set_alpha(fs_blast_alpha * 0.26);
-                    draw_set_color(make_color_rgb(255,198,115));
-                    draw_line_width(fs_wx - fs_ww, fs_wy, fs_wx - fs_ww * 0.28, fs_wy - 3 - (fs_warp mod 3) * 2, 1.1);
-                    draw_line_width(fs_wx + fs_ww * 0.24, fs_wy - 4, fs_wx + fs_ww, fs_wy + 1, 1.1);
-                }
-
-                // 地表爆心的放射状裂纹作为冲击视觉细节，不改变战斗地形。
-                for (var fs_ground_crack = 0; fs_ground_crack < 17; fs_ground_crack++)
-                {
-                    var fs_ga = fs_ground_crack * 21.2 + sin(fs_ground_crack * 2.3) * 8;
-                    var fs_glen = fs_ring_r * (0.24 + 0.18 * (fs_ground_crack mod 4));
-                    var fs_gx1 = fs_tx + lengthdir_x(fs_ring_r * 0.08, fs_ga);
-                    var fs_gy1 = fs_ground_y + lengthdir_y(fs_ring_r * 0.018, fs_ga);
-                    var fs_gx2 = fs_tx + lengthdir_x(fs_glen * 0.62, fs_ga + 4);
-                    var fs_gy2 = fs_ground_y + lengthdir_y(fs_glen * 0.045, fs_ga + 4);
-                    var fs_gx3 = fs_tx + lengthdir_x(fs_glen, fs_ga - 5);
-                    var fs_gy3 = fs_ground_y + lengthdir_y(fs_glen * 0.05, fs_ga - 5);
-                    draw_set_alpha(fs_blast_alpha * 0.46);
-                    draw_set_color(make_color_rgb(91,28,17));
-                    draw_line_width(fs_gx1, fs_gy1 + 2, fs_gx2, fs_gy2 + 2, 2.4);
-                    draw_line_width(fs_gx2, fs_gy2 + 2, fs_gx3, fs_gy3 + 2, 1.8);
-                    draw_set_alpha(fs_blast_alpha * 0.54);
-                    draw_set_color(make_color_rgb(255,178,75));
-                    draw_line_width(fs_gx1, fs_gy1, fs_gx2, fs_gy2, 1.0);
-                    draw_line_width(fs_gx2, fs_gy2, fs_gx3, fs_gy3, 0.8);
-                }
-
-                // 云帽下方的热浪和向外抛散的火星，给爆发补足尺度与纵深。
-                for (var fs_ember = 0; fs_ember < 18; fs_ember++)
-                {
-                    var fs_ea = fs_ember * 20 + 7;
-                    var fs_er = lerp(20, fs_ring_r * 0.82, fs_cloud_ease) * (0.55 + 0.45 * sin(fs_ember * 2.1));
-                    var fs_ex = fs_tx + lengthdir_x(fs_er, fs_ea);
-                    var fs_ey = fs_ground_y + lengthdir_y(fs_er * 0.20, fs_ea) - fs_cloud_p * fs_h * 0.12;
-                    draw_set_alpha(fs_blast_alpha * 0.62);
-                    draw_set_color(fs_ember mod 3 == 0 ? make_color_rgb(255, 230, 161) : make_color_rgb(255, 106, 29));
-                    draw_circle(fs_ex, fs_ey, 1.5 + (fs_ember mod 3), true);
-                }
-
-
-                // 云帽顶部填充：用连续叠压的上升烟团补齐顶部轮廓，避免只剩两侧有云、中央顶部空洞。
-                for (var fs_crown = 0; fs_crown < 17; fs_crown++)
-                {
-                    var fs_ua = 190 + fs_crown * 10.8;
-                    var fs_ux = fs_tx + lengthdir_x(fs_cap_w * (0.60 + 0.11 * sin(fs_crown * 1.9)), fs_ua);
-                    var fs_uy = fs_cap_y - fs_cap_h * (0.50 + 0.18 * sin(fs_crown * 2.4 + 0.7));
-                    var fs_ur = fs_cap_h * (0.19 + (fs_crown mod 4) * 0.035);
-                    draw_set_alpha(fs_blast_alpha * 0.56);
-                    draw_set_color(make_color_rgb(82,45,35));
-                    draw_circle(fs_ux + 2, fs_uy + 4, fs_ur * 1.12, true);
-                    draw_set_alpha(fs_blast_alpha * 0.48);
-                    draw_set_color(make_color_rgb(151,74,39));
-                    draw_ellipse(fs_ux - fs_ur * 1.10, fs_uy - fs_ur * 0.78,
-                        fs_ux + fs_ur * 1.10, fs_uy + fs_ur * 0.76, true);
-                    draw_set_alpha(fs_blast_alpha * 0.34);
-                    draw_set_color(make_color_rgb(211,119,57));
-                    draw_ellipse(fs_ux - fs_ur * 0.70, fs_uy - fs_ur * 0.62,
-                        fs_ux + fs_ur * 0.62, fs_uy - fs_ur * 0.04, true);
-                }
-
-                // 顶部中央的热焰穹顶：暗红底层、橙金主体和白金脊线连续覆盖烟云空隙。
-                draw_set_alpha(fs_blast_alpha * 0.82);
-                draw_set_color(make_color_rgb(132,35,20));
-                draw_ellipse(fs_tx - fs_cap_w * 0.66, fs_cap_y - fs_cap_h * 1.02,
-                    fs_tx + fs_cap_w * 0.66, fs_cap_y + fs_cap_h * 0.12, true);
-                draw_set_alpha(fs_blast_alpha * 0.78);
-                draw_set_color(make_color_rgb(231,77,23));
-                draw_ellipse(fs_tx - fs_cap_w * 0.52, fs_cap_y - fs_cap_h * 0.96,
-                    fs_tx + fs_cap_w * 0.52, fs_cap_y + fs_cap_h * 0.04, true);
-                draw_set_alpha(fs_blast_alpha * 0.70);
-                draw_set_color(make_color_rgb(255,151,48));
-                draw_ellipse(fs_tx - fs_cap_w * 0.34, fs_cap_y - fs_cap_h * 0.86,
-                    fs_tx + fs_cap_w * 0.34, fs_cap_y - fs_cap_h * 0.12, true);
-                draw_set_alpha(fs_blast_alpha * 0.64);
-                draw_set_color(make_color_rgb(255,220,142));
-                draw_ellipse(fs_tx - fs_cap_w * 0.18, fs_cap_y - fs_cap_h * 0.72,
-                    fs_tx + fs_cap_w * 0.18, fs_cap_y - fs_cap_h * 0.32, true);
-
-                // 从云帽顶部抽出的数股火焰尖峰，打破平顶轮廓并填充上方负空间。
-                for (var fs_peak = 0; fs_peak < 9; fs_peak++)
-                {
-                    var fs_px = fs_tx + (fs_peak - 4) * fs_cap_w * 0.105;
-                    var fs_py = fs_cap_y - fs_cap_h * (0.76 + (fs_peak mod 4) * 0.12);
-                    var fs_pw = fs_cap_w * (0.035 + (fs_peak mod 3) * 0.012);
-                    draw_set_alpha(fs_blast_alpha * 0.72);
-                    draw_set_color(fs_peak mod 2 == 0 ? make_color_rgb(188,43,18) : make_color_rgb(255,111,29));
-                    draw_triangle(fs_px - fs_pw, fs_cap_y - fs_cap_h * 0.30,
-                        fs_px + fs_pw, fs_cap_y - fs_cap_h * 0.30,
-                        fs_px + sin(fs_peak * 1.7 + fs_cloud_p * 3) * fs_pw * 1.4,
-                        fs_py, false);
-                    draw_set_alpha(fs_blast_alpha * 0.58);
-                    draw_set_color(make_color_rgb(255,214,132));
-                    draw_line_width(fs_px, fs_cap_y - fs_cap_h * 0.42, fs_px, fs_py, 1.2);
-                }
-
             }
         }
         break;
