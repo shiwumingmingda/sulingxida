@@ -3403,120 +3403,61 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         break;
         case "mana_channel":
         {
-            // 凝聚魔力：明亮的蓝紫色魔力流从身体四周被牵引，沿螺旋轨迹汇入胸前核心。
-            // 主体由宽阔的能量弧、清晰的旋涡轨迹和逐渐收束的魔力流组成，不再使用暗色粗丝带。
-            var mc_p=clamp(t,0,1), mc_fade=clamp((mc_p-0.84)/0.16,0,1);
+            // 凝聚魔力：简洁、安静的魔力旋涡。仅表现无属性的魔力，不使用元素色彩或元素符号。
+            var mc_p=clamp(t,0,1);
+            var mc_fade=clamp((mc_p-0.84)/0.16,0,1);
             var mc_live=1-mc_fade;
-            var mc_cols=[
-                make_color_rgb(70,170,255),
-                make_color_rgb(105,205,255),
-                make_color_rgb(170,145,255),
-                make_color_rgb(225,215,255),
-                make_color_rgb(255,255,255)
-            ];
-            var mc_cx=fx.tx, mc_cy=fx.ty-48;
+            var mc_cx=fx.tx;
+            var mc_cy=fx.ty-52;
+            var mc_turn=mc_p*250;
 
-            // 三道由外向内收紧的明亮螺旋弧，表现魔力被吸引并压缩。
-            for(var mc_ring=0;mc_ring<3;mc_ring++)
+            // 一道细而连续的淡紫色螺旋，从角色周围缓慢收向胸前。
+            var mc_prev_x=mc_cx+lengthdir_x(78,mc_turn);
+            var mc_prev_y=mc_cy+lengthdir_y(48,mc_turn);
+            for(var mc_seg=1;mc_seg<=48;mc_seg++)
             {
-                var mc_phase=mc_p*300+mc_ring*120;
-                var mc_prev_x=mc_cx+lengthdir_x(118,mc_phase);
-                var mc_prev_y=mc_cy+lengthdir_y(70,mc_phase);
-                for(var mc_seg=1;mc_seg<=42;mc_seg++)
-                {
-                    var mc_u=mc_seg/42;
-                    var mc_ang=mc_phase+mc_u*500;
-                    var mc_rad=118-mc_u*(48+mc_ring*7);
-                    var mc_x=mc_cx+lengthdir_x(mc_rad,mc_ang);
-                    var mc_y=mc_cy+lengthdir_y(mc_rad*0.62,mc_ang);
-                    draw_set_alpha(alpha*mc_live*0.22);
-                    draw_set_color(mc_cols[1]);
-                    draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,15-mc_u*5);
-                    draw_set_alpha(alpha*mc_live*0.9);
-                    draw_set_color(mc_cols[2+mc_ring mod 2]);
-                    draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,3.8-mc_u*1.1);
-                    draw_set_alpha(alpha*mc_live*0.95);
-                    draw_set_color(mc_cols[3]);
-                    draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,1.1);
-                    mc_prev_x=mc_x;
-                    mc_prev_y=mc_y;
-                }
+                var mc_u=mc_seg/48;
+                var mc_ang=mc_turn+mc_u*610;
+                var mc_r=78-mc_u*58;
+                var mc_x=mc_cx+lengthdir_x(mc_r,mc_ang);
+                var mc_y=mc_cy+lengthdir_y(mc_r*0.62,mc_ang);
+                draw_set_alpha(alpha*mc_live*0.16);
+                draw_set_color(make_color_rgb(170,150,220));
+                draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,8-mc_u*4);
+                draw_set_alpha(alpha*mc_live*0.72);
+                draw_set_color(make_color_rgb(205,190,240));
+                draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,2.2);
+                mc_prev_x=mc_x;
+                mc_prev_y=mc_y;
             }
 
-            // 四股宽而明亮的魔力流从肩侧、腰侧和身旁汇入胸口，方向明确地指向核心。
-            for(var mc_stream=0;mc_stream<4;mc_stream++)
+            // 少量柔和的魔力流光沿螺旋缓缓向内移动。
+            for(var mc_glow=0;mc_glow<5;mc_glow++)
             {
-                var mc_side=(mc_stream mod 2==0)?-1:1;
-                var mc_start_x=mc_cx+mc_side*(108+(mc_stream div 2)*12);
-                var mc_start_y=mc_cy+((mc_stream div 2)==0?-72:66);
-                var mc_prev_x=mc_start_x;
-                var mc_prev_y=mc_start_y;
-                for(var mc_step=1;mc_step<=18;mc_step++)
-                {
-                    var mc_u=mc_step/18;
-                    var mc_curve=sin(mc_u*180+mc_p*260+mc_stream*55)*20*(1-mc_u);
-                    var mc_x=lerp(mc_start_x,mc_cx,mc_u)+mc_curve;
-                    var mc_y=lerp(mc_start_y,mc_cy,mc_u)+sin(mc_u*360+mc_p*180)*8*(1-mc_u);
-                    draw_set_alpha(alpha*mc_live*0.26);
-                    draw_set_color(mc_cols[1]);
-                    draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,13*(1-mc_u*0.48));
-                    draw_set_alpha(alpha*mc_live*0.9);
-                    draw_set_color(mc_cols[2]);
-                    draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,4.2*(1-mc_u*0.45));
-                    draw_set_alpha(alpha*mc_live);
-                    draw_set_color(mc_cols[4]);
-                    draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,1.2);
-                    mc_prev_x=mc_x;
-                    mc_prev_y=mc_y;
-                }
+                var mc_u=frac(mc_p*0.42+mc_glow/5);
+                var mc_ang=mc_turn+mc_glow*72+mc_u*610;
+                var mc_r=78-mc_u*58;
+                var mc_x=mc_cx+lengthdir_x(mc_r,mc_ang);
+                var mc_y=mc_cy+lengthdir_y(mc_r*0.62,mc_ang);
+                draw_set_alpha(alpha*mc_live*0.48);
+                draw_set_color(make_color_rgb(195,180,235));
+                draw_circle(mc_x,mc_y,3.2,false);
+                draw_set_alpha(alpha*mc_live*0.8);
+                draw_set_color(c_white);
+                draw_circle(mc_x,mc_y,1.3,false);
             }
 
-            // 魔力碎晶沿螺旋轨迹向内移动，尺寸明显，避免只剩零散小光点。
-            for(var mc_orb=0;mc_orb<12;mc_orb++)
-            {
-                var mc_u=frac(mc_p*0.72+mc_orb/12);
-                var mc_ang=mc_p*300+mc_orb*137+mc_u*500;
-                var mc_rad=116-mc_u*82;
-                var mc_ox=mc_cx+lengthdir_x(mc_rad,mc_ang);
-                var mc_oy=mc_cy+lengthdir_y(mc_rad*0.62,mc_ang);
-                var mc_size=3.5+(mc_orb mod 3)*1.4;
-                draw_set_alpha(alpha*mc_live*0.32);
-                draw_set_color(mc_cols[1]);
-                draw_circle(mc_ox,mc_oy,mc_size*2.4,false);
-                draw_set_alpha(alpha*mc_live*0.96);
-                draw_set_color(mc_cols[3]);
-                draw_circle(mc_ox,mc_oy,mc_size,false);
-                draw_set_color(mc_cols[4]);
-                draw_circle(mc_ox-1.2,mc_oy-1.2,mc_size*0.42,false);
-            }
-
-            // 胸前核心从松散光团逐渐压缩成高亮魔力结晶。
-            var mc_core=13+sin(mc_p*18)*2.5;
-            draw_set_alpha(alpha*mc_live*0.2);
-            draw_set_color(mc_cols[1]);
-            draw_circle(mc_cx,mc_cy,42+sin(mc_p*12)*5,false);
-            draw_set_alpha(alpha*mc_live*0.55);
-            draw_set_color(mc_cols[2]);
-            draw_circle(mc_cx,mc_cy,27+sin(mc_p*15)*3,false);
-            draw_set_alpha(alpha*mc_live*0.95);
-            draw_set_color(mc_cols[3]);
-            draw_circle(mc_cx,mc_cy,mc_core,false);
-            draw_set_color(mc_cols[4]);
-            draw_circle(mc_cx-3,mc_cy-4,mc_core*0.48,false);
-
-            // 核心周围的短弧逐步向中心合拢，强化“凝聚”而不是单纯环绕的感觉。
-            for(var mc_arc=0;mc_arc<6;mc_arc++)
-            {
-                var mc_a=mc_arc*60+mc_p*90;
-                var mc_r=31-mc_p*8;
-                var mc_x1=mc_cx+lengthdir_x(mc_r,mc_a-12);
-                var mc_y1=mc_cy+lengthdir_y(mc_r*0.72,mc_a-12);
-                var mc_x2=mc_cx+lengthdir_x(mc_r-9,mc_a+12);
-                var mc_y2=mc_cy+lengthdir_y((mc_r-9)*0.72,mc_a+12);
-                draw_set_alpha(alpha*mc_live*0.9);
-                draw_set_color(mc_cols[4]);
-                draw_line_width(mc_x1,mc_y1,mc_x2,mc_y2,2.2);
-            }
+            // 胸前只有一个稳定、柔和的魔力凝聚点，不做夸张爆闪。
+            var mc_pulse=1+sin(mc_p*12)*0.12;
+            draw_set_alpha(alpha*mc_live*0.12);
+            draw_set_color(make_color_rgb(180,160,225));
+            draw_circle(mc_cx,mc_cy,23*mc_pulse,false);
+            draw_set_alpha(alpha*mc_live*0.62);
+            draw_set_color(make_color_rgb(210,198,238));
+            draw_circle(mc_cx,mc_cy,9*mc_pulse,false);
+            draw_set_alpha(alpha*mc_live*0.88);
+            draw_set_color(c_white);
+            draw_circle(mc_cx-1,mc_cy-2,3.2,false);
         }
         break;
         case "palm_sun":
