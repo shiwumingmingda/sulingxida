@@ -1564,6 +1564,30 @@ if (char_is_alive(char_3) && ctype == CardType.ATTACK && attack_owner_n == 3)
 // 4. 手牌扇形排列
 // ---------------------------------
 
+// 抽到时消耗：先让牌完成飞入手牌的动画，并短暂停留展示，再结算效果并燃烧。
+for (var draw_consume_i = array_length(hand) - 1; draw_consume_i >= 0; draw_consume_i--)
+{
+    var draw_consume_card = hand[draw_consume_i];
+    if (!instance_exists(draw_consume_card)) continue;
+    if (!variable_instance_exists(draw_consume_card, "draw_consume_pending")
+    || !draw_consume_card.draw_consume_pending) continue;
+    if (variable_instance_exists(draw_consume_card, "is_dealing") && draw_consume_card.is_dealing) continue;
+
+    draw_consume_card.draw_consume_timer = max(0, draw_consume_card.draw_consume_timer - 1);
+    if (draw_consume_card.draw_consume_timer <= 0)
+    {
+        var energy_loss = variable_instance_exists(draw_consume_card, "draw_consume_energy_loss")
+            ? draw_consume_card.draw_consume_energy_loss : 0;
+        var draw_after = variable_instance_exists(draw_consume_card, "draw_consume_draw_after")
+            ? draw_consume_card.draw_consume_draw_after : 0;
+        draw_consume_card.draw_consume_pending = false;
+
+        if (energy_loss > 0) energy = max(energy - energy_loss, 0);
+        remove_card_from_hand(draw_consume_card, true);
+        if (draw_after > 0) draw_cards(draw_after);
+    }
+}
+
 // 初始牌三合一：共鸣浮起 → 三牌汇聚化为能量 → 中心融合光爆。
 // 动画完成前不删除任何牌，也不执行强化。
 for (var merge_i = array_length(merge_sequences) - 1; merge_i >= 0; merge_i--)
