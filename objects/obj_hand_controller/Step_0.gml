@@ -998,6 +998,20 @@ else
     }
 }
 
+// 吟唱禁咒的展开动画结束后，才打开四选一，避免选择界面遮住施法过程。
+if (forbidden_discover_pending)
+{
+    forbidden_discover_timer = max(0, forbidden_discover_timer - 1);
+    if (forbidden_discover_timer <= 0)
+    {
+        forbidden_discover_pending = false;
+        request_discover([
+            card_get_object(61), card_get_object(62),
+            card_get_object(63), card_get_object(64)
+        ], 4, "forbidden_spell");
+    }
+}
+
 // ---------------------------------
 // 0.5 悬停检测：找出鼠标下最上层的手牌
 // ---------------------------------
