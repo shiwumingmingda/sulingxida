@@ -4344,7 +4344,7 @@ function card_make_entry(_obj)
 // 无法被打出的牌（拖出去也会回到手牌）
 function card_is_unplayable(_id)
 {
-    return (_id == 401 || _id == 402 || _id == 403);
+    return (_id == 401 || _id == 402 || _id == 403 || (_id >= 61 && _id <= 64));
 }
 // 出牌阶段结束时，手牌里这张牌的效果
 function card_on_turn_end(_inst)
