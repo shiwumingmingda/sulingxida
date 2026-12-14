@@ -3230,7 +3230,7 @@ function card_play_effects(_card, _target, _enemy)
     // 苏灵兮前五张重点卡牌的代码绘制特效；不参与实际伤害结算。
     switch (_card.card_id)
     {
-        case 21: case 23: case 25: case 26: case 32:
+        case 21: case 23: case 26: case 32:
         case 36: case 37: case 38: case 39: case 40: case 41:
         case 43: case 44: case 46: case 47: case 48: case 49: case 50: case 51: case 53: case 57:
         {
@@ -3240,7 +3240,6 @@ function card_play_effects(_card, _target, _enemy)
                 switch (_card.card_id)
                 {
                     case 21: obj_hand_controller.card_vfx_add("energy_pulse", extra_owner); break;
-                    case 25: obj_hand_controller.card_vfx_add("thousand_winds", extra_owner); break;
                     case 23: obj_hand_controller.card_vfx_add("starfire_surge", extra_owner); break;
                     case 49: obj_hand_controller.card_vfx_add("element_ember", extra_owner); break;
                     case 26: obj_hand_controller.card_vfx_add("spell_echo", extra_owner); break;
@@ -3303,7 +3302,7 @@ function card_play_effects(_card, _target, _enemy)
                     case 16: obj_hand_controller.card_vfx_add("mana_channel", utility_owner); break;
                     case 24: obj_hand_controller.card_vfx_add("fireball_enhance", utility_owner); break;
                     case 27: obj_hand_controller.card_vfx_add("palm_sun", utility_owner); break;
-                    case 25: obj_hand_controller.card_vfx_add("wind_draw", utility_owner); break;
+                    case 25: obj_hand_controller.card_vfx_add("thousand_winds", utility_owner); break;
                 }
             }
         }
