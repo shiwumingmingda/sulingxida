@@ -237,7 +237,8 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
     if (_kind == "frost_chain") duration = 58;
     if (_kind == "rock_shield") duration = 52;
     if (_kind == "wind_wall" || _kind == "lava_ward") duration = 46;
-    if (_kind == "wind_step" || _kind == "wind_return") duration = 38;
+    if (_kind == "wind_step") duration = 38;
+    if (_kind == "wind_return") duration = 54;
     if (_kind == "wind_shield" || _kind == "wind_feather") duration = 44;
     if (_kind == "rock_bastion") duration = 48;
     if (_kind == "element_summon" || _kind == "starter_discover") duration = 48;
