@@ -5149,13 +5149,27 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                     // 四个边角嵌入小型锁定节点，像护壁的结构扣件。
                     for (var guard_lock = 0; guard_lock < 4; guard_lock++)
                     {
-                        var lock_a = guard_dir + 45 + guard_lock * 90;
-                        var lock_x = guard_cx
-                            + lengthdir_x(guard_half_w * 0.82, guard_perp) * cos(lock_a - guard_dir - 90)
-                            + lengthdir_x(guard_half_h * 0.76, guard_dir - 90) * cos(lock_a - guard_dir + 90);
-                        var lock_y = guard_cy
-                            + lengthdir_y(guard_half_w * 0.82, guard_perp) * cos(lock_a - guard_dir - 90)
-                            + lengthdir_y(guard_half_h * 0.76, guard_dir - 90) * cos(lock_a - guard_dir + 90);
+                        var lock_x, lock_y;
+                        if (guard_lock == 0)
+                        {
+                            lock_x = lerp(guard_top_x, guard_lx, 0.18);
+                            lock_y = lerp(guard_top_y, guard_ly, 0.18);
+                        }
+                        else if (guard_lock == 1)
+                        {
+                            lock_x = lerp(guard_top_x, guard_rx, 0.18);
+                            lock_y = lerp(guard_top_y, guard_ry, 0.18);
+                        }
+                        else if (guard_lock == 2)
+                        {
+                            lock_x = lerp(guard_lx, guard_bottom_x, 0.72);
+                            lock_y = lerp(guard_ly, guard_bottom_y, 0.72);
+                        }
+                        else
+                        {
+                            lock_x = lerp(guard_rx, guard_bottom_x, 0.72);
+                            lock_y = lerp(guard_ry, guard_bottom_y, 0.72);
+                        }
                         draw_set_alpha(alpha * guard_fade * 0.82);
                         draw_set_color(make_color_rgb(225, 250, 255));
                         draw_circle(lock_x, lock_y, 3.2 * guard_open, false);
