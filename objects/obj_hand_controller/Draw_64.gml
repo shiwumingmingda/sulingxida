@@ -2513,6 +2513,125 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         }
         break;
 
+        case "homeward_flame":
+        {
+            // 明焰照归途：暖金灯火沿弯曲轨迹逐盏点亮。
+            var home_p = clamp(t, 0, 1);
+            var home_fade = clamp((home_p - 0.82) / 0.18, 0, 1);
+            var home_cx = fx.tx + 18;
+            var home_cy = fx.ty - 18;
+            for (var home_i = 0; home_i < 7; home_i++)
+            {
+                var home_u = home_i / 6;
+                var home_x = home_cx - 112 + home_u * 224;
+                var home_y = home_cy + 30 + sin(home_u * pi * 2 + home_p * 5) * 15;
+                var home_on = clamp((home_p * 1.35 - home_u * 0.72) * 5, 0, 1);
+                var home_size = 3.5 + (home_i mod 3) * 1.2;
+                draw_set_alpha(alpha * (1 - home_fade) * home_on * 0.22);
+                draw_set_color(make_color_rgb(255, 174, 65));
+                draw_circle(home_x, home_y, home_size * 3.2, false);
+                draw_set_alpha(alpha * (1 - home_fade) * home_on * 0.9);
+                draw_set_color(home_i mod 2 == 0 ? make_color_rgb(255, 226, 151) : make_color_rgb(255, 188, 91));
+                draw_circle(home_x, home_y, home_size, false);
+                draw_set_color(c_white);
+                draw_circle(home_x, home_y - home_size * 0.35, home_size * 0.32, false);
+            }
+            for (var home_seg = 0; home_seg < 12; home_seg++)
+            {
+                var home_u1 = home_seg / 12;
+                var home_u2 = (home_seg + 1) / 12;
+                var home_x1 = home_cx - 124 + home_u1 * 248;
+                var home_x2 = home_cx - 124 + home_u2 * 248;
+                var home_y1 = home_cy + 49 + sin(home_u1 * pi * 2 + home_p * 5) * 15;
+                var home_y2 = home_cy + 49 + sin(home_u2 * pi * 2 + home_p * 5) * 15;
+                draw_set_alpha(alpha * (1 - home_fade) * 0.42);
+                draw_set_color(make_color_rgb(255, 193, 104));
+                draw_line_width(home_x1, home_y1, home_x2, home_y2, 2.2);
+            }
+        }
+        break;
+
+        case "candle_flame":
+        {
+            // 烛火：一支安静燃烧的烛芯，蜡泪与细窄护焰光晕。
+            var candle_p = clamp(t, 0, 1);
+            var candle_fade = clamp((candle_p - 0.82) / 0.18, 0, 1);
+            var candle_x = fx.tx + 28;
+            var candle_y = fx.ty + 18;
+            var candle_wobble = sin(candle_p * 24) * 2.8;
+            draw_set_alpha(alpha * (1 - candle_fade) * 0.16);
+            draw_set_color(make_color_rgb(255, 211, 128));
+            draw_circle(candle_x, candle_y - 28, 30 + sin(candle_p * 14) * 2, false);
+            draw_set_alpha(alpha * (1 - candle_fade) * 0.9);
+            draw_set_color(make_color_rgb(238, 218, 177));
+            draw_rectangle(candle_x - 7, candle_y - 8, candle_x + 7, candle_y + 24, false);
+            draw_set_color(make_color_rgb(255, 242, 211));
+            draw_line_width(candle_x - 7, candle_y - 3, candle_x - 9, candle_y + 8, 2);
+            draw_line_width(candle_x + 6, candle_y + 2, candle_x + 8, candle_y + 13, 2);
+            draw_set_color(make_color_rgb(105, 77, 52));
+            draw_line_width(candle_x, candle_y - 8, candle_x + candle_wobble * 0.25, candle_y - 17, 1.5);
+            draw_set_alpha(alpha * (1 - candle_fade) * 0.78);
+            draw_set_color(make_color_rgb(255, 133, 42));
+            draw_line_width(candle_x, candle_y - 17, candle_x + candle_wobble, candle_y - 36, 7);
+            draw_set_color(make_color_rgb(255, 207, 91));
+            draw_line_width(candle_x + candle_wobble * 0.35, candle_y - 20, candle_x + candle_wobble * 0.8, candle_y - 35, 3.5);
+            draw_set_color(c_white);
+            draw_circle(candle_x + candle_wobble * 0.5, candle_y - 21, 2.2, false);
+            for (var candle_i = 0; candle_i < 6; candle_i++)
+            {
+                var candle_u = (candle_p * 1.8 + candle_i / 6) mod 1;
+                var candle_dx = sin(candle_u * 9 + candle_i) * (5 + candle_i);
+                var candle_dy = candle_y - 38 - candle_u * 48;
+                draw_set_alpha(alpha * (1 - candle_fade) * (1 - candle_u) * 0.75);
+                draw_set_color(candle_i mod 2 == 0 ? make_color_rgb(255, 222, 156) : c_white);
+                draw_circle(candle_x + candle_dx, candle_dy, 1.2 + (candle_i mod 2), false);
+            }
+        }
+        break;
+
+        case "star_spark":
+        {
+            // 星星之火：一点星核向外迸发四角星芒，随后化作治愈光屑。
+            var spark_p = clamp(t, 0, 1);
+            var spark_fade = clamp((spark_p - 0.78) / 0.22, 0, 1);
+            var spark_x = fx.tx + 24;
+            var spark_y = fx.ty - 22;
+            var spark_burst = sin(spark_p * pi);
+            draw_set_alpha(alpha * (1 - spark_fade) * 0.18);
+            draw_set_color(make_color_rgb(255, 220, 126));
+            draw_circle(spark_x, spark_y, 13 + spark_burst * 25, false);
+            for (var spark_i = 0; spark_i < 8; spark_i++)
+            {
+                var spark_a = spark_i * 45 + (spark_i mod 2) * 12;
+                var spark_inner = 8 + spark_burst * 8;
+                var spark_outer = 24 + spark_burst * 64 + (spark_i mod 3) * 8;
+                var spark_x1 = spark_x + lengthdir_x(spark_inner, spark_a + spark_p * 18);
+                var spark_y1 = spark_y + lengthdir_y(spark_inner, spark_a + spark_p * 18);
+                var spark_x2 = spark_x + lengthdir_x(spark_outer, spark_a + spark_p * 18);
+                var spark_y2 = spark_y + lengthdir_y(spark_outer, spark_a + spark_p * 18);
+                draw_set_alpha(alpha * (1 - spark_fade) * (0.25 + spark_burst * 0.65));
+                draw_set_color(spark_i mod 2 == 0 ? make_color_rgb(255, 190, 76) : make_color_rgb(255, 238, 177));
+                draw_line_width(spark_x1, spark_y1, spark_x2, spark_y2, spark_i mod 2 == 0 ? 2.4 : 1.3);
+                draw_circle(spark_x2, spark_y2, 1.5 + spark_burst * 1.5, false);
+            }
+            for (var spark_j = 0; spark_j < 4; spark_j++)
+            {
+                var spark_a2 = spark_j * 90 + spark_p * 110;
+                var spark_r2 = 18 + spark_p * 38;
+                var spark_px = spark_x + lengthdir_x(spark_r2, spark_a2);
+                var spark_py = spark_y + lengthdir_y(spark_r2 * 0.62, spark_a2) + spark_p * 16;
+                draw_set_alpha(alpha * (1 - spark_fade) * 0.72);
+                draw_set_color(make_color_rgb(255, 222, 143));
+                draw_circle(spark_px, spark_py, 2.2 + (spark_j mod 2), false);
+                draw_set_color(c_white);
+                draw_circle(spark_px, spark_py, 0.9, false);
+            }
+            draw_set_alpha(alpha * (1 - spark_fade) * 0.95);
+            draw_set_color(c_white);
+            draw_circle(spark_x, spark_y, 3 + spark_burst * 3, false);
+        }
+        break;
+
         case "spell_echo":
         {
             // 法术回响：施法残影分裂成错位的符文碎片，随后沿弧线向外荡开。
