@@ -4401,32 +4401,77 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         break;
         case "palm_sun":
         {
-            // 掌中微日：三团彼此分离的真实火焰，火舌向上翻卷而非单一光球。
-            var ps_p=clamp(t,0,1), ps_fade=clamp((ps_p-0.78)/0.22,0,1);
-            var ps_cols=[make_color_rgb(150,35,12),make_color_rgb(220,65,14),make_color_rgb(255,125,22),make_color_rgb(255,190,65),make_color_rgb(255,239,174)];
-            for (var ps_i=0;ps_i<3;ps_i++)
+            // 掌中微日：三枚悬浮的微型恒星。以椭圆透视、明暗半球、切面火舌和投影建立体积。
+            var ps_p=clamp(t,0,1), ps_fade=clamp((ps_p-0.82)/0.18,0,1);
+            var ps_live=1-ps_fade;
+            for(var ps_i=0;ps_i<3;ps_i++)
             {
-                var ps_x=fx.tx+(ps_i-1)*62, ps_y=fx.ty-12+sin(ps_p*9+ps_i*1.8)*4;
-                var ps_scale=0.82+0.18*sin(ps_p*12+ps_i);
-                draw_set_alpha(alpha*(1-ps_fade)*0.2); draw_set_color(ps_cols[1]); draw_circle(ps_x,ps_y,24*ps_scale,false);
-                for (var ps_j=0;ps_j<4;ps_j++)
+                var ps_x=fx.tx+(ps_i-1)*62;
+                var ps_y=fx.ty-18+sin(ps_p*5+ps_i*1.9)*4;
+                var ps_r=20+sin(ps_p*11+ps_i)*1.8;
+                var ps_flat=0.68;
+                // 地面/掌心投影与下方热浪。
+                draw_set_alpha(alpha*ps_live*0.25);
+                draw_set_color(make_color_rgb(70,25,15));
+                draw_ellipse(ps_x-ps_r*1.35,ps_y+ps_r*0.78,ps_x+ps_r*1.35,ps_y+ps_r*1.18,false);
+                draw_set_alpha(alpha*ps_live*0.13);
+                draw_set_color(make_color_rgb(255,100,28));
+                draw_ellipse(ps_x-ps_r*1.65,ps_y+ps_r*0.65,ps_x+ps_r*1.65,ps_y+ps_r*1.35,false);
+
+                // 球体背面暗层与两侧明暗半球。
+                draw_set_alpha(alpha*ps_live*0.96);
+                draw_set_color(make_color_rgb(126,31,13));
+                draw_ellipse(ps_x-ps_r,ps_y-ps_r*ps_flat,ps_x+ps_r,ps_y+ps_r*ps_flat,false);
+                draw_set_color(make_color_rgb(215,65,16));
+                draw_triangle(ps_x,ps_y-ps_r*ps_flat,ps_x-ps_r,ps_y,ps_x,ps_y+ps_r*ps_flat,false);
+                draw_set_color(make_color_rgb(255,132,28));
+                draw_triangle(ps_x,ps_y-ps_r*ps_flat,ps_x,ps_y+ps_r*ps_flat,ps_x+ps_r,ps_y,false);
+                // 右下侧暗边形成球体厚度。
+                draw_set_color(make_color_rgb(170,48,13));
+                draw_triangle(ps_x,ps_y+ps_r*ps_flat,ps_x+ps_r,ps_y,ps_x+ps_r*0.62,ps_y+ps_r*0.68,false);
+                // 球面偏心亮区，而非同心圆点。
+                draw_set_color(make_color_rgb(255,194,69));
+                draw_ellipse(ps_x-ps_r*0.55,ps_y-ps_r*0.55,ps_x+ps_r*0.35,ps_y+ps_r*0.34,false);
+                draw_set_color(make_color_rgb(255,239,170));
+                draw_ellipse(ps_x-ps_r*0.34,ps_y-ps_r*0.42,ps_x+ps_r*0.05,ps_y+ps_r*0.05,false);
+
+                // 贴着球面卷起的三片火舌：根部宽、尖端收束，并有暗侧面。
+                for(var ps_j=0;ps_j<3;ps_j++)
                 {
-                    var ps_side=(ps_j-1.5)*7, ps_h=(34+(ps_j mod 3)*10)*ps_scale;
-                    var ps_sway=sin(ps_p*15+ps_i*2+ps_j*1.7)*7;
-                    var ps_bx=ps_x+ps_side, ps_by=ps_y+10;
-                    var ps_mx=ps_bx+ps_sway, ps_my=ps_y-ps_h*0.48;
-                    var ps_tx=ps_bx+ps_sway*1.7+sin(ps_p*19+ps_j)*5, ps_ty=ps_y-ps_h;
-                    draw_set_alpha(alpha*(1-ps_fade)*0.9); draw_set_color(ps_cols[1+(ps_j mod 2)]);
-                    draw_line_width(ps_bx,ps_by,ps_mx,ps_my,8*ps_scale); draw_line_width(ps_mx,ps_my,ps_tx,ps_ty,2.2*ps_scale);
-                    draw_set_color(ps_cols[3]); draw_line_width(ps_bx,ps_by,ps_mx,ps_my,3.2*ps_scale); draw_line_width(ps_mx,ps_my,ps_tx,ps_ty,0.8*ps_scale);
+                    var ps_ang=-132+ps_j*54+sin(ps_p*8+ps_i+ps_j)*8;
+                    var ps_len=24+(ps_j mod 2)*11;
+                    var ps_bx=ps_x+lengthdir_x(ps_r*0.62,ps_ang);
+                    var ps_by=ps_y+lengthdir_y(ps_r*ps_flat*0.62,ps_ang);
+                    var ps_mx=ps_bx+lengthdir_x(ps_len*0.38,ps_ang-24);
+                    var ps_my=ps_by+lengthdir_y(ps_len*0.38,ps_ang-24)-7;
+                    var ps_tx=ps_bx+lengthdir_x(ps_len,ps_ang-38)+sin(ps_p*13+ps_j)*3;
+                    var ps_ty=ps_by+lengthdir_y(ps_len,ps_ang-38)-9;
+                    draw_set_color(make_color_rgb(156,39,12));
+                    draw_triangle(ps_bx-4,ps_by+3,ps_mx+3,ps_my+2,ps_tx,ps_ty,false);
+                    draw_set_color(make_color_rgb(255,112,23));
+                    draw_triangle(ps_bx-2,ps_by,ps_mx,ps_my,ps_tx,ps_ty,false);
+                    draw_set_color(make_color_rgb(255,215,112));
+                    draw_line_width(ps_bx,ps_by,ps_mx,ps_my,2.1);
+                    draw_line_width(ps_mx,ps_my,ps_tx,ps_ty,0.9);
                 }
-                draw_set_alpha(alpha*(1-ps_fade)*0.92); draw_set_color(ps_cols[2]); draw_circle(ps_x,ps_y+5,10*ps_scale,false);
-                draw_set_color(ps_cols[4]); draw_circle(ps_x-2,ps_y+3,4.5*ps_scale,false);
-                for (var ps_k=0;ps_k<4;ps_k++)
+                // 球体横向弧纹与纵向经线，暗示表面曲率。
+                draw_set_alpha(alpha*ps_live*0.72);
+                draw_set_color(make_color_rgb(255,221,135));
+                draw_line_width(ps_x-ps_r*0.62,ps_y+ps_r*0.12,ps_x-ps_r*0.18,ps_y+ps_r*0.29,1.1);
+                draw_line_width(ps_x-ps_r*0.18,ps_y+ps_r*0.29,ps_x+ps_r*0.48,ps_y+ps_r*0.08,1.1);
+                draw_set_color(make_color_rgb(255,247,205));
+                draw_line_width(ps_x-ps_r*0.12,ps_y-ps_r*0.42,ps_x+ps_r*0.08,ps_y+ps_r*0.34,0.8);
+
+                // 火星沿球体外缘向上浮起，避免围成平面装饰圈。
+                for(var ps_k=0;ps_k<3;ps_k++)
                 {
-                    var ps_a=ps_k*90+ps_p*210+ps_i*31, ps_r=23+sin(ps_p*18+ps_k)*7;
-                    draw_set_alpha(alpha*(1-ps_fade)*0.8); draw_set_color(ps_cols[3]);
-                    draw_circle(ps_x+lengthdir_x(ps_r,ps_a),ps_y+lengthdir_y(ps_r*0.65,ps_a),1.8,false);
+                    var ps_a=ps_k*112+ps_p*115+ps_i*37;
+                    var ps_rr=ps_r+7+ps_k*3;
+                    var ps_sx=ps_x+lengthdir_x(ps_rr,ps_a);
+                    var ps_sy=ps_y+lengthdir_y(ps_rr*0.72,ps_a)-ps_k*3;
+                    draw_set_alpha(alpha*ps_live*0.76);
+                    draw_set_color(ps_k==0?make_color_rgb(255,241,185):make_color_rgb(255,151,48));
+                    draw_circle(ps_sx,ps_sy,1.2+(ps_k mod 2),false);
                 }
             }
         }
@@ -4434,33 +4479,65 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "palm_sun_release":
         {
-            // 倒计时归零：三团微日升起、膨胀，随后向外迸出火舌与灼热星屑。
-            var pr_p=clamp(t,0,1), pr_burst=clamp((pr_p-0.48)/0.52,0,1), pr_fade=clamp((pr_p-0.86)/0.14,0,1);
-            var pr_cols=[make_color_rgb(155,35,10),make_color_rgb(225,67,12),make_color_rgb(255,132,20),make_color_rgb(255,205,76),make_color_rgb(255,247,190)];
-            for (var pr_i=0;pr_i<3;pr_i++)
+            // 倒计时归零：三枚微日先升起，再膨胀成有体积的火球，最后迸发立体火舌。
+            var pr_p=clamp(t,0,1);
+            var pr_rise=clamp(pr_p/0.48,0,1);
+            var pr_burst=clamp((pr_p-0.48)/0.52,0,1);
+            var pr_fade=clamp((pr_p-0.88)/0.12,0,1);
+            for(var pr_i=0;pr_i<3;pr_i++)
             {
-                var pr_x=fx.tx+(pr_i-1)*58+(pr_i-1)*pr_burst*34, pr_y=fx.ty+30-pr_p*92;
-                var pr_r=(13+pr_burst*19)*(1-pr_fade*0.25);
-                draw_set_alpha(alpha*(1-pr_fade)*0.25); draw_set_color(pr_cols[1]); draw_circle(pr_x,pr_y,pr_r*1.8,false);
-                draw_set_alpha(alpha*(1-pr_fade)*0.95); draw_set_color(pr_cols[2]); draw_circle(pr_x,pr_y,pr_r,false);
-                draw_set_color(pr_cols[4]); draw_circle(pr_x-3,pr_y-3,pr_r*0.42,false);
-                for (var pr_j=0;pr_j<6;pr_j++)
+                var pr_x=fx.tx+(pr_i-1)*(58+pr_burst*24);
+                var pr_y=fx.ty+26-pr_rise*92;
+                var pr_r=(15+pr_burst*23)*(1-pr_fade*0.2);
+                // 火球投影和背部暗球。
+                draw_set_alpha(alpha*(1-pr_fade)*0.24);
+                draw_set_color(make_color_rgb(76,24,12));
+                draw_ellipse(pr_x-pr_r*1.3,pr_y+pr_r*0.7,pr_x+pr_r*1.3,pr_y+pr_r*1.1,false);
+                draw_set_alpha(alpha*(1-pr_fade)*0.96);
+                draw_set_color(make_color_rgb(142,35,11));
+                draw_ellipse(pr_x-pr_r,pr_y-pr_r*0.72,pr_x+pr_r,pr_y+pr_r*0.72,false);
+                draw_set_color(make_color_rgb(230,75,14));
+                draw_triangle(pr_x,pr_y-pr_r*0.72,pr_x-pr_r,pr_y,pr_x,pr_y+pr_r*0.72,false);
+                draw_set_color(make_color_rgb(255,145,27));
+                draw_triangle(pr_x,pr_y-pr_r*0.72,pr_x,pr_y+pr_r*0.72,pr_x+pr_r,pr_y,false);
+                draw_set_color(make_color_rgb(255,205,77));
+                draw_ellipse(pr_x-pr_r*0.52,pr_y-pr_r*0.52,pr_x+pr_r*0.32,pr_y+pr_r*0.3,false);
+                draw_set_color(make_color_rgb(255,248,198));
+                draw_ellipse(pr_x-pr_r*0.28,pr_y-pr_r*0.38,pr_x+pr_r*0.04,pr_y+pr_r*0.03,false);
+
+                // 爆发阶段的火舌从球体表面向外翻卷，三角面有暗侧和亮脊。
+                for(var pr_j=0;pr_j<7;pr_j++)
                 {
-                    var pr_a=-155+pr_j*18+sin(pr_p*17+pr_j)*8, pr_len=(24+(pr_j mod 3)*9)*(0.7+pr_p*0.6);
-                    var pr_x1=pr_x+lengthdir_x(pr_r*0.45,pr_a), pr_y1=pr_y+lengthdir_y(pr_r*0.45,pr_a);
-                    var pr_x2=pr_x+lengthdir_x(pr_r+pr_len,pr_a-8), pr_y2=pr_y+lengthdir_y(pr_r+pr_len,pr_a-8);
-                    draw_set_alpha(alpha*(1-pr_fade)*0.92); draw_set_color(pr_cols[1+(pr_j mod 3)]);
-                    draw_line_width(pr_x1,pr_y1,pr_x2,pr_y2,4.5-pr_j*0.35); draw_set_color(pr_cols[3]); draw_line_width(pr_x1,pr_y1,pr_x2,pr_y2,1.2);
+                    var pr_a=pr_j*51+pr_i*17+pr_p*42;
+                    var pr_len=(18+(pr_j mod 3)*8)*pr_burst;
+                    var pr_bx=pr_x+lengthdir_x(pr_r*0.72,pr_a);
+                    var pr_by=pr_y+lengthdir_y(pr_r*0.52,pr_a);
+                    var pr_mx=pr_x+lengthdir_x(pr_r+pr_len*0.48,pr_a-13);
+                    var pr_my=pr_y+lengthdir_y(pr_r*0.52+pr_len*0.48,pr_a-13);
+                    var pr_tx=pr_x+lengthdir_x(pr_r+pr_len,pr_a-22);
+                    var pr_ty=pr_y+lengthdir_y(pr_r*0.52+pr_len,pr_a-22);
+                    draw_set_alpha(alpha*pr_burst*(1-pr_fade)*0.94);
+                    draw_set_color(make_color_rgb(165,42,10));
+                    draw_triangle(pr_bx-3,pr_by+3,pr_mx+4,pr_my+2,pr_tx,pr_ty,false);
+                    draw_set_color(make_color_rgb(255,119,22));
+                    draw_triangle(pr_bx,pr_by,pr_mx,pr_my,pr_tx,pr_ty,false);
+                    draw_set_color(make_color_rgb(255,218,110));
+                    draw_line_width(pr_bx,pr_by,pr_mx,pr_my,2.0);
                 }
-                for (var pr_k=0;pr_k<8;pr_k++)
-                {
-                    var pr_ang=pr_k*45+pr_i*13, pr_inner=pr_r+5+pr_burst*5, pr_outer=pr_inner+pr_burst*(18+(pr_k mod 3)*7);
-                    draw_set_alpha(alpha*pr_burst*(1-pr_fade)*0.9); draw_set_color(pr_cols[2+(pr_k mod 2)]);
-                    draw_line_width(pr_x+lengthdir_x(pr_inner,pr_ang),pr_y+lengthdir_y(pr_inner,pr_ang),pr_x+lengthdir_x(pr_outer,pr_ang),pr_y+lengthdir_y(pr_outer,pr_ang),2.4);
-                }
+                // 球体表面被拉开的弧形熔金裂纹。
+                draw_set_alpha(alpha*(1-pr_fade)*0.82);
+                draw_set_color(make_color_rgb(255,233,151));
+                draw_line_width(pr_x-pr_r*0.45,pr_y+pr_r*0.05,pr_x-pr_r*0.05,pr_y+pr_r*0.25,1.3);
+                draw_line_width(pr_x-pr_r*0.05,pr_y+pr_r*0.25,pr_x+pr_r*0.42,pr_y+pr_r*0.04,1.3);
             }
-            draw_set_alpha(alpha*pr_burst*(1-pr_fade)*0.8); draw_set_color(pr_cols[3]);
-            draw_line_width(fx.tx-125,fx.ty-34-pr_burst*24,fx.tx+125,fx.ty-34-pr_burst*24,2.5);
+            // 三枚微日之间的热浪以透视扁椭圆层层推开，不使用一条平面横线。
+            for(var pr_w=0;pr_w<3;pr_w++)
+            {
+                var pr_wr=42+pr_w*29+pr_burst*32;
+                draw_set_alpha(alpha*pr_burst*(1-pr_fade)*(0.34-pr_w*0.07));
+                draw_set_color(make_color_rgb(255,166,61));
+                draw_ellipse(fx.tx-pr_wr,fx.ty-54-pr_w*7,fx.tx+pr_wr,fx.ty-43-pr_w*7,false);
+            }
         }
         break;
 
