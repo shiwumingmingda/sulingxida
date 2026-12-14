@@ -1670,32 +1670,126 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "ignite":
         {
-            var ignite_width = 15 + sin(t * 20) * 5;
-            draw_set_alpha(alpha * 0.5);
-            draw_set_color(make_color_rgb(255, 75, 15));
-            draw_line_width(fx.sx, fx.sy, px, py, ignite_width + 20);
-            draw_set_alpha(alpha);
-            draw_set_color(make_color_rgb(255, 145, 35));
-            draw_line_width(fx.sx, fx.sy, px, py, ignite_width);
-            draw_set_color(make_color_rgb(255, 235, 160));
-            draw_line_width(fx.sx, fx.sy, px, py, 2);
+            // 引燃：细长火舌沿施法方向掠出，命中后在目标周围绽开火焰花冠。
+            var ignite_dir = point_direction(fx.sx, fx.sy, fx.tx, fx.ty);
+            var ignite_perp = ignite_dir + 90;
+            var ignite_travel = clamp(t / 0.68, 0, 1);
+            var ignite_ease = ignite_travel * ignite_travel * (3 - 2 * ignite_travel);
+            var ignite_head_x = lerp(fx.sx, fx.tx, ignite_ease);
+            var ignite_head_y = lerp(fx.sy, fx.ty, ignite_ease);
 
-            if (t > 0.62)
+            // 火焰轨迹由分段弯曲的焰芯构成，不再是一整条直线光束。
+            for (var ignite_seg = 0; ignite_seg < 11; ignite_seg++)
             {
-                var ignite_hit = clamp((t - 0.62) / 0.38, 0, 1);
-                var ignite_dir = point_direction(fx.sx, fx.sy, fx.tx, fx.ty);
-                draw_set_alpha(alpha);
-                draw_set_color(make_color_rgb(255, 85, 20));
-                draw_circle(fx.tx, fx.ty, 28 + ignite_hit * 72, true);
-                draw_set_color(make_color_rgb(255, 205, 80));
-                draw_circle(fx.tx, fx.ty, 15 + ignite_hit * 40, true);
-                for (var ignite_ray = 0; ignite_ray < 10; ignite_ray++)
+                var seg_a = ignite_seg / 11;
+                var seg_b = (ignite_seg + 1) / 11;
+                var seg_wave_a = sin(seg_a * 10 + t * 15) * 13 * (1 - seg_a);
+                var seg_wave_b = sin(seg_b * 10 + t * 15) * 13 * (1 - seg_b);
+                var seg_ax = lerp(fx.sx, ignite_head_x, seg_a)
+                    + lengthdir_x(seg_wave_a, ignite_perp);
+                var seg_ay = lerp(fx.sy, ignite_head_y, seg_a)
+                    + lengthdir_y(seg_wave_a, ignite_perp);
+                var seg_bx = lerp(fx.sx, ignite_head_x, seg_b)
+                    + lengthdir_x(seg_wave_b, ignite_perp);
+                var seg_by = lerp(fx.sy, ignite_head_y, seg_b)
+                    + lengthdir_y(seg_wave_b, ignite_perp);
+                var seg_width = 12 * (1 - seg_a * 0.62);
+                draw_set_alpha(alpha * 0.28);
+                draw_set_color(make_color_rgb(255, 65, 12));
+                draw_line_width(seg_ax, seg_ay, seg_bx, seg_by, seg_width + 13);
+                draw_set_alpha(alpha * (1 - seg_a * 0.42));
+                draw_set_color(make_color_rgb(255, 125, 25));
+                draw_line_width(seg_ax, seg_ay, seg_bx, seg_by, seg_width);
+                draw_set_color(make_color_rgb(255, 225, 135));
+                draw_line_width(seg_ax, seg_ay, seg_bx, seg_by, max(2, seg_width * 0.24));
+            }
+
+            // 焰头呈现尖锐的火舌形态，前端亮、尾部收束。
+            var ignite_tip_len = 38;
+            var ignite_tip_x = ignite_head_x + lengthdir_x(ignite_tip_len, ignite_dir);
+            var ignite_tip_y = ignite_head_y + lengthdir_y(ignite_tip_len, ignite_dir);
+            var ignite_wing_lx = ignite_head_x + lengthdir_x(15, ignite_dir + 90);
+            var ignite_wing_ly = ignite_head_y + lengthdir_y(15, ignite_dir + 90);
+            var ignite_wing_rx = ignite_head_x + lengthdir_x(15, ignite_dir - 90);
+            var ignite_wing_ry = ignite_head_y + lengthdir_y(15, ignite_dir - 90);
+            draw_set_alpha(alpha);
+            draw_set_color(make_color_rgb(255, 105, 20));
+            draw_triangle(ignite_wing_lx, ignite_wing_ly, ignite_tip_x, ignite_tip_y,
+                ignite_wing_rx, ignite_wing_ry, false);
+            draw_set_color(make_color_rgb(255, 220, 125));
+            draw_line_width(ignite_head_x, ignite_head_y, ignite_tip_x, ignite_tip_y, 4);
+
+            // 沿轨迹散开的短焰屑，方向跟随火舌而非随机散射。
+            for (var ignite_spark = 0; ignite_spark < 7; ignite_spark++)
+            {
+                var spark_t = 0.18 + ignite_spark * 0.105;
+                var spark_wave = sin(spark_t * 10 + t * 15) * 13 * (1 - spark_t);
+                var spark_x = lerp(fx.sx, ignite_head_x, spark_t)
+                    + lengthdir_x(spark_wave, ignite_perp);
+                var spark_y = lerp(fx.sy, ignite_head_y, spark_t)
+                    + lengthdir_y(spark_wave, ignite_perp);
+                var spark_side = (ignite_spark mod 2 == 0) ? 1 : -1;
+                var spark_len = 10 + (ignite_spark mod 3) * 5;
+                draw_set_alpha(alpha * (1 - spark_t * 0.5));
+                draw_set_color(make_color_rgb(255, 165, 55));
+                draw_line_width(spark_x, spark_y,
+                    spark_x + lengthdir_x(spark_len, ignite_dir + spark_side * (24 + ignite_spark * 3)),
+                    spark_y + lengthdir_y(spark_len, ignite_dir + spark_side * (24 + ignite_spark * 3)), 3);
+            }
+
+            if (t > 0.58)
+            {
+                var ignite_hit = clamp((t - 0.58) / 0.42, 0, 1);
+                var ignite_bloom = 1 - power(1 - ignite_hit, 2);
+                var ignite_fade = 1 - ignite_hit * 0.35;
+
+                // 命中时先形成贴近目标的火核，再向外翻卷成不规则焰瓣。
+                draw_set_alpha(alpha * 0.22 * ignite_fade);
+                draw_set_color(make_color_rgb(255, 75, 12));
+                draw_circle(fx.tx, fx.ty, 24 + ignite_bloom * 62, true);
+                draw_set_alpha(alpha * ignite_fade);
+                draw_set_color(make_color_rgb(255, 145, 35));
+                draw_circle(fx.tx, fx.ty, 13 + ignite_bloom * 26, true);
+                draw_set_color(make_color_rgb(255, 235, 165));
+                draw_circle(fx.tx, fx.ty, 7 + ignite_bloom * 10, true);
+
+                for (var ignite_petal = 0; ignite_petal < 9; ignite_petal++)
                 {
-                    var flame_dir = ignite_ray * 36 + ignite_dir * 0.15;
-                    draw_line_width(
-                        fx.tx + lengthdir_x(12, flame_dir), fx.ty + lengthdir_y(12, flame_dir),
-                        fx.tx + lengthdir_x(40 + ignite_hit * 68, flame_dir),
-                        fx.ty + lengthdir_y(40 + ignite_hit * 68, flame_dir), 5);
+                    var petal_a = ignite_petal * 40 + 9;
+                    var petal_len = 30 + ignite_bloom * (28 + (ignite_petal mod 3) * 12);
+                    var petal_w = 8 + ignite_bloom * 5;
+                    var petal_base_x = fx.tx + lengthdir_x(10, petal_a);
+                    var petal_base_y = fx.ty + lengthdir_y(10, petal_a);
+                    var petal_tip_x = fx.tx + lengthdir_x(petal_len, petal_a + sin(t * 18 + ignite_petal) * 7);
+                    var petal_tip_y = fx.ty + lengthdir_y(petal_len, petal_a + sin(t * 18 + ignite_petal) * 7);
+                    var petal_left_x = petal_base_x + lengthdir_x(petal_w, petal_a + 90);
+                    var petal_left_y = petal_base_y + lengthdir_y(petal_w, petal_a + 90);
+                    var petal_right_x = petal_base_x + lengthdir_x(petal_w, petal_a - 90);
+                    var petal_right_y = petal_base_y + lengthdir_y(petal_w, petal_a - 90);
+
+                    draw_set_alpha(alpha * ignite_fade);
+                    draw_set_color(make_color_rgb(225, 70, 18));
+                    draw_triangle(petal_left_x, petal_left_y, petal_tip_x, petal_tip_y,
+                        petal_base_x, petal_base_y, false);
+                    draw_set_color(make_color_rgb(255, 155, 38));
+                    draw_triangle(petal_base_x, petal_base_y, petal_tip_x, petal_tip_y,
+                        petal_right_x, petal_right_y, false);
+                    draw_set_color(make_color_rgb(255, 225, 145));
+                    draw_line_width(petal_base_x, petal_base_y, petal_tip_x, petal_tip_y, 2);
+                }
+
+                // 火花沿着花冠外缘掠出，形成有方向的余焰。
+                for (var ignite_ember = 0; ignite_ember < 12; ignite_ember++)
+                {
+                    var ember_a = ignite_ember * 30 + 14;
+                    var ember_r = 34 + ignite_bloom * (38 + (ignite_ember mod 4) * 7);
+                    var ember_x = fx.tx + lengthdir_x(ember_r, ember_a);
+                    var ember_y = fx.ty + lengthdir_y(ember_r * 0.72, ember_a);
+                    draw_set_alpha(alpha * ignite_fade * 0.8);
+                    draw_set_color(make_color_rgb(255, 190, 75));
+                    draw_line_width(ember_x, ember_y,
+                        ember_x + lengthdir_x(10 + (ignite_ember mod 3) * 4, ember_a + 22),
+                        ember_y + lengthdir_y(10 + (ignite_ember mod 3) * 4, ember_a + 22), 2);
                 }
             }
         }
