@@ -99,6 +99,19 @@ if (reading_flip_active)
     }
 }
 
+// 四象：等待展开特效结束并留出短暂间隔后，才连续排入两次初始牌发现。
+if (four_starters_pending)
+{
+    four_starters_timer = max(0, four_starters_timer - 1);
+    if (four_starters_timer <= 0)
+    {
+        four_starters_pending = false;
+        request_discover(four_starters_pool, four_starters_count);
+        request_discover(four_starters_pool, four_starters_count);
+        four_starters_pool = [];
+    }
+}
+
 // 卡牌特效独立计时，即使发现或查看牌堆界面打开也能自然播放完毕。
 for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; vfx_update_index--)
 {
