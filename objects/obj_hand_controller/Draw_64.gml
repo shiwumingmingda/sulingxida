@@ -1704,6 +1704,27 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 draw_line_width(seg_ax, seg_ay, seg_bx, seg_by, max(2, seg_width * 0.24));
             }
 
+            // 两道细焰丝贴着主焰流动，彼此错开，形成火焰内部的层次。
+            for (var ignite_ribbon = 0; ignite_ribbon < 2; ignite_ribbon++)
+            {
+                var ribbon_side = (ignite_ribbon == 0) ? -1 : 1;
+                for (var ribbon_seg = 0; ribbon_seg < 8; ribbon_seg++)
+                {
+                    var ribbon_a = ribbon_seg / 8;
+                    var ribbon_b = (ribbon_seg + 1) / 8;
+                    var ribbon_offset_a = ribbon_side * (9 + sin(ribbon_a * 13 + t * 12) * 5) * (1 - ribbon_a * 0.45);
+                    var ribbon_offset_b = ribbon_side * (9 + sin(ribbon_b * 13 + t * 12) * 5) * (1 - ribbon_b * 0.45);
+                    var ribbon_ax = lerp(fx.sx, ignite_head_x, ribbon_a) + lengthdir_x(ribbon_offset_a, ignite_perp);
+                    var ribbon_ay = lerp(fx.sy, ignite_head_y, ribbon_a) + lengthdir_y(ribbon_offset_a, ignite_perp);
+                    var ribbon_bx = lerp(fx.sx, ignite_head_x, ribbon_b) + lengthdir_x(ribbon_offset_b, ignite_perp);
+                    var ribbon_by = lerp(fx.sy, ignite_head_y, ribbon_b) + lengthdir_y(ribbon_offset_b, ignite_perp);
+                    draw_set_alpha(alpha * (0.62 - ribbon_a * 0.35));
+                    draw_set_color(ignite_ribbon == 0
+                        ? make_color_rgb(255, 185, 65) : make_color_rgb(255, 95, 22));
+                    draw_line_width(ribbon_ax, ribbon_ay, ribbon_bx, ribbon_by, 2.5);
+                }
+            }
+
             // 焰头呈现尖锐的火舌形态，前端亮、尾部收束。
             var ignite_tip_len = 38;
             var ignite_tip_x = ignite_head_x + lengthdir_x(ignite_tip_len, ignite_dir);
@@ -1776,6 +1797,44 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                         petal_right_x, petal_right_y, false);
                     draw_set_color(make_color_rgb(255, 225, 145));
                     draw_line_width(petal_base_x, petal_base_y, petal_tip_x, petal_tip_y, 2);
+
+                    // 每片焰瓣内部增加分叉焰脉与侧缘亮线，避免三角片显得像平面纸片。
+                    var petal_mid_x = lerp(petal_base_x, petal_tip_x, 0.56);
+                    var petal_mid_y = lerp(petal_base_y, petal_tip_y, 0.56);
+                    var petal_vein_side = (ignite_petal mod 2 == 0) ? 1 : -1;
+                    var petal_vein_x = petal_mid_x + lengthdir_x(petal_w * 0.72, petal_a + petal_vein_side * 90);
+                    var petal_vein_y = petal_mid_y + lengthdir_y(petal_w * 0.72, petal_a + petal_vein_side * 90);
+                    draw_set_alpha(alpha * ignite_fade * 0.82);
+                    draw_set_color(make_color_rgb(255, 235, 170));
+                    draw_line_width(petal_base_x, petal_base_y, petal_mid_x, petal_mid_y, 1.5);
+                    draw_line_width(petal_mid_x, petal_mid_y, petal_vein_x, petal_vein_y, 1);
+                    draw_set_color(make_color_rgb(255, 195, 85));
+                    draw_line_width(petal_left_x, petal_left_y,
+                        lerp(petal_left_x, petal_tip_x, 0.72),
+                        lerp(petal_left_y, petal_tip_y, 0.72), 1.2);
+                    draw_line_width(petal_right_x, petal_right_y,
+                        lerp(petal_right_x, petal_tip_x, 0.72),
+                        lerp(petal_right_y, petal_tip_y, 0.72), 1.2);
+                }
+
+                // 焰瓣之间穿插短小的弧形火丝，补足火冠内部的空隙。
+                for (var ignite_filament = 0; ignite_filament < 7; ignite_filament++)
+                {
+                    var filament_a = ignite_filament * 51.4 + 24;
+                    var filament_r1 = 17 + ignite_bloom * 13;
+                    var filament_r2 = 30 + ignite_bloom * (18 + (ignite_filament mod 3) * 6);
+                    var filament_bend = (ignite_filament mod 2 == 0) ? 13 : -13;
+                    var filament_x1 = fx.tx + lengthdir_x(filament_r1, filament_a);
+                    var filament_y1 = fx.ty + lengthdir_y(filament_r1 * 0.72, filament_a);
+                    var filament_xm = fx.tx + lengthdir_x((filament_r1 + filament_r2) * 0.5, filament_a + filament_bend);
+                    var filament_ym = fx.ty + lengthdir_y((filament_r1 + filament_r2) * 0.36, filament_a + filament_bend);
+                    var filament_x2 = fx.tx + lengthdir_x(filament_r2, filament_a + filament_bend * 0.35);
+                    var filament_y2 = fx.ty + lengthdir_y(filament_r2 * 0.72, filament_a + filament_bend * 0.35);
+                    draw_set_alpha(alpha * ignite_fade * 0.78);
+                    draw_set_color(make_color_rgb(255, 190, 75));
+                    draw_line_width(filament_x1, filament_y1, filament_xm, filament_ym, 2);
+                    draw_set_color(make_color_rgb(255, 235, 165));
+                    draw_line_width(filament_xm, filament_ym, filament_x2, filament_y2, 1.2);
                 }
 
                 // 火花沿着花冠外缘掠出，形成有方向的余焰。
