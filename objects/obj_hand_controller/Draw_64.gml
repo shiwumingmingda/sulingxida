@@ -5110,6 +5110,104 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                             plate_rx, plate_ry, false);
                     }
 
+                    // 晶面内部再切出不规则的次级面：同一块护壁有不同折射方向。
+                    var facet_upper_x = lerp(guard_top_x, guard_cx, 0.48);
+                    var facet_upper_y = lerp(guard_top_y, guard_cy, 0.48);
+                    var facet_lower_x = lerp(guard_cx, guard_bottom_x, 0.52);
+                    var facet_lower_y = lerp(guard_cy, guard_bottom_y, 0.52);
+                    var facet_left_x = lerp(guard_lx, guard_cx, 0.46);
+                    var facet_left_y = lerp(guard_ly, guard_cy, 0.46);
+                    var facet_right_x = lerp(guard_rx, guard_cx, 0.46);
+                    var facet_right_y = lerp(guard_ry, guard_cy, 0.46);
+                    draw_set_alpha(alpha * guard_fade * 0.48);
+                    draw_set_color(make_color_rgb(175, 225, 255));
+                    draw_line_width(guard_top_x, guard_top_y, facet_left_x, facet_left_y, 1.2);
+                    draw_line_width(facet_left_x, facet_left_y, facet_upper_x, facet_upper_y, 1.2);
+                    draw_line_width(guard_top_x, guard_top_y, facet_right_x, facet_right_y, 1.2);
+                    draw_line_width(facet_right_x, facet_right_y, facet_upper_x, facet_upper_y, 1.2);
+                    draw_line_width(facet_left_x, facet_left_y, facet_lower_x, facet_lower_y, 1.2);
+                    draw_line_width(facet_right_x, facet_right_y, facet_lower_x, facet_lower_y, 1.2);
+                    draw_line_width(facet_lower_x, facet_lower_y, guard_bottom_x, guard_bottom_y, 1.2);
+
+                    // 晶面内的斜向刻痕不做规则网格，模拟天然冰晶的断面与层理。
+                    for (var guard_etch = 0; guard_etch < 5; guard_etch++)
+                    {
+                        var etch_t = 0.16 + guard_etch * 0.16;
+                        var etch_y = lerp(guard_top_y, guard_bottom_y, etch_t);
+                        var etch_x = lerp(guard_top_x, guard_bottom_x, etch_t);
+                        var etch_span = guard_half_w * (0.24 + (guard_etch mod 3) * 0.08);
+                        var etch_side = (guard_etch mod 2 == 0) ? 1 : -1;
+                        var etch_ax = etch_x + lengthdir_x(etch_span, guard_perp);
+                        var etch_ay = etch_y + lengthdir_y(etch_span, guard_perp);
+                        var etch_bx = etch_x + lengthdir_x(etch_span * 0.62, guard_perp + etch_side * 22);
+                        var etch_by = etch_y + lengthdir_y(etch_span * 0.62, guard_perp + etch_side * 22);
+                        draw_set_alpha(alpha * guard_fade * 0.34);
+                        draw_set_color(make_color_rgb(210, 242, 255));
+                        draw_line_width(etch_ax, etch_ay, etch_bx, etch_by, 1);
+                    }
+
+                    // 四个边角嵌入小型锁定节点，像护壁的结构扣件。
+                    for (var guard_lock = 0; guard_lock < 4; guard_lock++)
+                    {
+                        var lock_a = guard_dir + 45 + guard_lock * 90;
+                        var lock_x = guard_cx
+                            + lengthdir_x(guard_half_w * 0.82, guard_perp) * cos(lock_a - guard_dir - 90)
+                            + lengthdir_x(guard_half_h * 0.76, guard_dir - 90) * cos(lock_a - guard_dir + 90);
+                        var lock_y = guard_cy
+                            + lengthdir_y(guard_half_w * 0.82, guard_perp) * cos(lock_a - guard_dir - 90)
+                            + lengthdir_y(guard_half_h * 0.76, guard_dir - 90) * cos(lock_a - guard_dir + 90);
+                        draw_set_alpha(alpha * guard_fade * 0.82);
+                        draw_set_color(make_color_rgb(225, 250, 255));
+                        draw_circle(lock_x, lock_y, 3.2 * guard_open, false);
+                        draw_set_color(make_color_rgb(100, 190, 255));
+                        draw_line_width(lock_x - 5 * guard_open, lock_y,
+                            lock_x + 5 * guard_open, lock_y, 1.1);
+                        draw_line_width(lock_x, lock_y - 5 * guard_open,
+                            lock_x, lock_y + 5 * guard_open, 1.1);
+                    }
+
+                    // 护壁表面有两道不闭合的弧形折射纹，沿边缘绕行但不形成光环。
+                    for (var guard_arc = 0; guard_arc < 2; guard_arc++)
+                    {
+                        var arc_start = guard_dir - 78 + guard_arc * 22;
+                        var arc_prev_x = guard_top_x;
+                        var arc_prev_y = guard_top_y;
+                        for (var guard_arc_seg = 1; guard_arc_seg <= 7; guard_arc_seg++)
+                        {
+                            var arc_t = guard_arc_seg / 8;
+                            var arc_angle = arc_start + arc_t * 156;
+                            var arc_radius = guard_half_w * (0.72 + guard_arc * 0.12);
+                            var arc_x = guard_cx + lengthdir_x(arc_radius, arc_angle);
+                            var arc_y = guard_cy + lengthdir_y(arc_radius * 0.52, arc_angle);
+                            draw_set_alpha(alpha * guard_fade * 0.32);
+                            draw_set_color(guard_arc == 0
+                                ? make_color_rgb(205, 240, 255) : make_color_rgb(95, 180, 255));
+                            draw_line_width(arc_prev_x, arc_prev_y, arc_x, arc_y, 1.1);
+                            arc_prev_x = arc_x;
+                            arc_prev_y = arc_y;
+                        }
+                    }
+
+                    // 盾面中央刻有一枚分层的守护印记，核心固定在屏障上而非角色身上。
+                    var seal_y = guard_cy - 5 * guard_open;
+                    var seal_w = 15 * guard_open;
+                    var seal_h = 23 * guard_open;
+                    draw_set_alpha(alpha * guard_fade * 0.88);
+                    draw_set_color(make_color_rgb(225, 250, 255));
+                    draw_line_width(guard_cx, seal_y - seal_h, guard_cx + seal_w, seal_y,
+                        1.8);
+                    draw_line_width(guard_cx + seal_w, seal_y, guard_cx, seal_y + seal_h,
+                        1.8);
+                    draw_line_width(guard_cx, seal_y + seal_h, guard_cx - seal_w, seal_y,
+                        1.8);
+                    draw_line_width(guard_cx - seal_w, seal_y, guard_cx, seal_y - seal_h,
+                        1.8);
+                    draw_set_color(make_color_rgb(115, 205, 255));
+                    draw_line_width(guard_cx, seal_y - seal_h * 0.58,
+                        guard_cx, seal_y + seal_h * 0.58, 1.3);
+                    draw_line_width(guard_cx - seal_w * 0.62, seal_y,
+                        guard_cx + seal_w * 0.62, seal_y, 1.3);
+
                     // 受击方向的压力纹：短裂光向两侧散开，强化“挡住了”的感觉。
                     var pressure_x = guard_cx + lengthdir_x(guard_half_w * 0.5, guard_dir);
                     var pressure_y = guard_cy + lengthdir_y(guard_half_w * 0.5, guard_dir);
