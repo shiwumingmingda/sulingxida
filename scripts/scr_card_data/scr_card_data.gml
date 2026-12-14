@@ -871,10 +871,15 @@ function card_get_effects(_id)
                 { type: EffectType.DAMAGE_ARMOR_TOTAL, amount: 1, dtype: DamageType.PHYSICAL, on_char: 1 }
             ];
 
-        // 36 安宁：令你手中的所有牌获得保留一回合
-        // 35 地岳·镇垒：将一张手牌变为岩盾
-            return [ { type: EffectType.SELECT_HAND, amount: 1, filter_id: 0, mode: "single", min: 1, max: 1, action: { kind: "convert_rockshield" } } ];
+        // 35 地岳·镇垒：选择一张手牌，将其变为岩盾
+        case 35:
+            return [
+                { type: EffectType.SELECT_HAND, amount: 1, filter_id: 0,
+                  mode: "single", min: 1, max: 1,
+                  action: { kind: "convert_rockshield" } }
+            ];
 
+        // 36 安宁：令你手中的所有牌获得保留一回合
         case 36:
             return [
                 { type: EffectType.RETAIN_HAND, amount: 1 }
