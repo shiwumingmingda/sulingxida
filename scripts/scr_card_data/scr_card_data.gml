@@ -4074,8 +4074,10 @@ function card_on_draw(_inst)
     if (!instance_exists(_inst)) return;
     if (_inst.card_id == 403)
     {
-        obj_hand_controller.energy = max(obj_hand_controller.energy - 1, 0);
-        obj_hand_controller.remove_card_from_hand(_inst);
+        // 脱力：先完成抽牌展示，再触发抽到时消耗与失去费用。
+        _inst.draw_consume_pending = true;
+        _inst.draw_consume_timer = 14;
+        _inst.draw_consume_energy_loss = 1;
         return;
     }
     var dust = obj_hand_controller.char_2;
@@ -4119,8 +4121,10 @@ function card_on_draw(_inst)
 
     if (consume_scarlet)
     {
-        obj_hand_controller.remove_card_from_hand(_inst);
-        if (draw_after_consume) obj_hand_controller.draw_cards(1);
+        // 其他抽到时消耗效果也先完成抽牌展示，再统一进入燃烧退场。
+        _inst.draw_consume_pending = true;
+        _inst.draw_consume_timer = 14;
+        _inst.draw_consume_draw_after = draw_after_consume ? 1 : 0;
         return;
     }
 
