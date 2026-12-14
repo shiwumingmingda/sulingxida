@@ -244,6 +244,9 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
     if (_kind == "gourmet_pause") duration = 64;
     if (_kind == "mana_channel" || _kind == "energy_pulse") duration = 42;
     if (_kind == "fireball_enhance" || _kind == "wind_draw") duration = 44;
+    if (_kind == "element_gather") duration = 66;
+    if (_kind == "energy_pulse") duration = 58;
+    if (_kind == "mana_channel") duration = 70;
     if (_kind == "palm_sun") duration = 62;
     if (_kind == "palm_sun_release") duration = 88;
     if (_kind == "focus_aura" || _kind == "starfire" || _kind == "tomorrow_vision") duration = 58;
