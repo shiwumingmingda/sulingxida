@@ -99,6 +99,163 @@ function card_wrap_text(_str, _n)
     return result;
 }
 
+// 提取描述中的数字，按出现顺序比较基础值与当前值。
+function card_text_numeric_values(_str)
+{
+    var values = [];
+    var len = string_length(_str);
+    var i = 1;
+
+    while (i <= len)
+    {
+        var ch = string_char_at(_str, i);
+        if (ch >= "0" && ch <= "9")
+        {
+            var token = "";
+            while (i <= len)
+            {
+                ch = string_char_at(_str, i);
+                if (ch < "0" || ch > "9") break;
+                token += ch;
+                i++;
+            }
+            values[array_length(values)] = real(token);
+        }
+        else i++;
+    }
+    return values;
+}
+
+// 按数字在基础描述中的变化逐个着色；文字仍保持原有居中、旋转和换行。
+function card_draw_colored_description(_x, _y, _str, _base_str, _ts, _angle)
+{
+    var current_nums = card_text_numeric_values(_str);
+    var base_nums = card_text_numeric_values(_base_str);
+    var segments = [];
+    var colors = [];
+    var len = string_length(_str);
+    var i = 1;
+    var num_i = 0;
+    var token = "";
+    var is_number = false;
+
+    while (i <= len)
+    {
+        var ch = string_char_at(_str, i);
+        var digit = (ch >= "0" && ch <= "9");
+
+        if (digit)
+        {
+            if (!is_number)
+            {
+                if (token != "")
+                {
+                    segments[array_length(segments)] = token;
+                    colors[array_length(colors)] = c_white;
+                    token = "";
+                }
+                is_number = true;
+            }
+            token += ch;
+        }
+        else
+        {
+            if (is_number)
+            {
+                segments[array_length(segments)] = token;
+                var num_col = c_white;
+                if (num_i < array_length(current_nums) && num_i < array_length(base_nums))
+                {
+                    if (current_nums[num_i] > base_nums[num_i])
+                        num_col = make_color_rgb(105, 235, 135);
+                    else if (current_nums[num_i] < base_nums[num_i])
+                        num_col = make_color_rgb(255, 115, 105);
+                }
+                colors[array_length(colors)] = num_col;
+                num_i++;
+                token = "";
+                is_number = false;
+            }
+
+            if (ch == "\n")
+            {
+                segments[array_length(segments)] = "\n";
+                colors[array_length(colors)] = c_white;
+            }
+            else token += ch;
+        }
+        i++;
+    }
+
+    if (is_number)
+    {
+        segments[array_length(segments)] = token;
+        var num_col_end = c_white;
+        if (num_i < array_length(current_nums) && num_i < array_length(base_nums))
+        {
+            if (current_nums[num_i] > base_nums[num_i])
+                num_col_end = make_color_rgb(105, 235, 135);
+            else if (current_nums[num_i] < base_nums[num_i])
+                num_col_end = make_color_rgb(255, 115, 105);
+        }
+        colors[array_length(colors)] = num_col_end;
+    }
+    else if (token != "")
+    {
+        segments[array_length(segments)] = token;
+        colors[array_length(colors)] = c_white;
+    }
+
+    var line_segments = [];
+    var line_colors = [];
+    var line_y = _y;
+    var line_h = font_get_size(global.chinese_font) * _ts * 1.15;
+
+    // 两次绘制：先阴影，再彩色正文。
+    for (var pass = 0; pass < 2; pass++)
+    {
+        line_segments = [];
+        line_colors = [];
+        var total_w = 0;
+
+        for (var s = 0; s <= array_length(segments); s++)
+        {
+            var seg = (s < array_length(segments)) ? segments[s] : "\n";
+            if (seg == "\n")
+            {
+                var pen_x = _x - total_w * 0.5;
+                for (var q = 0; q < array_length(line_segments); q++)
+                {
+                    var draw_col = (pass == 0) ? c_black : line_colors[q];
+                    var d = point_direction(0, 0, pen_x - _x, line_y - _y) + _angle;
+                    var dist = point_distance(0, 0, pen_x - _x, line_y - _y);
+                    var px = _x + lengthdir_x(dist, d);
+                    var py = _y + lengthdir_y(dist, d);
+                    if (pass == 0) { px += _ts; py += _ts; }
+                    draw_set_color(draw_col);
+                    draw_set_halign(fa_left);
+                    draw_text_transformed(px, py, line_segments[q], _ts, _ts, _angle);
+                    pen_x += string_width(line_segments[q]) * _ts;
+                }
+                line_segments = [];
+                line_colors = [];
+                total_w = 0;
+                line_y += line_h;
+            }
+            else
+            {
+                line_segments[array_length(line_segments)] = seg;
+                line_colors[array_length(line_colors)] = colors[s];
+                total_w += string_width(seg) * _ts;
+            }
+        }
+        // pass=0绘制阴影；pass=1绘制正文。两遍使用同一布局。
+        line_y = _y;
+    }
+    draw_set_color(c_white);
+    draw_set_halign(fa_center);
+}
+
 // 每张牌的描述文字（数值全部实时读取，效果被修改后文字会同步变化）
 // 返回 "" 表示这张牌暂时不画字
 function card_get_description(_inst)
@@ -405,6 +562,16 @@ function card_get_combo_description(_inst)
 function card_draw_text(_inst, _spr, _x, _y, _xs, _ys, _a)
 {
     var desc = card_get_description(_inst);
+    // 临时以原始效果表生成基础描述，再恢复卡牌当前效果。
+    // 这样只比较卡牌自身被修改的数值，不把力量等战斗常驻加成误判为强化。
+    var base_desc = desc;
+    if (variable_instance_exists(_inst, "effects"))
+    {
+        var saved_effects_for_text = _inst.effects;
+        _inst.effects = card_get_effects(_inst.card_id);
+        base_desc = card_get_description(_inst);
+        _inst.effects = saved_effects_for_text;
+    }
     var combo_desc = card_get_combo_description(_inst);
     if (combo_desc != "")
         desc = (desc == "") ? combo_desc : desc + "\n" + combo_desc;
@@ -436,6 +603,7 @@ function card_draw_text(_inst, _spr, _x, _y, _xs, _ys, _a)
     // 描述：从卡牌 62% 的高度开始往下，每 10 个字符换行
     draw_set_valign(fa_top);
     var wrapped_desc = card_wrap_text(desc, wrap_chars);
+    var wrapped_base_desc = card_wrap_text(base_desc, wrap_chars);
     var line_count = 1;
     for (var li = 1; li <= string_length(wrapped_desc); li++)
         if (string_char_at(wrapped_desc, li) == "\n") line_count++;
@@ -448,7 +616,7 @@ function card_draw_text(_inst, _spr, _x, _y, _xs, _ys, _a)
         ts *= available_h / estimated_text_h;
 
     var p_desc = card_local_to_world(_spr, _x, _y, _xs, _ys, _a, 0.50, 0.58);
-    card_text_shadow(p_desc[0], p_desc[1], wrapped_desc, ts, _a, c_white);
+    card_draw_colored_description(p_desc[0], p_desc[1], wrapped_desc, wrapped_base_desc, ts, _a);
 
     // 恢复默认绘制设置
     draw_set_font(global.chinese_font);
