@@ -916,6 +916,22 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                             upg_prev_x = upg_x; upg_prev_y = upg_y;
                         }
                     }
+                    if (upg_level >= 2)
+                    {
+                        var upg_ash_count = (upg_level == 2) ? 12 : 24;
+                        for (var upg_ash = 0; upg_ash < upg_ash_count; upg_ash++)
+                        {
+                            var upg_aa = upg_ash * 137.5 + t * (upg_ash mod 2 == 0 ? -95 : 125);
+                            var upg_ar = upg_radius * (0.32 + (upg_ash mod 5) * 0.13);
+                            var upg_ax = upg_cx + lengthdir_x(upg_ar, upg_aa);
+                            var upg_ay = upg_cy + lengthdir_y(upg_ar * 0.7, upg_aa);
+                            draw_set_alpha(alpha * (1 - upg_fade) * 0.55);
+                            draw_set_color(upg_fire_cols[2 + (upg_ash mod 3)]);
+                            draw_line_width(upg_ax, upg_ay,
+                                upg_ax + lengthdir_x(5 + (upg_ash mod 3) * 3, upg_aa + 90),
+                                upg_ay + lengthdir_y(9 + (upg_ash mod 3) * 2, upg_aa + 90), 1.0 + (upg_ash mod 2));
+                        }
+                    }
                     if (upg_level >= 3)
                     {
                         for (var upg_fspark = 0; upg_fspark < 18; upg_fspark++)
@@ -1094,6 +1110,23 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                             upg_cx + lengthdir_x(upg_ibr * 0.82, upg_iba + 5),
                             upg_cy + lengthdir_y(upg_ibr * 0.56, upg_iba + 5), 1.2);
                     }
+                    // 二级起，命中区域内出现悬浮霜屑与斜向雪线；它们分布在冰晶之间，不附着在冰棱上。
+                    if (upg_level >= 2)
+                    {
+                        var upg_frost_count = (upg_level == 2) ? 12 : 24;
+                        for (var upg_fm = 0; upg_fm < upg_frost_count; upg_fm++)
+                        {
+                            var upg_fa2 = upg_fm * 137.5 - t * (upg_fm mod 2 == 0 ? 75 : 112);
+                            var upg_fr2 = upg_radius * (0.25 + (upg_fm mod 6) * 0.115);
+                            var upg_fmx = upg_cx + lengthdir_x(upg_fr2, upg_fa2);
+                            var upg_fmy = upg_cy + lengthdir_y(upg_fr2 * 0.66, upg_fa2);
+                            draw_set_alpha(alpha * (1 - upg_fade) * 0.58);
+                            draw_set_color(upg_ice_cols[2 + (upg_fm mod 3)]);
+                            draw_line_width(upg_fmx, upg_fmy,
+                                upg_fmx + lengthdir_x(7 + (upg_fm mod 3) * 3, upg_fa2 + 90),
+                                upg_fmy + lengthdir_y(4 + (upg_fm mod 3) * 2, upg_fa2 + 90), 0.9);
+                        }
+                    }
                     if (upg_level >= 3)
                     {
                         // 六边形冰印由断续晶脊构成，不画成单一圆环。
@@ -1159,6 +1192,24 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                         draw_line_width(upg_cx, upg_cy + 40, upg_cx2, upg_cy2 + 40, 2.4);
                         draw_set_color(upg_rock_cols[4]);
                         draw_line_width(upg_cx2, upg_cy2 + 40, upg_cx3, upg_cy3 + 40, 1.2);
+                    }
+                    // 二级起在石壁周围加入飞散的细碎尘土；三级增加掠过画面的砂砾轨迹。
+                    if (upg_level >= 2)
+                    {
+                        var upg_dust_count = (upg_level == 2) ? 12 : 25;
+                        for (var upg_rd = 0; upg_rd < upg_dust_count; upg_rd++)
+                        {
+                            var upg_da2 = upg_rd * 137.5 + t * (upg_rd mod 2 == 0 ? 62 : -84);
+                            var upg_rr2 = upg_radius * (0.38 + (upg_rd mod 5) * 0.12);
+                            var upg_rdx = upg_cx + lengthdir_x(upg_rr2, upg_da2);
+                            var upg_rdy = upg_cy + lengthdir_y(upg_rr2 * 0.42, upg_da2) + 28;
+                            var upg_rdl = 3 + (upg_rd mod 4) * 2;
+                            draw_set_alpha(alpha * (1 - upg_fade) * 0.48);
+                            draw_set_color(upg_rock_cols[1 + (upg_rd mod 3)]);
+                            draw_line_width(upg_rdx, upg_rdy,
+                                upg_rdx + lengthdir_x(upg_rdl, upg_da2 + 25),
+                                upg_rdy + lengthdir_y(upg_rdl * 0.5, upg_da2 + 25), 1.0);
+                        }
                     }
                     if (upg_level >= 3)
                     {
