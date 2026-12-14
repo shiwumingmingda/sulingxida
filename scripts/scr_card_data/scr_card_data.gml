@@ -1871,10 +1871,8 @@ break;
             {
                 // 禁咒仪式：最终阶段从四张禁咒中选择一张，选择后立即结算。
                 case "forbidden_spell_discover":
-                    obj_hand_controller.request_discover([
-                        card_get_object(61), card_get_object(62),
-                        card_get_object(63), card_get_object(64)
-                    ], 4, "forbidden_spell");
+                    obj_hand_controller.forbidden_discover_pending = true;
+                    obj_hand_controller.forbidden_discover_timer = 92;
                     break;
 
                 case "forbidden_storm":
