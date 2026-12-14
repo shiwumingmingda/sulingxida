@@ -3320,7 +3320,6 @@ function card_play_effects(_card, _target, _enemy)
         case 12:
         case 13:
         case 17:
-        case 30:
         case 31:
         case 35:
         {
@@ -3333,7 +3332,6 @@ function card_play_effects(_card, _target, _enemy)
                     case 12: obj_hand_controller.card_vfx_add("lava_ward", vfx_owner); break;
                     case 13: obj_hand_controller.card_vfx_add("wind_step", vfx_owner); break;
                     case 17: obj_hand_controller.card_vfx_add("wind_return", vfx_owner); break;
-                    case 30: obj_hand_controller.card_vfx_add("wind_shield", vfx_owner); break;
                     case 31: obj_hand_controller.card_vfx_add("wind_feather", vfx_owner); break;
                     case 35: obj_hand_controller.card_vfx_add("rock_bastion", vfx_owner); break;
                 }
