@@ -1207,6 +1207,44 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                         fs_cy - lengthdir_y(fs_csize * 3.2, fs_dir), 1);
                 }
 
+
+                    // 核心补光层：在所有熔壳切面之后重新填实中心，确保火球不会露出空洞。
+                    draw_set_alpha(alpha * 0.96);
+                    draw_set_color(make_color_rgb(173, 35, 13));
+                    draw_circle(fs_x, fs_y, fs_core * 0.78, true);
+                    draw_set_alpha(alpha * 0.98);
+                    draw_set_color(make_color_rgb(255, 91, 20));
+                    draw_ellipse(fs_x - fs_core * 0.76, fs_y - fs_core * 0.69,
+                        fs_x + fs_core * 0.68, fs_y + fs_core * 0.71, true);
+                    draw_set_alpha(alpha * 0.98);
+                    draw_set_color(make_color_rgb(255, 166, 48));
+                    draw_ellipse(fs_x - fs_core * 0.58, fs_y - fs_core * 0.57,
+                        fs_x + fs_core * 0.47, fs_y + fs_core * 0.53, true);
+                    draw_set_alpha(alpha);
+                    draw_set_color(make_color_rgb(255, 226, 133));
+                    draw_ellipse(fs_x - fs_core * 0.39, fs_y - fs_core * 0.42,
+                        fs_x + fs_core * 0.28, fs_y + fs_core * 0.34, true);
+                    draw_set_alpha(alpha);
+                    draw_set_color(make_color_rgb(255, 250, 220));
+                    draw_circle(fs_x - fs_core * 0.10, fs_y - fs_core * 0.12, fs_core * 0.22, true);
+                    draw_set_alpha(alpha * 0.90);
+                    draw_set_color(c_white);
+                    draw_circle(fs_x - fs_core * 0.13, fs_y - fs_core * 0.17, fs_core * 0.10, true);
+
+                    // 内部熔流从偏心白热核心向外分叉，填充球体内部而非只描边。
+                    for (var fs_inner = 0; fs_inner < 7; fs_inner++)
+                    {
+                        var fs_ia = fs_inner * 51 + fs_p * 95;
+                        var fs_ir = fs_core * (0.18 + (fs_inner mod 3) * 0.10);
+                        var fs_ix1 = fs_x + lengthdir_x(fs_ir, fs_ia);
+                        var fs_iy1 = fs_y + lengthdir_y(fs_ir * 0.75, fs_ia);
+                        var fs_ix2 = fs_x + lengthdir_x(fs_core * (0.52 + (fs_inner mod 2) * 0.12), fs_ia + 23);
+                        var fs_iy2 = fs_y + lengthdir_y(fs_core * (0.42 + (fs_inner mod 3) * 0.08), fs_ia + 23);
+                        draw_set_alpha(alpha * 0.76);
+                        draw_set_color(fs_inner mod 2 == 0 ? make_color_rgb(255,241,187) : make_color_rgb(255,190,75));
+                        draw_line_width(fs_ix1, fs_iy1, fs_ix2, fs_iy2, 1.6 + (fs_inner mod 2));
+                    }
+
                 }
 
             // 命中前短促黑白断帧，闪光中心固定在敌方位置。
@@ -1462,6 +1500,63 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                     draw_set_color(fs_ember mod 3 == 0 ? make_color_rgb(255, 230, 161) : make_color_rgb(255, 106, 29));
                     draw_circle(fs_ex, fs_ey, 1.5 + (fs_ember mod 3), true);
                 }
+
+
+                // 云帽顶部填充：用连续叠压的上升烟团补齐顶部轮廓，避免只剩两侧有云、中央顶部空洞。
+                for (var fs_crown = 0; fs_crown < 17; fs_crown++)
+                {
+                    var fs_ua = 190 + fs_crown * 10.8;
+                    var fs_ux = fs_tx + lengthdir_x(fs_cap_w * (0.60 + 0.11 * sin(fs_crown * 1.9)), fs_ua);
+                    var fs_uy = fs_cap_y - fs_cap_h * (0.50 + 0.18 * sin(fs_crown * 2.4 + 0.7));
+                    var fs_ur = fs_cap_h * (0.19 + (fs_crown mod 4) * 0.035);
+                    draw_set_alpha(fs_blast_alpha * 0.56);
+                    draw_set_color(make_color_rgb(82,45,35));
+                    draw_circle(fs_ux + 2, fs_uy + 4, fs_ur * 1.12, true);
+                    draw_set_alpha(fs_blast_alpha * 0.48);
+                    draw_set_color(make_color_rgb(151,74,39));
+                    draw_ellipse(fs_ux - fs_ur * 1.10, fs_uy - fs_ur * 0.78,
+                        fs_ux + fs_ur * 1.10, fs_uy + fs_ur * 0.76, true);
+                    draw_set_alpha(fs_blast_alpha * 0.34);
+                    draw_set_color(make_color_rgb(211,119,57));
+                    draw_ellipse(fs_ux - fs_ur * 0.70, fs_uy - fs_ur * 0.62,
+                        fs_ux + fs_ur * 0.62, fs_uy - fs_ur * 0.04, true);
+                }
+
+                // 顶部中央的热焰穹顶：暗红底层、橙金主体和白金脊线连续覆盖烟云空隙。
+                draw_set_alpha(fs_blast_alpha * 0.82);
+                draw_set_color(make_color_rgb(132,35,20));
+                draw_ellipse(fs_tx - fs_cap_w * 0.66, fs_cap_y - fs_cap_h * 1.02,
+                    fs_tx + fs_cap_w * 0.66, fs_cap_y + fs_cap_h * 0.12, true);
+                draw_set_alpha(fs_blast_alpha * 0.78);
+                draw_set_color(make_color_rgb(231,77,23));
+                draw_ellipse(fs_tx - fs_cap_w * 0.52, fs_cap_y - fs_cap_h * 0.96,
+                    fs_tx + fs_cap_w * 0.52, fs_cap_y + fs_cap_h * 0.04, true);
+                draw_set_alpha(fs_blast_alpha * 0.70);
+                draw_set_color(make_color_rgb(255,151,48));
+                draw_ellipse(fs_tx - fs_cap_w * 0.34, fs_cap_y - fs_cap_h * 0.86,
+                    fs_tx + fs_cap_w * 0.34, fs_cap_y - fs_cap_h * 0.12, true);
+                draw_set_alpha(fs_blast_alpha * 0.64);
+                draw_set_color(make_color_rgb(255,220,142));
+                draw_ellipse(fs_tx - fs_cap_w * 0.18, fs_cap_y - fs_cap_h * 0.72,
+                    fs_tx + fs_cap_w * 0.18, fs_cap_y - fs_cap_h * 0.32, true);
+
+                // 从云帽顶部抽出的数股火焰尖峰，打破平顶轮廓并填充上方负空间。
+                for (var fs_peak = 0; fs_peak < 9; fs_peak++)
+                {
+                    var fs_px = fs_tx + (fs_peak - 4) * fs_cap_w * 0.105;
+                    var fs_py = fs_cap_y - fs_cap_h * (0.76 + (fs_peak mod 4) * 0.12);
+                    var fs_pw = fs_cap_w * (0.035 + (fs_peak mod 3) * 0.012);
+                    draw_set_alpha(fs_blast_alpha * 0.72);
+                    draw_set_color(fs_peak mod 2 == 0 ? make_color_rgb(188,43,18) : make_color_rgb(255,111,29));
+                    draw_triangle(fs_px - fs_pw, fs_cap_y - fs_cap_h * 0.30,
+                        fs_px + fs_pw, fs_cap_y - fs_cap_h * 0.30,
+                        fs_px + sin(fs_peak * 1.7 + fs_cloud_p * 3) * fs_pw * 1.4,
+                        fs_py, false);
+                    draw_set_alpha(fs_blast_alpha * 0.58);
+                    draw_set_color(make_color_rgb(255,214,132));
+                    draw_line_width(fs_px, fs_cap_y - fs_cap_h * 0.42, fs_px, fs_py, 1.2);
+                }
+
             }
         }
         break;
