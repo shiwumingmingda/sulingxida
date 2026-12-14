@@ -1316,48 +1316,141 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         }
         break;
 
-        // 寒灾：整屏雪暴演出；地貌背景在施放時切換，並保留到本場戰鬥結束。
+        // 寒灾：全屏风雪墙与冰雾吞没战场；主体由翻卷雪云、雪幕和冰脊构成，不使用长条线束。
         case "forbidden_blizzard":
         {
             var fb_p = clamp(t, 0, 1);
             var fb_w = display_get_gui_width();
             var fb_h = display_get_gui_height();
-            draw_set_alpha(alpha * 0.20);
-            draw_set_color(make_color_rgb(185, 220, 243));
+            var fb_sweep = fb_p * fb_w * 0.82;
+            var fb_gust = sin(fb_p * 18) * 12;
+
+            // 天空先被厚重的蓝灰风雪云层压暗，云团尺寸和高度不规则。
+            draw_set_alpha(alpha * 0.34);
+            draw_set_color(make_color_rgb(30, 53, 75));
             draw_rectangle(0, 0, fb_w, fb_h, false);
-
-            // 多層暴雪以不同速度斜向掃過全屏。
-            for (var fb_layer = 0; fb_layer < 10; fb_layer++)
+            for (var fb_cloud = 0; fb_cloud < 18; fb_cloud++)
             {
-                var fb_y = fb_h * (fb_layer / 9);
-                var fb_shift = frac(fb_p * (0.75 + fb_layer * 0.035)) * fb_w * 1.4 - fb_w * 0.2;
-                draw_set_alpha(alpha * (0.18 + (fb_layer mod 3) * 0.08));
-                draw_set_color(fb_layer mod 2 == 0 ? make_color_rgb(93, 143, 185) : make_color_rgb(213, 237, 251));
-                draw_line_width(-fb_w * 0.25 + fb_shift, fb_y + 110,
-                    fb_w * 0.82 + fb_shift, fb_y - 105, 14 - (fb_layer mod 3) * 2);
-                draw_set_alpha(alpha * 0.72);
-                draw_set_color(make_color_rgb(237, 249, 255));
-                draw_line_width(-fb_w * 0.25 + fb_shift, fb_y + 110,
-                    fb_w * 0.82 + fb_shift, fb_y - 105, 2.2);
+                var fb_cx = frac(fb_cloud * 0.173 + fb_p * 0.31) * (fb_w + 260) - 130;
+                var fb_cy = fb_h * (0.06 + (fb_cloud mod 6) * 0.105)
+                    + sin(fb_cloud * 2.4 + fb_p * 11) * 24;
+                var fb_rx = fb_w * (0.055 + (fb_cloud mod 4) * 0.018);
+                var fb_ry = fb_h * (0.045 + (fb_cloud mod 3) * 0.018);
+                draw_set_alpha(alpha * (0.24 + (fb_cloud mod 3) * 0.055));
+                draw_set_color(fb_cloud mod 2 == 0 ? make_color_rgb(54, 82, 108) : make_color_rgb(93, 124, 151));
+                draw_ellipse(fb_cx - fb_rx, fb_cy - fb_ry, fb_cx + fb_rx, fb_cy + fb_ry, true);
+                draw_set_alpha(alpha * 0.20);
+                draw_set_color(make_color_rgb(174, 202, 221));
+                draw_ellipse(fb_cx - fb_rx * 0.58, fb_cy - fb_ry * 0.58,
+                    fb_cx + fb_rx * 0.42, fb_cy + fb_ry * 0.32, true);
             }
 
-            // 大片霜雾横跨前景，雪屑密集掠过鏡頭。
-            draw_set_alpha(alpha * 0.22);
-            draw_set_color(make_color_rgb(210, 233, 247));
-            draw_rectangle(0, fb_h * 0.70, fb_w, fb_h, false);
-            for (var fb_flake = 0; fb_flake < 90; fb_flake++)
+            // 三道不同深度的暴雪前沿：由重叠的巨大不规则雪团组成，整体斜向横扫。
+            for (var fb_band = 0; fb_band < 3; fb_band++)
             {
-                var fb_x = frac(fb_flake * 0.137 + fb_p * (0.7 + (fb_flake mod 5) * 0.06)) * fb_w;
-                var fb_y = frac(fb_flake * 0.271 + fb_p * (0.45 + (fb_flake mod 7) * 0.035)) * fb_h;
-                var fb_len = 4 + (fb_flake mod 4) * 2;
-                draw_set_alpha(alpha * (0.35 + (fb_flake mod 3) * 0.16));
-                draw_set_color(c_white);
-                draw_line_width(fb_x, fb_y, fb_x + fb_len, fb_y - fb_len * 0.48, 1.2);
+                var fb_band_shift = fb_sweep * (0.55 + fb_band * 0.22);
+                var fb_band_y = fb_h * (0.28 + fb_band * 0.22) + fb_gust * (fb_band + 1);
+                var fb_count = 9 + fb_band * 2;
+                for (var fb_mass = 0; fb_mass < fb_count; fb_mass++)
+                {
+                    var fb_mx = frac(fb_mass / fb_count + fb_band * 0.19 + fb_p * (0.52 + fb_band * 0.16))
+                        * (fb_w + 360) - 180;
+                    var fb_my = fb_band_y + sin(fb_mass * 1.8 + fb_p * 15) * (24 + fb_band * 13);
+                    var fb_mw = fb_w * (0.075 + (fb_mass mod 4) * 0.018);
+                    var fb_mh = fb_h * (0.055 + (fb_mass mod 3) * 0.025);
+                    draw_set_alpha(alpha * (0.28 + fb_band * 0.08));
+                    draw_set_color(fb_mass mod 2 == 0 ? make_color_rgb(103, 145, 177) : make_color_rgb(174, 204, 225));
+                    draw_ellipse(fb_mx - fb_mw, fb_my - fb_mh,
+                        fb_mx + fb_mw, fb_my + fb_mh, true);
+                    draw_set_alpha(alpha * 0.34);
+                    draw_set_color(make_color_rgb(224, 239, 248));
+                    draw_ellipse(fb_mx - fb_mw * 0.62, fb_my - fb_mh * 0.48,
+                        fb_mx + fb_mw * 0.42, fb_my + fb_mh * 0.38, true);
+                }
             }
+
+            // 雪幕以大片倾斜的层叠雪面掠过，不再画成几根横贯屏幕的长条。
+            for (var fb_sheet = 0; fb_sheet < 7; fb_sheet++)
+            {
+                var fb_x = frac(fb_sheet * 0.213 + fb_p * (0.62 + fb_sheet * 0.025)) * (fb_w + 420) - 210;
+                var fb_y = fb_h * (0.18 + fb_sheet * 0.105) + sin(fb_p * 14 + fb_sheet) * 20;
+                var fb_span = fb_w * (0.18 + (fb_sheet mod 3) * 0.055);
+                var fb_thick = fb_h * (0.035 + (fb_sheet mod 2) * 0.022);
+                draw_set_alpha(alpha * 0.22);
+                draw_set_color(make_color_rgb(188, 218, 237));
+                draw_triangle(fb_x - fb_span, fb_y + fb_thick,
+                    fb_x - fb_span * 0.22, fb_y - fb_thick * 0.55,
+                    fb_x + fb_span, fb_y - fb_thick * 0.20, false);
+                draw_set_alpha(alpha * 0.24);
+                draw_set_color(make_color_rgb(235, 247, 255));
+                draw_triangle(fb_x - fb_span * 0.65, fb_y + fb_thick * 0.35,
+                    fb_x + fb_span * 0.10, fb_y - fb_thick * 0.28,
+                    fb_x + fb_span * 0.82, fb_y - fb_thick * 0.05, false);
+            }
+
+            // 前景贴地霜雾与堆雪压住战场下缘，形成空间深度。
+            draw_set_alpha(alpha * 0.30);
+            draw_set_color(make_color_rgb(187, 218, 238));
+            draw_ellipse(-fb_w * 0.12, fb_h * 0.68, fb_w * 0.62, fb_h * 1.12, true);
+            draw_set_alpha(alpha * 0.34);
+            draw_set_color(make_color_rgb(222, 239, 249));
+            draw_ellipse(fb_w * 0.34, fb_h * 0.72, fb_w * 1.14, fb_h * 1.16, true);
+            draw_set_alpha(alpha * 0.26);
+            draw_set_color(make_color_rgb(115, 158, 188));
+            draw_ellipse(fb_w * 0.12, fb_h * 0.84, fb_w * 0.88, fb_h * 1.10, true);
+
+            // 近景冰脊从画面下方斜向拔起，大小错落、具有暗面与受光切面。
+            var fb_ice_rise = clamp(fb_p / 0.72, 0, 1);
+            for (var fb_ice = 0; fb_ice < 11; fb_ice++)
+            {
+                var fb_ix = fb_w * (fb_ice / 10) + sin(fb_ice * 2.1) * 22;
+                var fb_ih = fb_h * (0.10 + (fb_ice mod 4) * 0.045) * fb_ice_rise;
+                var fb_iw = fb_w * (0.018 + (fb_ice mod 3) * 0.009);
+                draw_set_alpha(alpha * 0.52);
+                draw_set_color(make_color_rgb(62, 105, 139));
+                draw_triangle(fb_ix - fb_iw, fb_h + 12,
+                    fb_ix + fb_iw * 0.12, fb_h - fb_ih,
+                    fb_ix + fb_iw * 1.7, fb_h + 12, false);
+                draw_set_alpha(alpha * 0.62);
+                draw_set_color(make_color_rgb(173, 211, 236));
+                draw_triangle(fb_ix - fb_iw, fb_h + 12,
+                    fb_ix + fb_iw * 0.12, fb_h - fb_ih,
+                    fb_ix - fb_iw * 0.10, fb_h - fb_ih * 0.30, false);
+                draw_set_alpha(alpha * 0.52);
+                draw_set_color(make_color_rgb(231, 246, 255));
+                draw_line_width(fb_ix + fb_iw * 0.12, fb_h - fb_ih,
+                    fb_ix - fb_iw * 0.10, fb_h - fb_ih * 0.30, 2.0);
+            }
+
+            // 雪花是小型晶片与不规则碎冰，而不是大量平行短线。
+            for (var fb_flake = 0; fb_flake < 115; fb_flake++)
+            {
+                var fb_fx = frac(fb_flake * 0.137 + fb_p * (0.82 + (fb_flake mod 5) * 0.07)) * fb_w;
+                var fb_fy = frac(fb_flake * 0.271 + fb_p * (0.58 + (fb_flake mod 7) * 0.045)) * fb_h;
+                var fb_fr = 1.2 + (fb_flake mod 5) * 0.72;
+                var fb_fa = fb_flake * 41 + fb_p * 230;
+                draw_set_alpha(alpha * (0.34 + (fb_flake mod 4) * 0.12));
+                draw_set_color(fb_flake mod 3 == 0 ? make_color_rgb(255, 255, 255) : make_color_rgb(185, 224, 247));
+                draw_triangle(fb_fx, fb_fy - fb_fr,
+                    fb_fx + fb_fr * 0.72, fb_fy + fb_fr * 0.35,
+                    fb_fx - fb_fr * 0.72, fb_fy + fb_fr * 0.35, false);
+                if (fb_flake mod 4 == 0)
+                {
+                    draw_set_alpha(alpha * 0.42);
+                    draw_set_color(c_white);
+                    draw_line_width(fb_fx - fb_fr * 1.2, fb_fy, fb_fx + fb_fr * 1.2, fb_fy, 1);
+                    draw_line_width(fb_fx, fb_fy - fb_fr * 1.2, fb_fx, fb_fy + fb_fr * 1.2, 1);
+                }
+            }
+
+            // 风暴末段白雾压满画面，完成从原战场到寒灾地貌的视觉过渡。
+            var fb_whiteout = clamp((fb_p - 0.78) / 0.22, 0, 1);
+            draw_set_alpha(alpha * fb_whiteout * 0.18);
+            draw_set_color(make_color_rgb(224, 241, 251));
+            draw_rectangle(0, 0, fb_w, fb_h, false);
         }
         break;
 
-        // 山脉投影：从画面底部到天际线拔起多重山体，形成贯穿全屏的地貌屏障。
         case "forbidden_mountain":
         {
             var fm_p = clamp(t, 0, 1);
