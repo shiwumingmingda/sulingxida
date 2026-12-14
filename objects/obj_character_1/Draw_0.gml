@@ -21,9 +21,9 @@ var _friendship_draw_half = function(_front, _active, _clock, _origin_x, _origin
 {
     if (!_active) return;
     var _cx = _origin_x;
-    var _cy = _origin_y + 24;
-    var _rx = 132;
-    var _ry = 29;
+    var _cy = _origin_y + 8; // 环绕角色躯干中心，而不是裙摆高度。
+    var _rx = 154;
+    var _ry = 48;
     var _colors = [make_color_rgb(241,132,166),make_color_rgb(235,190,112),
         make_color_rgb(126,190,232),make_color_rgb(151,207,164)];
     var _lights = [make_color_rgb(255,226,237),make_color_rgb(255,241,211),
@@ -47,7 +47,7 @@ var _friendship_draw_half = function(_front, _active, _clock, _origin_x, _origin
                 {
                     draw_set_alpha(_front ? 0.82 : 0.38);
                     draw_set_color(_colors[_layer]);
-                    draw_line_width(_px,_py,_nx,_ny,2.4 + _layer * 0.55);
+                    draw_line_width(_px,_py,_nx,_ny,3.4 + _layer * 1.15);
                     draw_set_alpha(_front ? 0.9 : 0.5);
                     draw_set_color(_lights[_layer]);
                     draw_line_width(_px,_py,_nx,_ny,0.75);
@@ -65,14 +65,14 @@ var _friendship_draw_half = function(_front, _active, _clock, _origin_x, _origin
         if ((sin(degtorad(_a2)) < 0) != _front) continue;
         var _sx = _cx + lengthdir_x(_rx, _a2);
         var _sy = _cy + lengthdir_y(_ry, _a2);
-        var _size = 4.8 + sin(_clock * 2.1 + _i * 1.4) * 0.9;
+        var _size = 7.2 + sin(_clock * 2.1 + _i * 1.4) * 1.2;
         draw_set_alpha(_front ? 0.96 : 0.58);
         draw_set_color(_colors[_i]);
-        draw_circle(_sx,_sy,_size * 1.9,false);
+        draw_circle(_sx,_sy,_size * 2.1,false);
         draw_set_alpha(1);
         draw_circle(_sx,_sy,_size,false);
         draw_set_color(_lights[_i]);
-        draw_circle(_sx - 1,_sy - 1,1.6,false);
+        draw_circle(_sx - 1.5,_sy - 1.5,2.4,false);
         if (_i == 0)
         {
             draw_line_width(_sx-4,_sy+2,_sx+5,_sy-3,1.5);
