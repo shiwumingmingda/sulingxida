@@ -3822,47 +3822,160 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "starter_discover":
         {
-            // 初始牌发现：四种元素灵光从角色身侧散开，不再以小矩形卡牌占位。
+            // 初始牌发现：四枚不同结构的元素徽记在角色周围展开，
+            // 不是四个小光点；每枚徽记都有独立轮廓、材质线和内部刻纹。
             var discover_p = clamp(t, 0, 1);
-            var discover_fade = clamp((discover_p - 0.72) / 0.28, 0, 1);
-            var discover_cols = [make_color_rgb(255, 155, 90), make_color_rgb(120, 210, 250),
-                                 make_color_rgb(155, 225, 170), make_color_rgb(205, 165, 255)];
+            var discover_open = clamp(discover_p / 0.38, 0, 1);
+            var discover_fade = clamp((discover_p - 0.78) / 0.22, 0, 1);
+            var discover_live = 1 - discover_fade;
+            var discover_cols = [make_color_rgb(255, 142, 74), make_color_rgb(105, 205, 245),
+                make_color_rgb(155, 225, 177), make_color_rgb(196, 166, 239)];
+            var discover_lights = [make_color_rgb(255, 224, 166), make_color_rgb(220, 249, 255),
+                make_color_rgb(225, 255, 225), make_color_rgb(240, 226, 255)];
+            var discover_cx = fx.tx;
+            var discover_cy = fx.ty - 34;
+            var discover_angles = [-145, -35, 55, 145];
+
+            // 四枚徽记从角色身侧向外展开，位置覆盖肩部、身体两侧与脚边。
             for (var discover_i = 0; discover_i < 4; discover_i++)
             {
-                var discover_a = -135 + discover_i * 30;
-                var discover_r = lerp(18, 88, clamp(discover_p / 0.55, 0, 1));
-                var discover_x = fx.tx + lengthdir_x(discover_r, discover_a);
-                var discover_y = fx.ty - 30 + lengthdir_y(discover_r * 0.7, discover_a);
+                var discover_a = discover_angles[discover_i] + sin(discover_p * 9 + discover_i) * 4;
+                var discover_r = lerp(24, 104, ease(discover_open));
+                var discover_x = discover_cx + lengthdir_x(discover_r, discover_a);
+                var discover_y = discover_cy + lengthdir_y(discover_r * 0.68, discover_a);
+                var discover_rot = discover_p * (discover_i mod 2 == 0 ? 38 : -32) + discover_i * 17;
                 var discover_col = discover_cols[discover_i];
-                var discover_spin = discover_a + discover_p * 150 + discover_i * 19;
+                var discover_light = discover_lights[discover_i];
 
-                // 每道灵光由两段交错弧线和尖端光点组成，形成流动的元素花瓣。
-                var discover_prev_x = discover_x + lengthdir_x(-10, discover_spin);
-                var discover_prev_y = discover_y + lengthdir_y(-5, discover_spin);
-                for (var discover_seg = 1; discover_seg <= 5; discover_seg++)
-                {
-                    var discover_u = discover_seg / 5;
-                    var discover_curve_a = discover_spin + discover_u * 48;
-                    var discover_curve_r = 10 + 5 * sin(discover_u * pi);
-                    var discover_next_x = discover_x + lengthdir_x(discover_curve_r, discover_curve_a);
-                    var discover_next_y = discover_y + lengthdir_y(discover_curve_r * 0.55, discover_curve_a);
-                    draw_set_alpha(alpha * (1 - discover_fade) * (0.35 + 0.55 * sin(discover_u * pi)));
-                    draw_set_color(discover_col);
-                    draw_line_width(discover_prev_x, discover_prev_y, discover_next_x, discover_next_y, 3.5 - discover_u * 2);
-                    discover_prev_x = discover_next_x;
-                    discover_prev_y = discover_next_y;
-                }
-                draw_set_alpha(alpha * (1 - discover_fade) * 0.9);
-                draw_set_color(c_white);
-                draw_circle(discover_x + lengthdir_x(13, discover_spin + 48),
-                            discover_y + lengthdir_y(7, discover_spin + 48), 2.5, false);
-                draw_set_alpha(alpha * (1 - discover_fade) * 0.62);
+                // 每枚徽记外侧保留不闭合的双层轮廓，像独立的元素印章。
+                draw_set_alpha(alpha * discover_live * 0.42);
                 draw_set_color(discover_col);
-                draw_circle(discover_x, discover_y, 3.5 + sin(discover_p * 24 + discover_i) * 1.2, false);
+                draw_circle(discover_x, discover_y, 28 * discover_open + 8, false);
+                draw_set_alpha(alpha * discover_live * 0.72);
+                draw_set_color(discover_light);
+                draw_circle(discover_x, discover_y, 21 * discover_open + 6, false);
+
+                // 火：三段向上回卷的焰舌，中心有细长焰芯。
+                if (discover_i == 0)
+                {
+                    draw_set_alpha(alpha * discover_live * 0.9);
+                    draw_set_color(discover_col);
+                    draw_line_width(discover_x - 13, discover_y + 13, discover_x - 17, discover_y - 2, 7);
+                    draw_line_width(discover_x - 17, discover_y - 2, discover_x - 3, discover_y - 17, 6);
+                    draw_line_width(discover_x - 3, discover_y - 17, discover_x + 13, discover_y - 25, 2.5);
+                    draw_line_width(discover_x + 13, discover_y - 25, discover_x + 8, discover_y - 8, 4);
+                    draw_set_color(discover_light);
+                    draw_line_width(discover_x - 7, discover_y + 8, discover_x - 4, discover_y - 8, 2);
+                    draw_line_width(discover_x - 4, discover_y - 8, discover_x + 8, discover_y - 20, 1.4);
+                    draw_line_width(discover_x - 22, discover_y + 18, discover_x - 12, discover_y + 21, 1.2);
+                }
+                // 水：厚薄不同的弯月水滴，内侧有折射面和横向水纹。
+                else if (discover_i == 1)
+                {
+                    draw_set_alpha(alpha * discover_live * 0.88);
+                    draw_set_color(discover_col);
+                    draw_triangle(discover_x, discover_y - 25, discover_x - 18, discover_y + 7,
+                        discover_x - 2, discover_y + 19, false);
+                    draw_triangle(discover_x, discover_y - 25, discover_x - 2, discover_y + 19,
+                        discover_x + 17, discover_y + 5, false);
+                    draw_set_color(discover_light);
+                    draw_line_width(discover_x - 7, discover_y + 8, discover_x - 1, discover_y - 13, 2.1);
+                    draw_line_width(discover_x - 1, discover_y - 13, discover_x + 7, discover_y - 20, 1.2);
+                    draw_line_width(discover_x - 11, discover_y + 2, discover_x + 7, discover_y + 2, 1.1);
+                    draw_line_width(discover_x - 7, discover_y + 9, discover_x + 5, discover_y + 12, 1);
+                }
+                // 风：一片完整羽形徽记，主羽轴与不等长羽枝明确可辨。
+                else if (discover_i == 2)
+                {
+                    draw_set_alpha(alpha * discover_live * 0.88);
+                    draw_set_color(discover_col);
+                    draw_line_width(discover_x - 23, discover_y + 13, discover_x + 21, discover_y - 16, 5.5);
+                    for (var discover_b = 0; discover_b < 5; discover_b++)
+                    {
+                        var discover_u = discover_b / 4;
+                        var discover_bx = lerp(discover_x - 15, discover_x + 14, discover_u);
+                        var discover_by = lerp(discover_y + 8, discover_y - 12, discover_u);
+                        var discover_side = (discover_b mod 2 == 0) ? -1 : 1;
+                        draw_line_width(discover_bx, discover_by,
+                            discover_bx + discover_side * (10 + discover_u * 5),
+                            discover_by - 8 - (1 - discover_u) * 5, 2.1);
+                    }
+                    draw_set_color(discover_light);
+                    draw_line_width(discover_x - 18, discover_y + 10, discover_x + 17, discover_y - 13, 1.3);
+                    draw_line_width(discover_x + 16, discover_y - 13, discover_x + 25, discover_y - 23, 1.4);
+                }
+                // 土：立体切面晶体，中央晶脊和两侧不同明暗面表现厚度。
+                else
+                {
+                    draw_set_alpha(alpha * discover_live * 0.9);
+                    draw_set_color(discover_col);
+                    draw_triangle(discover_x, discover_y - 25, discover_x - 17, discover_y + 8,
+                        discover_x - 2, discover_y + 19, false);
+                    draw_set_color(make_color_rgb(139, 112, 184));
+                    draw_triangle(discover_x, discover_y - 25, discover_x - 2, discover_y + 19,
+                        discover_x + 18, discover_y + 7, false);
+                    draw_set_color(discover_light);
+                    draw_line_width(discover_x, discover_y - 20, discover_x - 8, discover_y + 5, 2);
+                    draw_line_width(discover_x + 2, discover_y - 12, discover_x + 11, discover_y + 5, 1.2);
+                    draw_line_width(discover_x - 8, discover_y + 5, discover_x - 2, discover_y + 15, 1);
+                }
+
+                // 每枚徽记外围有两段错位短弧和三道刻度，强调其正在被辨认。
+                for (var discover_arc = 0; discover_arc < 2; discover_arc++)
+                {
+                    var discover_start = discover_rot + discover_arc * 180 + 18;
+                    var discover_prev_x = discover_x + lengthdir_x(34, discover_start);
+                    var discover_prev_y = discover_y + lengthdir_y(23, discover_start);
+                    for (var discover_seg = 1; discover_seg <= 7; discover_seg++)
+                    {
+                        var discover_u = discover_seg / 7;
+                        var discover_ang = discover_start + discover_u * 76;
+                        var discover_nx = discover_x + lengthdir_x(34, discover_ang);
+                        var discover_ny = discover_y + lengthdir_y(23, discover_ang);
+                        draw_set_alpha(alpha * discover_live * 0.48);
+                        draw_set_color(discover_col);
+                        draw_line_width(discover_prev_x, discover_prev_y, discover_nx, discover_ny, 1.5);
+                        discover_prev_x = discover_nx;
+                        discover_prev_y = discover_ny;
+                    }
+                }
+                for (var discover_tick = 0; discover_tick < 3; discover_tick++)
+                {
+                    var discover_ta = discover_rot + 115 + discover_tick * 65;
+                    var discover_ix = discover_x + lengthdir_x(30, discover_ta);
+                    var discover_iy = discover_y + lengthdir_y(20, discover_ta);
+                    draw_set_alpha(alpha * discover_live * 0.72);
+                    draw_set_color(discover_light);
+                    draw_line_width(discover_ix, discover_iy,
+                        discover_ix + lengthdir_x(6, discover_ta), discover_iy + lengthdir_y(4, discover_ta), 1.4);
+                }
             }
-            draw_set_alpha(alpha * (1 - discover_fade) * 0.42);
-            draw_set_color(make_color_rgb(165, 210, 255));
-            draw_circle(fx.tx, fx.ty - 28, 92, true);
+
+            // 角色周围展开四条不同长度的识别刻线，不把主体压成一圈普通光环。
+            for (var discover_spoke = 0; discover_spoke < 4; discover_spoke++)
+            {
+                var discover_sa = discover_spoke * 90 + 45 + discover_p * 16;
+                var discover_inner = 42 + discover_open * 12;
+                var discover_outer = 78 + discover_open * 42;
+                var discover_sx = discover_cx + lengthdir_x(discover_inner, discover_sa);
+                var discover_sy = discover_cy + lengthdir_y(discover_inner * 0.62, discover_sa);
+                var discover_ex = discover_cx + lengthdir_x(discover_outer, discover_sa + 5);
+                var discover_ey = discover_cy + lengthdir_y(discover_outer * 0.62, discover_sa + 5);
+                draw_set_alpha(alpha * discover_live * 0.3);
+                draw_set_color(discover_cols[discover_spoke]);
+                draw_line_width(discover_sx, discover_sy, discover_ex, discover_ey, 2.1);
+                draw_set_alpha(alpha * discover_live * 0.72);
+                draw_set_color(discover_lights[discover_spoke]);
+                draw_circle(discover_ex, discover_ey, 2.2, false);
+            }
+
+            // 四象中心只留下细小的交汇刻痕，视觉重点仍在四枚元素徽记。
+            draw_set_alpha(alpha * discover_live * 0.36);
+            draw_set_color(make_color_rgb(205, 220, 245));
+            draw_circle(discover_cx, discover_cy, 34 + discover_open * 9, false);
+            draw_set_alpha(alpha * discover_live * 0.86);
+            draw_set_color(c_white);
+            draw_circle(discover_cx, discover_cy, 3.2, false);
         }
         break;
 
