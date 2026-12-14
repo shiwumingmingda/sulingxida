@@ -1329,126 +1329,204 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "frost_fall":
         {
-            // 霜落：一枚精雕的冰棱贯落，重点表现晶体切面；
-            // 命中后冰层沿地面自然龟裂，不再铺满同心圆与密集射线。
-            var ff_hit_phase=clamp((t-0.72)/0.28,0,1);
-            if(t<0.72)
+            // 霜落：不扩大主体尺寸，而是在原有冰棱轮廓内增加晶面、折射层与细密冰纹。
+            var ff_hit_phase = clamp((t - 0.72) / 0.28, 0, 1);
+            if (t < 0.72)
             {
-                var ff_ang=point_direction(fx.sx,fx.sy,fx.tx,fx.ty);
-                var ff_len=142;
-                var ff_perp=ff_ang+90;
-                var ff_tip_x=px+lengthdir_x(ff_len,ff_ang);
-                var ff_tip_y=py+lengthdir_y(ff_len,ff_ang);
-                var ff_tail_x=px-lengthdir_x(ff_len*0.66,ff_ang);
-                var ff_tail_y=py-lengthdir_y(ff_len*0.66,ff_ang);
-                var ff_w=25;
-                var ff_lx=px+lengthdir_x(ff_w,ff_perp);
-                var ff_ly=py+lengthdir_y(ff_w,ff_perp);
-                var ff_rx=px-lengthdir_x(ff_w,ff_perp);
-                var ff_ry=py-lengthdir_y(ff_w,ff_perp);
+                var ff_ang = point_direction(fx.sx, fx.sy, fx.tx, fx.ty);
+                var ff_len = 142;
+                var ff_perp = ff_ang + 90;
+                var ff_tip_x = px + lengthdir_x(ff_len, ff_ang);
+                var ff_tip_y = py + lengthdir_y(ff_len, ff_ang);
+                var ff_tail_x = px - lengthdir_x(ff_len * 0.66, ff_ang);
+                var ff_tail_y = py - lengthdir_y(ff_len * 0.66, ff_ang);
+                var ff_w = 25;
+                var ff_lx = px + lengthdir_x(ff_w, ff_perp);
+                var ff_ly = py + lengthdir_y(ff_w, ff_perp);
+                var ff_rx = px - lengthdir_x(ff_w, ff_perp);
+                var ff_ry = py - lengthdir_y(ff_w, ff_perp);
 
-                // 冰棱外缘：细冷雾只托出轮廓，不再使用整根粗光柱。
-                draw_set_alpha(alpha*0.13);
-                draw_set_color(make_color_rgb(105,205,250));
-                draw_line_width(ff_tail_x,ff_tail_y,ff_tip_x,ff_tip_y,34);
+                // 极淡的折射边缘只贴着晶体，不增加外部光柱的宽度。
+                draw_set_alpha(alpha * 0.10);
+                draw_set_color(make_color_rgb(105, 205, 250));
+                draw_line_width(ff_tail_x, ff_tail_y, ff_tip_x, ff_tip_y, 29);
 
-                // 主晶体分成冷蓝侧面与近白主切面，尖端明确、尾部收窄。
-                draw_set_alpha(alpha*0.94);
-                draw_set_color(make_color_rgb(55,145,215));
-                draw_triangle(ff_tip_x,ff_tip_y,ff_lx,ff_ly,ff_tail_x,ff_tail_y,false);
-                draw_set_color(make_color_rgb(105,195,235));
-                draw_triangle(ff_tip_x,ff_tip_y,ff_tail_x,ff_tail_y,ff_rx,ff_ry,false);
-                draw_set_color(make_color_rgb(205,242,255));
-                draw_triangle(ff_tip_x,ff_tip_y,
-                    px+lengthdir_x(7,ff_perp),py+lengthdir_y(7,ff_perp),
-                    ff_tail_x+lengthdir_x(5,ff_perp),ff_tail_y+lengthdir_y(5,ff_perp),false);
+                // 冰晶主体的左右主切面。
+                draw_set_alpha(alpha * 0.96);
+                draw_set_color(make_color_rgb(43, 119, 190));
+                draw_triangle(ff_tip_x, ff_tip_y, ff_lx, ff_ly, ff_tail_x, ff_tail_y, false);
+                draw_set_color(make_color_rgb(103, 184, 226));
+                draw_triangle(ff_tip_x, ff_tip_y, ff_tail_x, ff_tail_y, ff_rx, ff_ry, false);
 
-                // 一条偏心的晶脊和两道短切面，制造折射，而不是叠很多同类碎片。
+                // 主体内部拆出不对称的次级晶面：每块面共享原轮廓，不产生额外碎片。
+                var ff_mid_x = px - lengthdir_x(43, ff_ang);
+                var ff_mid_y = py - lengthdir_y(43, ff_ang);
+                var ff_facet_lx = px + lengthdir_x(13, ff_perp) - lengthdir_x(26, ff_ang);
+                var ff_facet_ly = py + lengthdir_y(13, ff_perp) - lengthdir_y(26, ff_ang);
+                var ff_facet_rx = px - lengthdir_x(9, ff_perp) - lengthdir_x(59, ff_ang);
+                var ff_facet_ry = py - lengthdir_y(9, ff_perp) - lengthdir_y(59, ff_ang);
+                draw_set_color(make_color_rgb(174, 224, 246));
+                draw_triangle(ff_tip_x, ff_tip_y, ff_facet_lx, ff_facet_ly, ff_mid_x, ff_mid_y, false);
+                draw_set_color(make_color_rgb(74, 151, 207));
+                draw_triangle(ff_tip_x, ff_tip_y, ff_mid_x, ff_mid_y, ff_facet_rx, ff_facet_ry, false);
+                draw_set_color(make_color_rgb(220, 246, 255));
+                draw_triangle(ff_tip_x, ff_tip_y,
+                    px + lengthdir_x(5, ff_perp) - lengthdir_x(24, ff_ang),
+                    py + lengthdir_y(5, ff_perp) - lengthdir_y(24, ff_ang),
+                    px - lengthdir_x(3, ff_perp) - lengthdir_x(73, ff_ang),
+                    py - lengthdir_y(3, ff_perp) - lengthdir_y(73, ff_ang), false);
+
+                // 晶脊、切面交界与短折射纹。线条落在晶体内部，细节密度增加但轮廓不变。
                 draw_set_color(c_white);
-                draw_line_width(px+lengthdir_x(10,ff_perp),py+lengthdir_y(10,ff_perp),
-                    ff_tip_x,ff_tip_y,2.6);
-                draw_set_color(make_color_rgb(145,220,250));
-                draw_line_width(ff_tail_x+lengthdir_x(18,ff_perp),ff_tail_y+lengthdir_y(18,ff_perp),
-                    px+lengthdir_x(18,ff_perp),py+lengthdir_y(18,ff_perp),2);
-                draw_line_width(px-lengthdir_x(15,ff_perp),py-lengthdir_y(15,ff_perp),
-                    ff_tip_x-lengthdir_x(23,ff_perp),ff_tip_y-lengthdir_y(23,ff_perp),1.5);
+                draw_line_width(px + lengthdir_x(8, ff_perp), py + lengthdir_y(8, ff_perp),
+                    ff_tip_x, ff_tip_y, 2.1);
+                draw_set_color(make_color_rgb(139, 214, 246));
+                draw_line_width(ff_tail_x + lengthdir_x(18, ff_perp), ff_tail_y + lengthdir_y(18, ff_perp),
+                    px + lengthdir_x(18, ff_perp) - lengthdir_x(28, ff_ang),
+                    py + lengthdir_y(18, ff_perp) - lengthdir_y(28, ff_ang), 1.35);
+                draw_line_width(px - lengthdir_x(14, ff_perp) - lengthdir_x(17, ff_ang),
+                    py - lengthdir_y(14, ff_perp) - lengthdir_y(17, ff_ang),
+                    ff_tip_x - lengthdir_x(25, ff_ang), ff_tip_y - lengthdir_y(25, ff_ang), 1.2);
+                draw_set_color(make_color_rgb(238, 252, 255));
+                draw_line_width(ff_mid_x, ff_mid_y,
+                    ff_mid_x + lengthdir_x(19, ff_perp) - lengthdir_x(12, ff_ang),
+                    ff_mid_y + lengthdir_y(19, ff_perp) - lengthdir_y(12, ff_ang), 1.0);
+                draw_line_width(ff_mid_x, ff_mid_y,
+                    ff_mid_x - lengthdir_x(13, ff_perp) - lengthdir_x(21, ff_ang),
+                    ff_mid_y - lengthdir_y(13, ff_perp) - lengthdir_y(21, ff_ang), 0.85);
 
-                // 尖端前方仅留两道错位的薄霜切痕，暗示下坠速度。
-                for(var ff_wake=0;ff_wake<2;ff_wake++)
+                // 尾部内部的细长冰纹，避免整块晶体显得像纯色三角形。
+                for (var ff_vein = 0; ff_vein < 3; ff_vein++)
                 {
-                    var ff_wo=18+ff_wake*13;
-                    draw_set_alpha(alpha*(0.42-ff_wake*0.12));
-                    draw_set_color(ff_wake==0?make_color_rgb(220,248,255):make_color_rgb(105,195,235));
+                    var ff_vu = 0.28 + ff_vein * 0.17;
+                    var ff_vx = lerp(px, ff_tail_x, ff_vu);
+                    var ff_vy = lerp(py, ff_tail_y, ff_vu);
+                    var ff_vside = (ff_vein - 1) * 5;
+                    draw_set_alpha(alpha * (0.55 + ff_vein * 0.08));
+                    draw_set_color(ff_vein == 1 ? c_white : make_color_rgb(164, 225, 249));
                     draw_line_width(
-                        ff_tip_x-lengthdir_x(ff_wo,ff_perp)-lengthdir_x(18,ff_ang),
-                        ff_tip_y-lengthdir_y(ff_wo,ff_perp)-lengthdir_y(18,ff_ang),
-                        ff_tip_x+lengthdir_x(ff_wo,ff_perp)-lengthdir_x(18,ff_ang),
-                        ff_tip_y+lengthdir_y(ff_wo,ff_perp)-lengthdir_y(18,ff_ang),
-                        ff_wake==0?2.2:1.2);
+                        ff_vx + lengthdir_x(ff_vside, ff_perp),
+                        ff_vy + lengthdir_y(ff_vside, ff_perp),
+                        ff_vx + lengthdir_x(ff_vside + 7, ff_perp) - lengthdir_x(13, ff_ang),
+                        ff_vy + lengthdir_y(ff_vside + 7, ff_perp) - lengthdir_y(13, ff_ang),
+                        0.8);
+                }
+
+                // 尖端前方两道窄霜痕，仍限制在原有视觉范围内。
+                for (var ff_wake = 0; ff_wake < 2; ff_wake++)
+                {
+                    var ff_wo = 18 + ff_wake * 13;
+                    draw_set_alpha(alpha * (0.38 - ff_wake * 0.10));
+                    draw_set_color(ff_wake == 0 ? make_color_rgb(220,248,255) : make_color_rgb(105,195,235));
+                    draw_line_width(
+                        ff_tip_x - lengthdir_x(ff_wo, ff_perp) - lengthdir_x(18, ff_ang),
+                        ff_tip_y - lengthdir_y(ff_wo, ff_perp) - lengthdir_y(18, ff_ang),
+                        ff_tip_x + lengthdir_x(ff_wo, ff_perp) - lengthdir_x(18, ff_ang),
+                        ff_tip_y + lengthdir_y(ff_wo, ff_perp) - lengthdir_y(18, ff_ang),
+                        ff_wake == 0 ? 1.8 : 1.0);
                 }
             }
             else
             {
-                // 冰棱触地：短促白蓝闪光后，裂纹向不同方向延伸并逐渐冻结。
-                var ff_p=ff_hit_phase;
-                var ff_flash=1-clamp(ff_p*2.4,0,1);
-                draw_set_alpha(alpha*ff_flash*0.72);
+                // 命中区域保持原尺寸，细节集中在冰层内部的层理与裂隙结构。
+                var ff_p = ff_hit_phase;
+                var ff_flash = 1 - clamp(ff_p * 2.4, 0, 1);
+                draw_set_alpha(alpha * ff_flash * 0.68);
                 draw_set_color(make_color_rgb(220,248,255));
-                draw_circle(fx.tx,fx.ty,7+ff_p*17,true);
-                draw_set_alpha(alpha*(1-ff_p)*0.2);
-                draw_set_color(make_color_rgb(85,175,230));
-                draw_circle(fx.tx,fx.ty,14+ff_p*78,false);
+                draw_circle(fx.tx, fx.ty, 7 + ff_p * 17, true);
 
-                // 六道长度、方向各异的冰裂隙；每道只带一条短分叉，避免规则放射轮。
-                var ff_dirs=[-164,-111,-48,13,72,139];
-                var ff_lengths=[74,112,88,126,68,101];
-                for(var ff_crack=0;ff_crack<6;ff_crack++)
+                // 不规则主裂隙：每条裂纹分段转折，部分节点出现二级分叉。
+                var ff_dirs = [-164,-111,-48,13,72,139];
+                var ff_lengths = [74,112,88,126,68,101];
+                for (var ff_crack = 0; ff_crack < 6; ff_crack++)
                 {
-                    var ff_a=ff_dirs[ff_crack]+sin(ff_p*90+ff_crack*37)*3;
-                    var ff_l=ff_lengths[ff_crack]*(0.35+ff_p*0.65);
-                    var ff_bend=(ff_crack mod 2==0)?9:-11;
-                    var ff_x1=fx.tx+lengthdir_x(8,ff_a);
-                    var ff_y1=fx.ty+lengthdir_y(8,ff_a);
-                    var ff_x2=fx.tx+lengthdir_x(ff_l*0.56,ff_a)+lengthdir_x(ff_bend,ff_a+90);
-                    var ff_y2=fx.ty+lengthdir_y(ff_l*0.56,ff_a)+lengthdir_y(ff_bend,ff_a+90);
-                    var ff_x3=fx.tx+lengthdir_x(ff_l,ff_a)+lengthdir_x(ff_bend*0.45,ff_a+90);
-                    var ff_y3=fx.ty+lengthdir_y(ff_l,ff_a)+lengthdir_y(ff_bend*0.45,ff_a+90);
-                    draw_set_alpha(alpha*(1-ff_p*0.48));
-                    draw_set_color(make_color_rgb(95,185,230));
-                    draw_line_width(ff_x1,ff_y1,ff_x2,ff_y2,2.6);
-                    draw_line_width(ff_x2,ff_y2,ff_x3,ff_y3,1.7);
-                    draw_set_color(make_color_rgb(215,245,255));
-                    draw_line_width(ff_x1,ff_y1,ff_x2,ff_y2,0.9);
+                    var ff_a = ff_dirs[ff_crack] + sin(ff_p * 90 + ff_crack * 37) * 3;
+                    var ff_l = ff_lengths[ff_crack] * (0.35 + ff_p * 0.65);
+                    var ff_bend = (ff_crack mod 2 == 0) ? 9 : -11;
+                    var ff_x1 = fx.tx + lengthdir_x(8, ff_a);
+                    var ff_y1 = fx.ty + lengthdir_y(8, ff_a);
+                    var ff_x2 = fx.tx + lengthdir_x(ff_l * 0.56, ff_a) + lengthdir_x(ff_bend, ff_a + 90);
+                    var ff_y2 = fx.ty + lengthdir_y(ff_l * 0.56, ff_a) + lengthdir_y(ff_bend, ff_a + 90);
+                    var ff_x3 = fx.tx + lengthdir_x(ff_l, ff_a) + lengthdir_x(ff_bend * 0.45, ff_a + 90);
+                    var ff_y3 = fx.ty + lengthdir_y(ff_l, ff_a) + lengthdir_y(ff_bend * 0.45, ff_a + 90);
+                    draw_set_alpha(alpha * (1 - ff_p * 0.42));
+                    draw_set_color(make_color_rgb(83,171,218));
+                    draw_line_width(ff_x1, ff_y1, ff_x2, ff_y2, 2.3);
+                    draw_line_width(ff_x2, ff_y2, ff_x3, ff_y3, 1.45);
+                    draw_set_color(make_color_rgb(218,247,255));
+                    draw_line_width(ff_x1, ff_y1, ff_x2, ff_y2, 0.75);
 
-                    // 只在部分裂隙旁形成细小分叉，像冰层受力后自然延展。
-                    if(ff_crack==1||ff_crack==4)
+                    if (ff_crack == 0 || ff_crack == 2 || ff_crack == 4)
                     {
-                        var ff_branch_a=ff_a+((ff_crack==1)?-34:39);
-                        draw_set_alpha(alpha*(1-ff_p)*0.72);
-                        draw_set_color(make_color_rgb(160,220,245));
-                        draw_line_width(ff_x2,ff_y2,
-                            ff_x2+lengthdir_x(27*ff_p,ff_branch_a),
-                            ff_y2+lengthdir_y(27*ff_p,ff_branch_a),1.3);
+                        var ff_branch_a = ff_a + ((ff_crack == 2) ? -31 : 34);
+                        var ff_branch_len = (ff_crack == 2 ? 23 : 17) * ff_p;
+                        var ff_bx = lerp(ff_x2, ff_x3, 0.32);
+                        var ff_by = lerp(ff_y2, ff_y3, 0.32);
+                        draw_set_alpha(alpha * (1 - ff_p * 0.5) * 0.76);
+                        draw_set_color(make_color_rgb(151,215,242));
+                        draw_line_width(ff_bx, ff_by,
+                            ff_bx + lengthdir_x(ff_branch_len, ff_branch_a),
+                            ff_by + lengthdir_y(ff_branch_len, ff_branch_a), 1.15);
+                        // 分叉末端再出现一条极短的冰脉，增加自然断裂的层次。
+                        draw_set_alpha(alpha * (1 - ff_p) * 0.55);
+                        draw_line_width(
+                            ff_bx + lengthdir_x(ff_branch_len * 0.58, ff_branch_a),
+                            ff_by + lengthdir_y(ff_branch_len * 0.58, ff_branch_a),
+                            ff_bx + lengthdir_x(ff_branch_len * 0.58, ff_branch_a)
+                                + lengthdir_x(8 * ff_p, ff_branch_a + 48),
+                            ff_by + lengthdir_y(ff_branch_len * 0.58, ff_branch_a)
+                                + lengthdir_y(8 * ff_p, ff_branch_a + 48), 0.8);
                     }
                 }
 
-                // 命中点凝成一枚低矮冰晶花瓣，只有三片不等长切面，不画大光圈。
-                var ff_bloom=1+ff_p*0.22;
-                for(var ff_pet=0;ff_pet<3;ff_pet++)
+                // 冰层的薄片切面：贴地、低矮，形状不对称，边缘有细亮的折射线。
+                var ff_plate_a = [-153,-83,-12,61,151];
+                var ff_plate_r = [22,31,25,35,24];
+                for (var ff_plate = 0; ff_plate < 5; ff_plate++)
                 {
-                    var ff_pa=ff_pet*120-22;
-                    var ff_pl=24+ff_pet*8;
-                    var ff_base_x=fx.tx+lengthdir_x(5,ff_pa);
-                    var ff_base_y=fx.ty+lengthdir_y(5,ff_pa);
-                    var ff_tip2_x=fx.tx+lengthdir_x(ff_pl*ff_bloom,ff_pa);
-                    var ff_tip2_y=fx.ty+lengthdir_y(ff_pl*ff_bloom,ff_pa);
-                    var ff_side_x=fx.tx+lengthdir_x(10,ff_pa+90);
-                    var ff_side_y=fx.ty+lengthdir_y(10,ff_pa+90);
-                    draw_set_alpha(alpha*(1-ff_p*0.55));
-                    draw_set_color(make_color_rgb(105,190,230));
-                    draw_triangle(ff_base_x,ff_base_y,ff_tip2_x,ff_tip2_y,ff_side_x,ff_side_y,false);
-                    draw_set_color(make_color_rgb(225,248,255));
-                    draw_line_width(ff_base_x,ff_base_y,ff_tip2_x,ff_tip2_y,1.5);
+                    var ff_pa = ff_plate_a[ff_plate];
+                    var ff_pr = ff_plate_r[ff_plate] * (0.88 + ff_p * 0.12);
+                    var ff_side_a = ff_pa + 90 + (ff_plate mod 2 == 0 ? 13 : -17);
+                    var ff_bx = fx.tx + lengthdir_x(5, ff_pa);
+                    var ff_by = fx.ty + lengthdir_y(5, ff_pa);
+                    var ff_tipx = fx.tx + lengthdir_x(ff_pr, ff_pa);
+                    var ff_tipy = fx.ty + lengthdir_y(ff_pr * 0.56, ff_pa);
+                    var ff_cx = fx.tx + lengthdir_x(ff_pr * 0.42, ff_side_a);
+                    var ff_cy = fx.ty + lengthdir_y(ff_pr * 0.28, ff_side_a);
+                    draw_set_alpha(alpha * (1 - ff_p * 0.48));
+                    draw_set_color(ff_plate mod 2 == 0 ? make_color_rgb(94,177,219) : make_color_rgb(143,208,236));
+                    draw_triangle(ff_bx, ff_by, ff_tipx, ff_tipy, ff_cx, ff_cy, false);
+                    draw_set_color(make_color_rgb(226,248,255));
+                    draw_line_width(ff_bx, ff_by, ff_tipx, ff_tipy, 1.0);
+                    draw_set_color(make_color_rgb(177,226,247));
+                    draw_line_width(ff_tipx, ff_tipy, ff_cx, ff_cy, 0.75);
+                }
+
+                // 中心保留三片原尺寸冰晶，但补出主脊、侧面与内部反光。
+                var ff_bloom = 1 + ff_p * 0.22;
+                for (var ff_pet = 0; ff_pet < 3; ff_pet++)
+                {
+                    var ff_pa2 = ff_pet * 120 - 22;
+                    var ff_pl = 24 + ff_pet * 8;
+                    var ff_base_x = fx.tx + lengthdir_x(5, ff_pa2);
+                    var ff_base_y = fx.ty + lengthdir_y(5, ff_pa2);
+                    var ff_tip2_x = fx.tx + lengthdir_x(ff_pl * ff_bloom, ff_pa2);
+                    var ff_tip2_y = fx.ty + lengthdir_y(ff_pl * ff_bloom, ff_pa2);
+                    var ff_side_x = fx.tx + lengthdir_x(10, ff_pa2 + 90);
+                    var ff_side_y = fx.ty + lengthdir_y(10, ff_pa2 + 90);
+                    var ff_back_x = fx.tx + lengthdir_x(9, ff_pa2 - 90);
+                    var ff_back_y = fx.ty + lengthdir_y(9, ff_pa2 - 90);
+                    draw_set_alpha(alpha * (1 - ff_p * 0.5));
+                    draw_set_color(make_color_rgb(81,158,211));
+                    draw_triangle(ff_base_x, ff_base_y, ff_tip2_x, ff_tip2_y, ff_side_x, ff_side_y, false);
+                    draw_set_color(make_color_rgb(174,222,245));
+                    draw_triangle(ff_base_x, ff_base_y, ff_back_x, ff_back_y, ff_tip2_x, ff_tip2_y, false);
+                    draw_set_color(make_color_rgb(235,251,255));
+                    draw_line_width(ff_base_x, ff_base_y, ff_tip2_x, ff_tip2_y, 1.45);
+                    draw_set_color(make_color_rgb(198,237,252));
+                    draw_line_width(ff_base_x, ff_base_y,
+                        ff_base_x + lengthdir_x(ff_pl * 0.48, ff_pa2 + 90),
+                        ff_base_y + lengthdir_y(ff_pl * 0.27, ff_pa2 + 90), 0.8);
                 }
             }
         }
