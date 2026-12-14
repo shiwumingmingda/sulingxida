@@ -2085,21 +2085,119 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "rock_bind":
         {
+            // 岩缚：地脉先在目标脚下裂开，随后数道厚重岩带从地面翻起，
+            // 沿不同高度交错扣住目标；表现为岩层束缚，而不是几根发光线。
             var bind_p = clamp(t, 0, 1);
+            var bind_rise = clamp(bind_p / 0.42, 0, 1);
+            var bind_lock = clamp((bind_p - 0.28) / 0.46, 0, 1);
+            var bind_fade = clamp((bind_p - 0.84) / 0.16, 0, 1);
+            var bind_live = 1 - bind_fade;
+            var bind_cx = fx.tx;
+            var bind_cy = fx.ty + 8;
+            var bind_cols = [
+                make_color_rgb(91, 111, 126), make_color_rgb(119, 139, 151),
+                make_color_rgb(145, 161, 168), make_color_rgb(176, 190, 192),
+                make_color_rgb(207, 218, 215)
+            ];
+
+            // 地面先出现不规则裂隙，裂纹从目标脚边向外分叉。
+            draw_set_alpha(alpha * bind_live * 0.48);
+            draw_set_color(make_color_rgb(105, 137, 151));
+            draw_ellipse(bind_cx - 66, bind_cy + 22, bind_cx + 66, bind_cy + 42, false);
+            for (var bind_crack = 0; bind_crack < 7; bind_crack++)
+            {
+                var bind_ca = bind_crack * 51 + 8;
+                var bind_cx1 = bind_cx + lengthdir_x(18, bind_ca);
+                var bind_cy1 = bind_cy + 30 + lengthdir_y(7, bind_ca);
+                var bind_cx2 = bind_cx + lengthdir_x(48 + (bind_crack mod 3) * 7, bind_ca);
+                var bind_cy2 = bind_cy + 30 + lengthdir_y(16, bind_ca);
+                draw_line_width(bind_cx1, bind_cy1, bind_cx2, bind_cy2, 2.2);
+                draw_line_width(bind_cx2, bind_cy2,
+                    bind_cx2 + lengthdir_x(12, bind_ca + 24),
+                    bind_cy2 + lengthdir_y(8, bind_ca + 24), 1.3);
+            }
+
+            // 五道岩带由地面向上翻起，彼此高度和倾斜角不同，形成真正的交错束缚。
             for (var bind_i = 0; bind_i < 5; bind_i++)
             {
                 var bind_a = bind_i * 72 + 18;
-                var bind_len = 30 + bind_p * 55;
-                draw_set_alpha(alpha);
-                draw_set_color(make_color_rgb(125, 145, 165));
-                draw_line_width(fx.tx + lengthdir_x(bind_len, bind_a), fx.ty + lengthdir_y(bind_len, bind_a),
-                    fx.tx + lengthdir_x(8, bind_a), fx.ty + lengthdir_y(8, bind_a), 16);
-                draw_set_color(make_color_rgb(205, 220, 230));
-                draw_line_width(fx.tx + lengthdir_x(bind_len, bind_a), fx.ty + lengthdir_y(bind_len, bind_a),
-                    fx.tx + lengthdir_x(10, bind_a), fx.ty + lengthdir_y(10, bind_a), 4);
+                var bind_side = (bind_i mod 2 == 0) ? -1 : 1;
+                var bind_h = 22 + (bind_i mod 3) * 24;
+                var bind_len = 26 + bind_rise * (48 + (bind_i mod 2) * 13);
+                var bind_x1 = bind_cx + lengthdir_x(bind_len, bind_a);
+                var bind_y1 = bind_cy + 30 - bind_rise * bind_h;
+                var bind_x2 = bind_cx + lengthdir_x(9 + bind_lock * 9, bind_a + 12);
+                var bind_y2 = bind_cy - 20 - bind_lock * (18 + (bind_i mod 2) * 13);
+                var bind_w = 10 + (bind_i mod 2) * 2;
+
+                // 岩带主体厚实不规则，外缘带有凸起的石棱。
+                draw_set_alpha(alpha * bind_live * 0.9);
+                draw_set_color(bind_cols[bind_i]);
+                draw_line_width(bind_x1, bind_y1, bind_x2, bind_y2, bind_w * 2.1);
+                draw_set_color(make_color_rgb(72, 91, 106));
+                draw_line_width(bind_x1 + bind_side * 5, bind_y1 + 3,
+                    bind_x2 + bind_side * 5, bind_y2 + 3, 3.2);
+
+                // 每道岩带有分段石板切面，不是一条连续的光束。
+                for (var bind_plate = 0; bind_plate < 3; bind_plate++)
+                {
+                    var bind_u = 0.22 + bind_plate * 0.29;
+                    var bind_px = lerp(bind_x1, bind_x2, bind_u);
+                    var bind_py = lerp(bind_y1, bind_y2, bind_u);
+                    var bind_pa = point_direction(bind_x1, bind_y1, bind_x2, bind_y2) + 90;
+                    var bind_pw = bind_w * (0.72 + (bind_plate mod 2) * 0.2);
+                    var bind_tip_x = bind_px + lengthdir_x(bind_pw, bind_pa);
+                    var bind_tip_y = bind_py + lengthdir_y(bind_pw, bind_pa);
+                    draw_set_alpha(alpha * bind_live * 0.78);
+                    draw_set_color(bind_cols[min(4, bind_i + 1)]);
+                    draw_triangle(bind_px - lengthdir_x(bind_pw, bind_pa),
+                        bind_py - lengthdir_y(bind_pw, bind_pa),
+                        bind_tip_x, bind_tip_y,
+                        bind_px + lengthdir_x(7, bind_pa + 90),
+                        bind_py + lengthdir_y(7, bind_pa + 90), false);
+                    draw_set_alpha(alpha * bind_live * 0.72);
+                    draw_set_color(make_color_rgb(218, 229, 224));
+                    draw_line_width(bind_px - lengthdir_x(bind_pw * 0.65, bind_pa),
+                        bind_py - lengthdir_y(bind_pw * 0.65, bind_pa),
+                        bind_px + lengthdir_x(bind_pw * 0.65, bind_pa),
+                        bind_py + lengthdir_y(bind_pw * 0.65, bind_pa), 1.2);
+                }
+
+                // 岩带边缘的短裂纹与矿物亮点。
+                draw_set_alpha(alpha * bind_live * 0.72);
+                draw_set_color(make_color_rgb(213, 224, 220));
+                draw_line_width(bind_x1 + 3, bind_y1 - 3,
+                    lerp(bind_x1, bind_x2, 0.38) + 2,
+                    lerp(bind_y1, bind_y2, 0.38) - 4, 1.5);
+                draw_set_color(make_color_rgb(91, 121, 137));
+                draw_line_width(lerp(bind_x1, bind_x2, 0.62),
+                    lerp(bind_y1, bind_y2, 0.62),
+                    lerp(bind_x1, bind_x2, 0.72) + bind_side * 5,
+                    lerp(bind_y1, bind_y2, 0.72) + 4, 1.8);
             }
-            draw_set_color(make_color_rgb(150, 185, 205));
-            draw_circle(fx.tx, fx.ty, 48 + sin(t * 18) * 8, true);
+
+            // 交错岩带锁紧时，目标周围浮现几块楔形岩片，强调“扣住”而非光环。
+            for (var bind_wedge = 0; bind_wedge < 4; bind_wedge++)
+            {
+                var bind_wa = bind_wedge * 90 + 31;
+                var bind_wr = 34 + (bind_wedge mod 2) * 12;
+                var bind_wx = bind_cx + lengthdir_x(bind_wr, bind_wa);
+                var bind_wy = bind_cy - 8 + lengthdir_y(bind_wr * 0.58, bind_wa);
+                var bind_wtip_x = bind_wx + lengthdir_x(15 + bind_lock * 7, bind_wa + 90);
+                var bind_wtip_y = bind_wy + lengthdir_y(15 + bind_lock * 7, bind_wa + 90);
+                draw_set_alpha(alpha * bind_live * bind_lock * 0.86);
+                draw_set_color(make_color_rgb(113, 137, 151));
+                draw_triangle(bind_wx - 8, bind_wy - 5, bind_wx + 8, bind_wy + 5,
+                    bind_wtip_x, bind_wtip_y, false);
+                draw_set_color(make_color_rgb(211, 225, 222));
+                draw_line_width(bind_wx, bind_wy, bind_wtip_x, bind_wtip_y, 1.8);
+            }
+
+            // 最后一道低矮地脉压痕，保留裂隙而不画成规整圆圈。
+            draw_set_alpha(alpha * bind_live * 0.5);
+            draw_set_color(make_color_rgb(133, 164, 174));
+            _draw_vfx_ellipse_arc(bind_cx, bind_cy + 30, 67, 17, 194, 338, 2.2);
+            _draw_vfx_ellipse_arc(bind_cx, bind_cy + 30, 56, 12, 18, 146, 1.4);
         }
         break;
 
