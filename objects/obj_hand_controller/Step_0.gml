@@ -777,6 +777,32 @@ for (var ri = 0; ri < array_length(global.encounter.reinf); ri++)
     }
 }
 
+// 禁咒风暴：每个新玩家回合开始时，伤害提高10点并再次轰击所有敌人。
+if (forbidden_storm_active)
+{
+    forbidden_storm_damage += 10;
+    var forbidden_storm_round_targets = copy_array(enemies);
+    for (var fsr = 0; fsr < array_length(forbidden_storm_round_targets); fsr++)
+    {
+        var fsr_enemy = forbidden_storm_round_targets[fsr];
+        if (instance_exists(fsr_enemy))
+            deal_damage(fsr_enemy, forbidden_storm_damage, DamageType.MAGIC);
+    }
+}
+
+// 禁咒寒灾：持续99个玩家回合；新出现的敌人也会获得剩余回合数的状态标记。
+if (forbidden_frost_turns > 0)
+{
+    forbidden_frost_turns = max(0, forbidden_frost_turns - 1);
+    for (var ffr = 0; ffr < array_length(enemies); ffr++)
+    {
+        var ffr_enemy = enemies[ffr];
+        if (!instance_exists(ffr_enemy)) continue;
+        status_init(ffr_enemy);
+        ffr_enemy.status_stacks[StatusType.FORBIDDEN_FROST] = forbidden_frost_turns;
+    }
+}
+
 // 敌人"令你下回合第一张牌费用+1"在这个回合生效
 first_cost_up = pending_cost_up;
 pending_cost_up = 0;
