@@ -3298,7 +3298,7 @@ function card_play_effects(_card, _target, _enemy)
                     case 7:  obj_hand_controller.card_vfx_add("element_summon", utility_owner); break;
                     case 14: obj_hand_controller.card_vfx_add("gourmet_pause", utility_owner); break;
                     case 18: obj_hand_controller.card_vfx_add("starter_discover", utility_owner); break;
-                    case 15: obj_hand_controller.card_vfx_add("energy_pulse", utility_owner); break;
+                    case 15: obj_hand_controller.card_vfx_add("element_gather", utility_owner); break;
                     case 16: obj_hand_controller.card_vfx_add("mana_channel", utility_owner); break;
                     case 24: obj_hand_controller.card_vfx_add("fireball_enhance", utility_owner); break;
                     case 27: obj_hand_controller.card_vfx_add("palm_sun", utility_owner); break;
