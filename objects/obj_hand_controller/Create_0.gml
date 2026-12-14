@@ -247,7 +247,7 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
     if (_kind == "fireball_enhance" || _kind == "wind_draw") duration = 44;
     if (_kind == "element_gather") duration = 66;
     if (_kind == "energy_pulse") duration = 58;
-    if (_kind == "mana_channel") duration = 180;
+    if (_kind == "mana_channel") duration = 42;
     if (_kind == "palm_sun") duration = 62;
     if (_kind == "palm_sun_release") duration = 88;
     if (_kind == "focus_aura" || _kind == "starfire" || _kind == "tomorrow_vision") duration = 58;
@@ -2040,6 +2040,8 @@ countdown_fire = function(_cd)
         card_vfx_add("compress_release", noone, owner_inst);
     else if (variable_struct_exists(_cd, "name") && _cd.name == "掌中微日")
         card_vfx_add("palm_sun_release", noone, owner_inst);
+    else if (variable_struct_exists(_cd, "name") && _cd.name == "凝聚魔力")
+        card_vfx_add("mana_channel", noone, owner_inst);
     else
         card_vfx_add("countdown_magic", noone, owner_inst);
 
