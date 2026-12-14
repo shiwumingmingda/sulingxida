@@ -5937,6 +5937,58 @@ if (array_length(vfx_particles) > 0)
     }
 }
 
+// 消耗牌燃烧退场：卡面逐渐暗下并收缩，火舌从底缘向上吞没整张牌。
+for (var exhaust_draw_i = 0; exhaust_draw_i < array_length(exhaust_anims); exhaust_draw_i++)
+{
+    var ex = exhaust_anims[exhaust_draw_i];
+    if (!instance_exists(ex.card)) continue;
+    var ep = clamp(ex.timer / ex.duration, 0, 1);
+    var ease_burn = ep * ep * (3 - 2 * ep);
+    var remain = 1 - ease_burn;
+    var burn_spr = card_get_rarity_sprite(ex.card, ex.card.sprite_index);
+    var burn_xs = ex.sx * (1 - 0.10 * ease_burn);
+    var burn_ys = ex.sy * (1 - 0.18 * ease_burn);
+    var burn_y = ex.y - 9 * ease_burn;
+    var burn_alpha = remain * (0.92 + 0.08 * sin(ex.timer * 0.7));
+
+    draw_set_alpha(burn_alpha);
+    draw_sprite_ext(burn_spr, ex.card.image_index, ex.x, burn_y,
+        burn_xs, burn_ys, ex.angle + sin(ex.timer * 0.22) * 1.8 * remain, c_white, 1);
+    card_draw_text(ex.card, burn_spr, ex.x, burn_y, burn_xs, burn_ys, ex.angle);
+    card_draw_merge_frame(ex.card, burn_spr, ex.x, burn_y, burn_xs, burn_ys, ex.angle);
+
+    // 三层不规则火舌沿卡牌下缘向上爬升，不是单纯整体淡出。
+    var card_w = sprite_get_width(burn_spr) * burn_xs;
+    var card_h = sprite_get_height(burn_spr) * burn_ys;
+    var left_x = ex.x - card_w * 0.5;
+    var right_x = ex.x + card_w * 0.5;
+    var bottom_y = burn_y + card_h * 0.5;
+    var front_y = bottom_y - card_h * (0.08 + 0.72 * ease_burn);
+    for (var flame_i = 0; flame_i < 9; flame_i++)
+    {
+        var fxp = left_x + card_w * (flame_i + 0.5) / 9;
+        var wave = sin(ex.timer * 0.38 + flame_i * 1.7) * (5 + 8 * remain);
+        var tip_y = front_y + wave - (8 + 12 * sin(ex.timer * 0.31 + flame_i)) * remain;
+        draw_set_alpha((0.72 * remain) + 0.12);
+        draw_set_color(make_color_rgb(255, 105 + (flame_i mod 3) * 24, 25));
+        draw_triangle(fxp - 13, bottom_y + 2, fxp + 13, bottom_y + 2,
+            fxp + wave, tip_y, false);
+        draw_set_alpha(0.82 * remain);
+        draw_set_color(make_color_rgb(255, 205, 75));
+        draw_triangle(fxp - 5, bottom_y, fxp + 5, bottom_y,
+            fxp + wave * 0.45, tip_y + 7, false);
+    }
+    // 少量向上飘散的余烬，强调纸面正在化为灰烬。
+    for (var ember_i = 0; ember_i < 5; ember_i++)
+    {
+        var ember_x = ex.x + lengthdir_x(card_w * (0.12 + ember_i * 0.13), ex.timer * 5 + ember_i * 73);
+        var ember_y = bottom_y - card_h * (0.12 + ease_burn * 0.72) - ((ex.timer * (0.8 + ember_i * 0.13)) mod 34);
+        draw_set_alpha(remain * 0.85);
+        draw_set_color(make_color_rgb(255, 175 + ember_i * 8, 65));
+        draw_circle(ember_x, ember_y, 2 + (ember_i mod 2), false);
+    }
+}
+
 // 恢复原始 GUI 矩阵，避免影响其他 Draw GUI 对象
 matrix_set(matrix_world, _gui_matrix_before_shake);
 
