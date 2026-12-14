@@ -3409,7 +3409,7 @@ function card_play_effects(_card, _target, _enemy)
                     case 58: obj_hand_controller.card_vfx_add("forbidden_construct", forbidden_vfx_owner, forbidden_vfx_owner); break;
                     case 59: obj_hand_controller.card_vfx_add("forbidden_elements", forbidden_vfx_owner, forbidden_vfx_owner); break;
                     case 60: obj_hand_controller.card_vfx_add("forbidden_incantation", forbidden_vfx_owner, forbidden_vfx_owner); break;
-                    case 61: obj_hand_controller.card_vfx_add("forbidden_solar_breath", forbidden_vfx_target, forbidden_vfx_owner); break;
+                    // 61号炎息由禁咒选项确认流程单独启动；此处不重复入队。
                     case 62: obj_hand_controller.card_vfx_add("forbidden_storm", forbidden_vfx_target, forbidden_vfx_owner); break;
                     case 63: obj_hand_controller.card_vfx_add("forbidden_blizzard", forbidden_vfx_target, forbidden_vfx_owner); break;
                     case 64: obj_hand_controller.card_vfx_add("forbidden_mountain", forbidden_vfx_owner, forbidden_vfx_owner); break;
