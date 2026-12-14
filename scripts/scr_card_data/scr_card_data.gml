@@ -1735,7 +1735,9 @@ function card_apply_effect(_e, _v, _target, _enemy)
         var hp_before = damage_target.hp;
         var incoming = _v;
 
-        // 计算易伤和本次攻击真正能穿透的护甲，供摧枯拉朽计算溢出伤害。
+        // 计算寒灾与脆弱修正后的伤害，供摧枯拉朽准确计算溢出伤害。
+        if (obj_hand_controller.forbidden_frost_turns > 0)
+            incoming *= 2;
         if (get_status(damage_target, StatusType.VULNERABLE) > 0)
             incoming = floor(incoming * 1.5);
 
