@@ -1443,6 +1443,99 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 }
             }
 
+
+            // 云层内部的涡旋褶皱：沿不同弧线叠加明暗云脊，避免椭圆团块显得像平面泡沫。
+            for (var fb_vortex = 0; fb_vortex < 5; fb_vortex++)
+            {
+                var fb_vx = fb_w * (0.12 + fb_vortex * 0.19) + sin(fb_p * 5 + fb_vortex) * 38;
+                var fb_vy = fb_h * (0.12 + (fb_vortex mod 3) * 0.13);
+                var fb_vr = fb_w * (0.055 + (fb_vortex mod 2) * 0.022);
+                for (var fb_fold = 0; fb_fold < 4; fb_fold++)
+                {
+                    var fb_fold_a = 198 + fb_fold * 19 + sin(fb_p * 8 + fb_vortex) * 7;
+                    var fb_fold_x = fb_vx + lengthdir_x(fb_vr * (0.58 + fb_fold * 0.13), fb_fold_a);
+                    var fb_fold_y = fb_vy + lengthdir_y(fb_h * (0.045 + fb_fold * 0.012), fb_fold_a);
+                    draw_set_alpha(alpha * (0.18 + fb_fold * 0.035));
+                    draw_set_color(fb_fold mod 2 == 0 ? make_color_rgb(37, 65, 91) : make_color_rgb(132, 165, 190));
+                    draw_ellipse(fb_fold_x - fb_vr * 0.72, fb_fold_y - fb_h * 0.018,
+                        fb_fold_x + fb_vr * 0.72, fb_fold_y + fb_h * 0.018, true);
+                    draw_set_alpha(alpha * 0.22);
+                    draw_set_color(make_color_rgb(203, 225, 239));
+                    draw_ellipse(fb_fold_x - fb_vr * 0.34, fb_fold_y - fb_h * 0.008,
+                        fb_fold_x + fb_vr * 0.34, fb_fold_y + fb_h * 0.008, true);
+                }
+            }
+
+            // 雪暴前沿的碎裂雪檐：每团雪云边缘形成不规则冰雾凸起和阴影凹口。
+            for (var fb_crest = 0; fb_crest < 34; fb_crest++)
+            {
+                var fb_cx2 = frac(fb_crest * 0.137 + fb_p * 0.57) * (fb_w + 220) - 110;
+                var fb_cy2 = fb_h * (0.34 + (fb_crest mod 5) * 0.105)
+                    + sin(fb_crest * 2.7 + fb_p * 13) * 18;
+                var fb_cr = fb_h * (0.012 + (fb_crest mod 4) * 0.006);
+                draw_set_alpha(alpha * 0.28);
+                draw_set_color(make_color_rgb(218, 237, 248));
+                draw_circle(fb_cx2, fb_cy2, fb_cr, true);
+                draw_set_alpha(alpha * 0.20);
+                draw_set_color(make_color_rgb(93, 130, 160));
+                draw_circle(fb_cx2 + fb_cr * 0.42, fb_cy2 + fb_cr * 0.24, fb_cr * 0.54, true);
+            }
+
+            // 交错的风切雪屑：大小、方向、速度分层，不形成同向整齐线束。
+            for (var fb_gust_particle = 0; fb_gust_particle < 52; fb_gust_particle++)
+            {
+                var fb_gpx = frac(fb_gust_particle * 0.193 + fb_p * (0.46 + (fb_gust_particle mod 6) * 0.09)) * fb_w;
+                var fb_gpy = frac(fb_gust_particle * 0.317 + fb_p * (0.31 + (fb_gust_particle mod 4) * 0.08)) * fb_h;
+                var fb_gpr = 2 + (fb_gust_particle mod 5) * 1.15;
+                var fb_gpa = 18 + sin(fb_gust_particle * 1.9 + fb_p * 12) * 24;
+                draw_set_alpha(alpha * (0.30 + (fb_gust_particle mod 3) * 0.13));
+                draw_set_color(fb_gust_particle mod 4 == 0 ? make_color_rgb(255,255,255) : make_color_rgb(170,211,237));
+                draw_triangle(fb_gpx + lengthdir_x(fb_gpr * 2.3, fb_gpa),
+                    fb_gpy + lengthdir_y(fb_gpr * 2.3, fb_gpa),
+                    fb_gpx + lengthdir_x(fb_gpr * 0.7, fb_gpa + 115),
+                    fb_gpy + lengthdir_y(fb_gpr * 0.7, fb_gpa + 115),
+                    fb_gpx + lengthdir_x(fb_gpr * 0.9, fb_gpa - 125),
+                    fb_gpy + lengthdir_y(fb_gpr * 0.9, fb_gpa - 125), false);
+            }
+
+            // 冰脊表面增加层层叠压的冰片、纵向生长纹和横向断层。
+            for (var fb_ice_detail = 0; fb_ice_detail < 11; fb_ice_detail++)
+            {
+                var fb_dix = fb_w * (fb_ice_detail / 10) + sin(fb_ice_detail * 2.1) * 22;
+                var fb_dih = fb_h * (0.10 + (fb_ice_detail mod 4) * 0.045) * fb_ice_rise;
+                var fb_diw = fb_w * (0.018 + (fb_ice_detail mod 3) * 0.009);
+                for (var fb_layer = 0; fb_layer < 3; fb_layer++)
+                {
+                    var fb_lx = fb_dix + (fb_layer - 1) * fb_diw * 0.38;
+                    var fb_ly = fb_h - fb_dih * (0.22 + fb_layer * 0.17);
+                    draw_set_alpha(alpha * (0.24 + fb_layer * 0.08));
+                    draw_set_color(fb_layer == 0 ? make_color_rgb(92,145,179) :
+                        (fb_layer == 1 ? make_color_rgb(190,224,244) : make_color_rgb(235,248,255)));
+                    draw_line_width(fb_lx, fb_h, fb_lx + sin(fb_ice_detail * 1.8 + fb_layer) * 5,
+                        fb_ly, 1.0 + fb_layer * 0.45);
+                }
+                draw_set_alpha(alpha * 0.32);
+                draw_set_color(make_color_rgb(220,241,253));
+                draw_line_width(fb_dix - fb_diw * 0.45, fb_h - fb_dih * 0.54,
+                    fb_dix + fb_diw * 0.22, fb_h - fb_dih * 0.63, 1.2);
+            }
+
+            // 地表积雪形成被风压推挤的波状雪垄，带有冷色背阴与亮白雪檐。
+            for (var fb_drift = 0; fb_drift < 8; fb_drift++)
+            {
+                var fb_dx = fb_w * (fb_drift / 7) + sin(fb_drift * 2.2 + fb_p * 5) * 30;
+                var fb_dy = fb_h * (0.87 + (fb_drift mod 3) * 0.035);
+                var fb_dw = fb_w * (0.09 + (fb_drift mod 2) * 0.035);
+                draw_set_alpha(alpha * 0.34);
+                draw_set_color(make_color_rgb(116,157,185));
+                draw_ellipse(fb_dx - fb_dw, fb_dy - fb_h * 0.045,
+                    fb_dx + fb_dw, fb_dy + fb_h * 0.045, true);
+                draw_set_alpha(alpha * 0.42);
+                draw_set_color(make_color_rgb(226,241,250));
+                draw_ellipse(fb_dx - fb_dw * 0.72, fb_dy - fb_h * 0.060,
+                    fb_dx + fb_dw * 0.64, fb_dy + fb_h * 0.012, true);
+            }
+
             // 风暴末段白雾压满画面，完成从原战场到寒灾地貌的视觉过渡。
             var fb_whiteout = clamp((fb_p - 0.78) / 0.22, 0, 1);
             draw_set_alpha(alpha * fb_whiteout * 0.18);
