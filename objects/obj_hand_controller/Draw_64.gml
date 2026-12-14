@@ -3574,11 +3574,10 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 {
                     var mc_u=mc_seg/72;
                     var mc_a=mc_phase+mc_u*300;
-                    var mc_rad=degtorad(mc_a);
                     var mc_depth=sin(mc_a);
                     var mc_x=mc_cx+cos(mc_a)*mc_rx;
                     var mc_y=mc_cy+sin(mc_a)*mc_rz
-                        +cos(mc_rad)*sin(degtorad(mc_tilt2))*23;
+                        +cos(mc_a)*sin(mc_tilt2)*23;
                     var mc_front=clamp((mc_depth+0.15)*1.15,0,1);
                     var mc_width=(mc_orbit==0?7.5:5.2)*(0.72+mc_front*0.5);
                     var mc_back_alpha=0.22+mc_front*0.72;
@@ -3608,7 +3607,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 var mc_front=clamp((sin(mc_a)+0.15)*1.15,0,1);
                 var mc_x=mc_cx+cos(mc_a)*(88-mc_shard*5);
                 var mc_y=mc_cy+sin(mc_a)*(48-mc_shard*3)
-                    +cos(degtorad(mc_a))*sin(degtorad(mc_tilt))*23;
+                    +cos(mc_a)*sin(mc_tilt)*23;
                 var mc_size=3.5+mc_front*3.2;
                 draw_set_alpha(alpha*mc_live*(0.38+mc_front*0.55));
                 draw_set_color(make_color_rgb(174,151,220));
