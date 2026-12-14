@@ -197,6 +197,9 @@ pile_view_row_height = 132;
 
 // 纯代码绘制的苏灵兮卡牌特效队列，不依赖新增 Sprite。
 card_vfx = [];
+// 吟唱禁咒：先完整播放法阵展开，再开放四选一。
+forbidden_discover_pending = false;
+forbidden_discover_timer = 0;
 // 消耗牌的燃烧退场动画：牌先离开手牌逻辑，再独立播放视觉演出。
 exhaust_anims = [];
 exhaust_card_start = function(_card)
