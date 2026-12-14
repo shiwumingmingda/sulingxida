@@ -1211,6 +1211,45 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                                 upg_rdy + lengthdir_y(upg_rdl * 0.5, upg_da2 + 25), 1.0);
                         }
                     }
+                    // 强化岩盾采用真正的两层生长：底排先从地面顶出，随后上排从底排顶缘继续生长。
+                    // 两排错开接缝，形成连续的垒石结构，而不是在角色腰间凭空多出尖石。
+                    var upg_wall_ground = upg_cy + 174;
+                    var upg_base_rise = clamp((t - 0.08) / 0.30, 0, 1);
+                    var upg_upper_rise = clamp((t - (upg_level >= 2 ? 0.34 : 0.52)) / 0.26, 0, 1);
+                    var upg_wall_cols = [make_color_rgb(69,78,77), make_color_rgb(105,114,108),
+                        make_color_rgb(145,150,137), make_color_rgb(190,181,153)];
+                    var upg_wall_panels = (upg_level == 1) ? 5 : (upg_level == 2 ? 7 : 9);
+                    for (var upg_row = 0; upg_row < (upg_level >= 2 ? 2 : 1); upg_row++)
+                    {
+                        var upg_row_rise = (upg_row == 0) ? upg_base_rise : upg_upper_rise;
+                        var upg_row_h = (upg_row == 0) ? 62 : 54;
+                        var upg_row_base = upg_wall_ground - (upg_row == 0 ? 0 : 62);
+                        for (var upg_panel = 0; upg_panel < upg_wall_panels; upg_panel++)
+                        {
+                            var upg_px2 = upg_cx + (upg_panel - (upg_wall_panels - 1) * 0.5) * 25;
+                            var upg_pw2 = 15 + (upg_panel mod 3) * 3;
+                            var upg_peak2 = upg_row_base - upg_row_h * upg_row_rise
+                                - (upg_panel mod 2) * 8 * upg_row_rise;
+                            var upg_bottom2 = upg_row_base + 3;
+                            var upg_peakx2 = upg_px2 + ((upg_panel mod 2 == 0) ? -5 : 6);
+                            draw_set_alpha(alpha * (1 - upg_fade) * 0.92);
+                            draw_set_color(upg_wall_cols[0]);
+                            draw_triangle(upg_px2 - upg_pw2, upg_bottom2,
+                                upg_peakx2, upg_peak2,
+                                upg_px2 + upg_pw2, upg_bottom2, false);
+                            draw_set_color(upg_wall_cols[1 + (upg_panel mod 2)]);
+                            draw_triangle(upg_px2 - upg_pw2 + 3, upg_bottom2 - 3,
+                                upg_peakx2, upg_peak2 + 5,
+                                upg_px2 + 2, upg_bottom2 - 15, false);
+                            draw_set_color(upg_wall_cols[3]);
+                            draw_line_width(upg_peakx2, upg_peak2 + 5,
+                                upg_px2 - 2, upg_bottom2 - 20, 1.5);
+                            // 石块之间留出深色接缝，强化层次和砌垒感。
+                            draw_set_color(make_color_rgb(55,62,61));
+                            draw_line_width(upg_px2 + upg_pw2 - 2, upg_bottom2 - 3,
+                                upg_px2 + upg_pw2 - 1, upg_peak2 + 13, 1.4);
+                        }
+                    }
                     if (upg_level >= 3)
                     {
                         // 最高阶在两侧再立起高耸岩脊，形成明显的防御升级轮廓。
@@ -4320,7 +4359,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             var rock_fade = clamp((rock_p - 0.82) / 0.18, 0, 1);
             var rock_a = alpha * (1 - rock_fade);
             var rock_cx = fx.tx;
-            var rock_ground = fx.ty + 58;
+            var rock_ground = fx.ty + 170;
             var rock_jolt = (rock_p < 0.38) ? sin(rock_p * 82) * (1 - rock_rise) * 4 : 0;
 
             // 地面先出现沉重的土尘与碎裂地脉，明确岩石从地面生长而非凭空出现。
@@ -4348,7 +4387,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 var rock_side = rock_i - 3;
                 var rock_x = rock_cx + rock_side * 27 + sin(rock_i * 41) * 5;
                 var rock_width = (34 + (rock_i mod 3) * 8) * (rock_i == 3 ? 0.82 : 1);
-                var rock_height = (104 + ((rock_i * 7) mod 4) * 12) * rock_rise;
+                var rock_height = (132 + ((rock_i * 7) mod 4) * 15) * rock_rise;
                 var rock_top = rock_ground - rock_height + rock_jolt;
                 var rock_bottom = rock_ground + (rock_i mod 2) * 3;
                 var rock_left = rock_x - rock_width;
@@ -4403,7 +4442,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             {
                 var wing_side = (wing_i == 0) ? -1 : 1;
                 var wing_x = rock_cx + wing_side * (82 + sin(rock_p * 24 + wing_i) * 3);
-                var wing_top = rock_ground - 112 * rock_rise;
+                var wing_top = rock_ground - 158 * rock_rise;
                 var wing_inner = wing_x - wing_side * 22;
                 draw_set_alpha(rock_a);
                 draw_set_color(make_color_rgb(73, 81, 81));
