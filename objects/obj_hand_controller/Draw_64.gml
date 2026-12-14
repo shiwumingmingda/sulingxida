@@ -3404,12 +3404,12 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         case "mana_channel":
         {
             // 凝聚魔力：简洁、安静的魔力旋涡。仅表现无属性的魔力，不使用元素色彩或元素符号。
-            var mc_p=clamp(t,0,1);
-            var mc_fade=clamp((mc_p-0.84)/0.16,0,1);
+            var mc_p=frac(clamp(t,0,1)*2);
+            var mc_fade=clamp((mc_p-0.88)/0.12,0,1);
             var mc_live=1-mc_fade;
             var mc_cx=fx.tx;
             var mc_cy=fx.ty-52;
-            var mc_turn=mc_p*250;
+            var mc_turn=mc_p*175;
 
             // 一道细而连续的淡紫色螺旋，从角色周围缓慢收向胸前。
             var mc_prev_x=mc_cx+lengthdir_x(78,mc_turn);
