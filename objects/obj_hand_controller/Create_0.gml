@@ -1490,7 +1490,11 @@ selection_finish = function()
             var all_en = copy_array(enemies);
             for (var i = 0; i < array_length(all_en); i++)
             {
-                if (instance_exists(all_en[i])) deal_damage(all_en[i], damage, DamageType.MAGIC);
+                if (instance_exists(all_en[i]))
+                {
+                    card_vfx_add("fireball_aoe", all_en[i]);
+                    deal_damage(all_en[i], damage, DamageType.MAGIC);
+                }
             }
         }
         break;
@@ -1533,6 +1537,7 @@ selection_finish = function()
             }
             wind_blade_bonus += 2;
             wind_feather_active = true;
+            card_vfx_add("wind_feather", char_1);
             // 确认消耗后才出现羽风，不在选择界面打开时提前触发。
         }
         break;
@@ -1547,6 +1552,7 @@ selection_finish = function()
             chosen.merge_level = 0;
             chosen.cost = card_get_cost(4);
             rock_wall_ready = true;
+            card_vfx_add("rock_bastion", char_1);
             check_merge();
         }
         break;
@@ -1582,6 +1588,7 @@ selection_finish = function()
             countdown_add(1, 2, [
                 { type: EffectType.ADD_ENTRY_TO_HAND, amount: 1, entry: upgraded_entry }
             ], "压缩");
+            card_vfx_add("compress_card", char_1);
         }
         break;
 
