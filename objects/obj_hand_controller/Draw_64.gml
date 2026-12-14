@@ -4726,20 +4726,117 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "wind_step":
         {
-            // 风步：轻快的羽状气流掠过身体，保持向前疾行的感觉。
+            // 疾风步：明确表现向前疾掠的风压，不使用旋转方块、矩形光片或环绕光圈。
+            // 风从角色身后压来，分成远侧、贴身主风带和近侧掠风，形成前后遮挡。
             var step_p = clamp(t, 0, 1);
-            for (var step_i = 0; step_i < 7; step_i++)
+            var step_fade = 1 - clamp((step_p - 0.78) / 0.22, 0, 1);
+            var step_flow = step_p * 190;
+
+            // 远侧风带：从身后高处掠过肩背，线条细、透明度低。
+            for (var step_back = 0; step_back < 2; step_back++)
             {
-                var step_a = step_i * 51 + step_p * 230;
-                var step_x = fx.tx + lengthdir_x(66 + (step_i mod 3) * 15, step_a);
-                var step_y = fx.ty - 12 + lengthdir_y(48 + (step_i mod 2) * 12, step_a);
-                var step_tx = step_x + lengthdir_x(43, step_a + 105);
-                var step_ty = step_y + lengthdir_y(29, step_a + 105);
-                draw_set_alpha(alpha * (1 - step_p * 0.25) * 0.72);
-                draw_set_color(make_color_rgb(75, 205, 230));
-                draw_line_width(step_x, step_y, step_tx, step_ty, 8);
-                draw_set_color(c_white);
-                draw_line_width(step_x, step_y, step_tx, step_ty, 2.4);
+                var step_prev_bx = 0;
+                var step_prev_by = 0;
+                for (var step_seg_b = 0; step_seg_b <= 30; step_seg_b++)
+                {
+                    var step_u_b = step_seg_b / 30;
+                    var step_x_b = fx.tx - 126 + step_u_b * 245;
+                    var step_wave_b = sin(step_u_b * 180 + step_flow + step_back * 74);
+                    var step_y_b = fx.ty - 66 - step_back * 25
+                        + sin(step_u_b * pi) * (step_back == 0 ? -31 : 24)
+                        + step_wave_b * (5 + step_back * 2);
+                    var step_taper_b = sin(step_u_b * pi);
+                    if (step_seg_b > 0)
+                    {
+                        draw_set_alpha(alpha * step_fade * step_taper_b * 0.32);
+                        draw_set_color(make_color_rgb(55, 143, 174));
+                        draw_line_width(step_prev_bx, step_prev_by, step_x_b, step_y_b,
+                            1.2 + step_taper_b * 3.2);
+                        draw_set_alpha(alpha * step_fade * step_taper_b * 0.45);
+                        draw_set_color(make_color_rgb(174, 235, 239));
+                        draw_line_width(step_prev_bx, step_prev_by - 1, step_x_b, step_y_b - 1, 0.9);
+                    }
+                    step_prev_bx = step_x_b;
+                    step_prev_by = step_y_b;
+                }
+            }
+
+            // 两道主风带：宽面先掠过身体，再向前收束成锋利的风梢。
+            for (var step_ribbon = 0; step_ribbon < 2; step_ribbon++)
+            {
+                var step_prev_x = 0;
+                var step_prev_y = 0;
+                var step_offset = (step_ribbon == 0) ? -27 : 34;
+                for (var step_seg = 0; step_seg <= 38; step_seg++)
+                {
+                    var step_u = step_seg / 38;
+                    var step_x = fx.tx - 143 + step_u * 282;
+                    var step_wave = sin(step_u * pi * 2 + step_flow * 0.035 + step_ribbon * 1.7);
+                    var step_arc = sin(step_u * pi);
+                    var step_y = fx.ty + step_offset
+                        + (step_ribbon == 0 ? -1 : 1) * step_arc * 34
+                        + step_wave * 8;
+                    var step_width = sin(step_u * pi);
+                    var step_depth_alpha = (step_ribbon == 0) ? 0.76 : 0.92;
+
+                    if (step_seg > 0)
+                    {
+                        // 深色风体给出厚度，亮色内层只沿风带一侧掠过。
+                        draw_set_alpha(alpha * step_fade * step_width * step_depth_alpha);
+                        draw_set_color(step_ribbon == 0
+                            ? make_color_rgb(39, 133, 166)
+                            : make_color_rgb(52, 174, 197));
+                        draw_line_width(step_prev_x, step_prev_y, step_x, step_y,
+                            2.5 + step_width * (step_ribbon == 0 ? 13 : 17));
+
+                        draw_set_alpha(alpha * step_fade * step_width * 0.78);
+                        draw_set_color(step_ribbon == 0
+                            ? make_color_rgb(103, 211, 222)
+                            : make_color_rgb(133, 235, 235));
+                        draw_line_width(step_prev_x, step_prev_y - 2.2,
+                            step_x, step_y - 2.2, 1.2 + step_width * 4.1);
+
+                        draw_set_alpha(alpha * step_fade * step_width * 0.68);
+                        draw_set_color(make_color_rgb(229, 252, 248));
+                        draw_line_width(step_prev_x, step_prev_y - 3.8,
+                            step_x, step_y - 3.8, 0.7 + step_width * 1.3);
+                    }
+                    step_prev_x = step_x;
+                    step_prev_y = step_y;
+                }
+            }
+
+            // 近侧贴地风舌：从脚边向前扫出，强化疾行速度与地面掠过感。
+            for (var step_low = 0; step_low < 3; step_low++)
+            {
+                var step_prev_lx = 0;
+                var step_prev_ly = 0;
+                for (var step_seg_l = 0; step_seg_l <= 26; step_seg_l++)
+                {
+                    var step_u_l = step_seg_l / 26;
+                    var step_x_l = fx.tx - 112 + step_u_l * 225;
+                    var step_y_l = fx.ty + 83 + step_low * 7
+                        - sin(step_u_l * pi) * (18 + step_low * 5)
+                        + sin(step_u_l * pi * 3 + step_flow * 0.025 + step_low) * 3;
+                    var step_taper_l = sin(step_u_l * pi);
+                    if (step_seg_l > 0)
+                    {
+                        draw_set_alpha(alpha * step_fade * step_taper_l * (0.38 - step_low * 0.07));
+                        draw_set_color(step_low == 0
+                            ? make_color_rgb(79, 190, 205)
+                            : make_color_rgb(48, 139, 169));
+                        draw_line_width(step_prev_lx, step_prev_ly, step_x_l, step_y_l,
+                            1.0 + step_taper_l * (5 - step_low));
+                        if (step_seg_l mod 5 == 0)
+                        {
+                            draw_set_alpha(alpha * step_fade * step_taper_l * 0.58);
+                            draw_set_color(make_color_rgb(205, 245, 241));
+                            draw_circle(step_x_l, step_y_l, 1.1 + step_low * 0.35, false);
+                        }
+                    }
+                    step_prev_lx = step_x_l;
+                    step_prev_ly = step_y_l;
+                }
             }
         }
         break;
