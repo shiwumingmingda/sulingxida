@@ -3551,66 +3551,93 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         break;
         case "mana_channel":
         {
-            // 凝聚魔力：一次完整旋转。第二次旋转由倒计时真正归零时重新触发，
-            // 不在同一段动画里连续循环。
+            // 凝聚魔力：立体倾斜轨道。旋转方向不变，但轨道具有明显的前后深度、
+            // 高低起伏与遮挡关系，避免变成贴在画面上的扁平椭圆。
             var mc_p=clamp(t,0,1);
-            var mc_fade=clamp((mc_p-0.86)/0.14,0,1);
+            var mc_fade=clamp((mc_p-0.88)/0.12,0,1);
             var mc_live=1-mc_fade;
             var mc_cx=fx.tx;
-            var mc_cy=fx.ty-58;
+            var mc_cy=fx.ty-66;
             var mc_turn=mc_p*360;
-            var mc_prev_x=mc_cx+lengthdir_x(92,mc_turn);
-            var mc_prev_y=mc_cy+lengthdir_y(54,mc_turn);
+            var mc_tilt=24+sin(mc_p*180)*5;
 
-            // 一道宽窄有变化的紫银色魔力带，完整绕身一周并收束到胸前。
-            for(var mc_seg=1;mc_seg<=64;mc_seg++)
+            // 两条倾斜角度不同的魔力轨道，分别形成远侧、近侧的空间层次。
+            for(var mc_orbit=0;mc_orbit<2;mc_orbit++)
             {
-                var mc_u=mc_seg/64;
-                var mc_ang=mc_turn+mc_u*300;
-                var mc_r=92-mc_u*66;
-                var mc_x=mc_cx+lengthdir_x(mc_r,mc_ang);
-                var mc_y=mc_cy+lengthdir_y(mc_r*0.58,mc_ang)-sin(mc_u*pi)*12;
-                var mc_w=5.5+sin(mc_u*pi)*5;
-                draw_set_alpha(alpha*mc_live*0.19);
-                draw_set_color(make_color_rgb(155,125,205));
-                draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,mc_w*2.2);
-                draw_set_alpha(alpha*mc_live*0.78);
-                draw_set_color(make_color_rgb(215,200,242));
-                draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,mc_w*0.42);
-                mc_prev_x=mc_x; mc_prev_y=mc_y;
+                var mc_phase=mc_turn+(mc_orbit*172);
+                var mc_rx=(mc_orbit==0)?94:76;
+                var mc_rz=(mc_orbit==0)?52:43;
+                var mc_tilt2=(mc_orbit==0)?mc_tilt:-31;
+                var mc_prev_x=mc_cx+cos(mc_phase)*mc_rx;
+                var mc_prev_y=mc_cy+sin(mc_phase)*mc_rz;
+                for(var mc_seg=1;mc_seg<=72;mc_seg++)
+                {
+                    var mc_u=mc_seg/72;
+                    var mc_a=mc_phase+mc_u*300;
+                    var mc_rad=degtorad(mc_a);
+                    var mc_depth=sin(mc_a);
+                    var mc_x=mc_cx+cos(mc_a)*mc_rx;
+                    var mc_y=mc_cy+sin(mc_a)*mc_rz
+                        +cos(mc_rad)*sin(degtorad(mc_tilt2))*23;
+                    var mc_front=clamp((mc_depth+0.15)*1.15,0,1);
+                    var mc_width=(mc_orbit==0?7.5:5.2)*(0.72+mc_front*0.5);
+                    var mc_back_alpha=0.22+mc_front*0.72;
+
+                    // 远侧轨道偏暗偏细，近侧则更亮、更厚，形成绕过身体的遮挡感。
+                    draw_set_alpha(alpha*mc_live*mc_back_alpha*0.22);
+                    draw_set_color(mc_orbit==0?make_color_rgb(115,91,165):make_color_rgb(125,145,205));
+                    draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,mc_width*2.3);
+                    draw_set_alpha(alpha*mc_live*mc_back_alpha);
+                    draw_set_color(mc_orbit==0?make_color_rgb(204,184,239):make_color_rgb(170,211,245));
+                    draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,mc_width*0.42);
+                    if(mc_seg mod 12==0)
+                    {
+                        draw_set_alpha(alpha*mc_live*mc_back_alpha*0.85);
+                        draw_set_color(c_white);
+                        draw_circle(mc_x,mc_y,1.6+mc_front*1.2,false);
+                    }
+                    mc_prev_x=mc_x;
+                    mc_prev_y=mc_y;
+                }
             }
 
-            // 两片反向流动的弧形薄翼，让旋转有明确的方向和体积。
-            for(var mc_wing=0;mc_wing<2;mc_wing++)
+            // 沿轨道运行的三枚立体魔力晶体：近处更大更亮，远处更小更暗。
+            for(var mc_shard=0;mc_shard<3;mc_shard++)
             {
-                var mc_a=mc_turn+mc_wing*180;
-                var mc_x1=mc_cx+lengthdir_x(104,mc_a-32);
-                var mc_y1=mc_cy+lengthdir_y(61,mc_a-32);
-                var mc_x2=mc_cx+lengthdir_x(62,mc_a+18);
-                var mc_y2=mc_cy+lengthdir_y(38,mc_a+18)-18;
-                var mc_x3=mc_cx+lengthdir_x(27,mc_a+55);
-                var mc_y3=mc_cy+lengthdir_y(20,mc_a+55)-8;
-                draw_set_alpha(alpha*mc_live*0.24);
-                draw_set_color(make_color_rgb(175,150,220));
-                draw_line_width(mc_x1,mc_y1,mc_x2,mc_y2,13);
-                draw_line_width(mc_x2,mc_y2,mc_x3,mc_y3,8);
-                draw_set_alpha(alpha*mc_live*0.88);
-                draw_set_color(make_color_rgb(230,220,250));
-                draw_line_width(mc_x1,mc_y1,mc_x2,mc_y2,2.4);
-                draw_line_width(mc_x2,mc_y2,mc_x3,mc_y3,1.8);
+                var mc_a=mc_turn+mc_shard*120+38;
+                var mc_front=clamp((sin(mc_a)+0.15)*1.15,0,1);
+                var mc_x=mc_cx+cos(mc_a)*(88-mc_shard*5);
+                var mc_y=mc_cy+sin(mc_a)*(48-mc_shard*3)
+                    +cos(degtorad(mc_a))*sin(degtorad(mc_tilt))*23;
+                var mc_size=3.5+mc_front*3.2;
+                draw_set_alpha(alpha*mc_live*(0.38+mc_front*0.55));
+                draw_set_color(make_color_rgb(174,151,220));
+                draw_triangle(mc_x,mc_y-mc_size*1.8,mc_x+mc_size,mc_y,
+                    mc_x,mc_y+mc_size*1.8,false);
+                draw_triangle(mc_x,mc_y-mc_size*1.8,mc_x-mc_size,mc_y,
+                    mc_x,mc_y+mc_size*1.8,false);
+                draw_set_alpha(alpha*mc_live*(0.5+mc_front*0.45));
+                draw_set_color(c_white);
+                draw_line_width(mc_x,mc_y-mc_size*1.3,mc_x,mc_y+mc_size*1.2,1.3);
             }
 
-            // 胸前的魔力核随旋转逐渐收紧，结束时短暂明亮。
-            var mc_pulse=1+sin(mc_p*pi*2)*0.16;
-            draw_set_alpha(alpha*mc_live*0.16);
-            draw_set_color(make_color_rgb(170,145,220));
-            draw_circle(mc_cx,mc_cy,27*mc_pulse,false);
-            draw_set_alpha(alpha*mc_live*0.68);
-            draw_set_color(make_color_rgb(215,200,242));
-            draw_circle(mc_cx,mc_cy,10*mc_pulse,false);
+            // 胸前凝聚核采用上下错层的椭球与高光，不是单独的平面圆点。
+            var mc_pulse=1+sin(mc_p*pi*2)*0.1;
+            draw_set_alpha(alpha*mc_live*0.13);
+            draw_set_color(make_color_rgb(125,104,178));
+            draw_ellipse(mc_cx-19*mc_pulse,mc_cy-9*mc_pulse+8,
+                mc_cx+19*mc_pulse,mc_cy+9*mc_pulse+8,false);
+            draw_set_alpha(alpha*mc_live*0.55);
+            draw_set_color(make_color_rgb(174,151,220));
+            draw_ellipse(mc_cx-13*mc_pulse,mc_cy-19*mc_pulse,
+                mc_cx+13*mc_pulse,mc_cy+19*mc_pulse,false);
+            draw_set_alpha(alpha*mc_live*0.88);
+            draw_set_color(make_color_rgb(225,215,248));
+            draw_ellipse(mc_cx-6*mc_pulse,mc_cy-11*mc_pulse,
+                mc_cx+6*mc_pulse,mc_cy+11*mc_pulse,false);
             draw_set_alpha(alpha*mc_live*0.95);
             draw_set_color(c_white);
-            draw_circle(mc_cx-2,mc_cy-3,3.8,false);
+            draw_circle(mc_cx-2,mc_cy-5,2.8,false);
         }
         break;
         case "palm_sun":
