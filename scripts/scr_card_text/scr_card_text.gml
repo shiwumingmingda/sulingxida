@@ -322,9 +322,9 @@ function card_get_description(_inst)
         case 55: return "描绘下一场明天\n消耗。倒计时1：抽2张牌，获得1费";
         case 403: return "脱力\n抽到时消耗，失去1费";
         case 57: return "友谊\n在本局对战剩余时间内，你的初始牌具有保留";
-        case 58: return "消耗。倒计时1：获得【调动元素】";
-        case 59: return "保留，消耗。倒计时1：获得【吟唱禁咒】";
-        case 60: return "保留，消耗。唤起禁咒！（四选一）";
+        case 58: return "构筑禁咒\n消耗。倒计时1：获得【调动元素】";
+        case 59: return "调动元素\n保留，消耗。倒计时1：获得【吟唱禁咒】";
+        case 60: return "吟唱禁咒\n保留，消耗。唤起禁咒！（四选一）";
         case 61: return "璀璨耀阳的炎息\n造成100点法术伤害";
         case 62: return "浩瀚回响的风暴\n对所有敌人造成10点伤害。每回合开始时再次造成伤害，伤害每次提高10点";
         case 63: return "风雪呼啸的寒灾\n所有敌人受到的伤害提高100%，持续99回合";
