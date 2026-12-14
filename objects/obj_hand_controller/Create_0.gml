@@ -197,6 +197,19 @@ pile_view_row_height = 132;
 
 // 纯代码绘制的苏灵兮卡牌特效队列，不依赖新增 Sprite。
 card_vfx = [];
+// 消耗牌的燃烧退场动画：牌先离开手牌逻辑，再独立播放视觉演出。
+exhaust_anims = [];
+exhaust_card_start = function(_card)
+{
+    if (!instance_exists(_card)) return;
+    _card.visible = false;
+    exhaust_anims[array_length(exhaust_anims)] = {
+        card: _card, timer: 0, duration: 38,
+        x: _card.x, y: _card.y,
+        sx: _card.image_xscale, sy: _card.image_yscale,
+        angle: _card.image_angle
+    };
+};
 wind_feather_active = false;
 card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_level = 0, _card_id = -1)
 {
@@ -1094,7 +1107,7 @@ scry_finish = function()
 };
 
 // 把手牌里的一张牌移除并销毁（不进弃牌堆）
-remove_card_from_hand = function(_c)
+remove_card_from_hand = function(_c, _burn = false)
 {
     for (var k = 0; k < array_length(hand); k++)
     {
@@ -1107,10 +1120,8 @@ remove_card_from_hand = function(_c)
 
     if (instance_exists(_c))
     {
-        with (_c)
-        {
-            instance_destroy();
-        }
+        if (_burn) exhaust_card_start(_c);
+        else with (_c) instance_destroy();
     }
 };
 
@@ -1487,7 +1498,7 @@ selection_finish = function()
         {
             var damage = card_current_damage(picked[0]) + 4;
             card_record_element_ember(picked[0].card_id);
-            remove_card_from_hand(picked[0]);
+            remove_card_from_hand(picked[0], true);
             var all_en = copy_array(enemies);
             for (var i = 0; i < array_length(all_en); i++)
             {
@@ -1510,7 +1521,7 @@ selection_finish = function()
             for (var i = 0; i < array_length(picked); i++)
             {
                 if (instance_exists(picked[i])) card_record_element_ember(picked[i].card_id);
-                remove_card_from_hand(picked[i]);
+                remove_card_from_hand(picked[i], true);
             }
 
             // 零张风刃时不产生护甲，也不单独触发敏捷或全局护甲加成
@@ -2185,12 +2196,7 @@ consume_from_hand = function(_card_id)
         if (instance_exists(c) && c.card_id == _card_id)
         {
             array_delete(hand, i, 1);
-
-            with (c)
-            {
-                instance_destroy();
-            }
-
+            exhaust_card_start(c);
             return true;
         }
     }
