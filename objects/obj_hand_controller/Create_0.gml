@@ -1540,7 +1540,7 @@ selection_finish = function()
         case "wind_feather":
         {
             card_record_element_ember(picked[0].card_id);
-            remove_card_from_hand(picked[0]);
+            remove_card_from_hand(picked[0], true);
             if (array_length(enemies) > 1)
             {
                 var front_enemy = enemies[0];
