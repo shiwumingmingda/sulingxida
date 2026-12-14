@@ -4079,111 +4079,185 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "element_gather":
         {
-            // 召集元素：每种元素只保留一个明确主体，以材质纹理和轮廓细节区分，
-            // 不再堆叠同色火舌、晶块或重复光团。
-            var eg_p=clamp(t,0,1);
-            var eg_fade=clamp((eg_p-0.86)/0.14,0,1);
-            var eg_live=1-eg_fade;
-            var eg_cols=[make_color_rgb(255,116,48),make_color_rgb(82,190,244),
-                make_color_rgb(135,218,170),make_color_rgb(188,158,232)];
-            var eg_cx=fx.tx, eg_cy=fx.ty-70;
-            var eg_gather=eg_p * eg_p * (3 - 2 * eg_p);
+            // 召集元素：以有前后层次、投影和侧面的立体元素实体呈现。
+            // 四种元素从角色周围不同深度进入，不画成贴在画布上的细线图案。
+            var eg_p = clamp(t, 0, 1);
+            var eg_fade = clamp((eg_p - 0.88) / 0.12, 0, 1);
+            var eg_live = 1 - eg_fade;
+            var eg_cx = fx.tx;
+            var eg_cy = fx.ty - 72;
+            var eg_gather = eg_p * eg_p * (3 - 2 * eg_p);
+            var eg_depth = 0.78 + 0.22 * sin(eg_p * pi);
 
-            // 火：单枚弯曲的火焰灵体，外焰有明确的回卷尖端，内部只留一条亮芯。
-            var eg_fx=lerp(eg_cx-116,eg_cx-16,eg_gather);
-            var eg_fy=lerp(eg_cy-64,eg_cy-10,eg_gather)+sin(eg_p*7)*5;
-            draw_set_alpha(alpha*eg_live*0.18); draw_set_color(eg_cols[0]);
-            draw_circle(eg_fx,eg_fy,19,false);
-            draw_set_alpha(alpha*eg_live*0.92); draw_set_color(eg_cols[0]);
-            draw_line_width(eg_fx-3,eg_fy+20,eg_fx-17,eg_fy+1,14);
-            draw_line_width(eg_fx-17,eg_fy+1,eg_fx-5,eg_fy-19,10);
-            draw_line_width(eg_fx-5,eg_fy-19,eg_fx+18,eg_fy-47,2.5);
-            draw_set_color(make_color_rgb(255,205,125));
-            draw_line_width(eg_fx-4,eg_fy+12,eg_fx-10,eg_fy-1,4);
-            draw_line_width(eg_fx-10,eg_fy-1,eg_fx+10,eg_fy-34,1.6);
+            // 角色脚边投影：元素实体有明确的落点和离地高度。
+            var eg_shadow_alpha = alpha * eg_live * 0.24;
+            draw_set_alpha(eg_shadow_alpha);
+            draw_set_color(make_color_rgb(30, 34, 48));
+            draw_ellipse(eg_cx - 95, fx.ty + 40, eg_cx + 95, fx.ty + 64, false);
 
-            // 水：单枚有厚度的弯月水滴，外轮廓与内侧高光形成折射感。
-            var eg_wx=lerp(eg_cx+112,eg_cx+17,eg_gather);
-            var eg_wy=lerp(eg_cy-42,eg_cy+5,eg_gather)+cos(eg_p*6)*4;
-            draw_set_alpha(alpha*eg_live*0.2); draw_set_color(eg_cols[1]);
-            draw_circle(eg_wx,eg_wy,24,false);
-            draw_set_alpha(alpha*eg_live*0.9); draw_set_color(eg_cols[1]);
-            draw_line_width(eg_wx-5,eg_wy+22,eg_wx-20,eg_wy-2,12);
-            draw_line_width(eg_wx-20,eg_wy-2,eg_wx+3,eg_wy-38,3.2);
-            draw_set_color(make_color_rgb(220,249,255));
-            draw_line_width(eg_wx-7,eg_wy+12,eg_wx-14,eg_wy-3,2.2);
-            draw_line_width(eg_wx-14,eg_wy-3,eg_wx+1,eg_wy-28,1.2);
-            draw_set_alpha(alpha*eg_live*0.72);
-            draw_set_color(make_color_rgb(150,225,250));
-            draw_line_width(eg_wx+5,eg_wy+12,eg_wx+13,eg_wy-1,1.4);
+            // 火：不是一条折线，而是一枚向上卷曲的立体火焰。
+            var eg_fx = lerp(eg_cx - 122, eg_cx - 30, eg_gather);
+            var eg_fy = lerp(eg_cy - 62, eg_cy - 16, eg_gather) + sin(eg_p * 7) * 4;
+            var eg_fw = 25 * eg_depth;
+            var eg_fh = 54 * eg_depth;
+            draw_set_alpha(alpha * eg_live * 0.22);
+            draw_set_color(make_color_rgb(255, 105, 38));
+            draw_ellipse(eg_fx - 25, eg_fy + 30, eg_fx + 25, eg_fy + 39, false);
+            // 外焰轮廓与背面暗层。
+            draw_set_alpha(alpha * eg_live * 0.92);
+            draw_set_color(make_color_rgb(184, 48, 25));
+            draw_triangle(eg_fx - eg_fw, eg_fy + eg_fh * 0.55,
+                eg_fx - eg_fw * 0.62, eg_fy - eg_fh * 0.12,
+                eg_fx + eg_fw * 0.18, eg_fy - eg_fh, false);
+            draw_triangle(eg_fx - eg_fw * 0.62, eg_fy - eg_fh * 0.12,
+                eg_fx + eg_fw * 0.18, eg_fy - eg_fh,
+                eg_fx + eg_fw, eg_fy + eg_fh * 0.5, false);
+            // 正面主焰面与侧向厚度。
+            draw_set_color(make_color_rgb(255, 112, 39));
+            draw_triangle(eg_fx - eg_fw * 0.62, eg_fy + eg_fh * 0.45,
+                eg_fx - eg_fw * 0.24, eg_fy - eg_fh * 0.18,
+                eg_fx + eg_fw * 0.1, eg_fy - eg_fh * 0.72, false);
+            draw_set_color(make_color_rgb(255, 177, 69));
+            draw_triangle(eg_fx - eg_fw * 0.24, eg_fy - eg_fh * 0.18,
+                eg_fx + eg_fw * 0.1, eg_fy - eg_fh * 0.72,
+                eg_fx + eg_fw * 0.62, eg_fy + eg_fh * 0.42, false);
+            draw_set_color(make_color_rgb(255, 226, 151));
+            draw_triangle(eg_fx - 3, eg_fy + eg_fh * 0.25,
+                eg_fx + 1, eg_fy - eg_fh * 0.48,
+                eg_fx + 9, eg_fy + eg_fh * 0.2, false);
+            // 火焰内部的弯曲焰脉，强调卷曲而非平面描边。
+            draw_set_color(make_color_rgb(255, 244, 199));
+            draw_line_width(eg_fx - 7, eg_fy + 25, eg_fx - 1, eg_fy + 4, 2.2);
+            draw_line_width(eg_fx - 1, eg_fy + 4, eg_fx + 8, eg_fy - 24, 1.4);
 
-            // 风：只用一片完整羽形风刃表现，主羽轴带轻微扭转，羽枝疏密有变化。
-            var eg_vx=lerp(eg_cx+4,eg_cx,eg_gather);
-            var eg_vy=lerp(eg_cy-145,eg_cy-20,eg_gather)+sin(eg_p*8)*5;
-            draw_set_alpha(alpha*eg_live*0.78); draw_set_color(eg_cols[2]);
-            draw_line_width(eg_vx-68,eg_vy+15,eg_vx+57,eg_vy-12,6);
-            for(var eg_vb=0;eg_vb<5;eg_vb++)
+            // 水：厚实的悬浮水滴，背面暗蓝、正面透明亮面，带有椭圆折射高光。
+            var eg_wx = lerp(eg_cx + 120, eg_cx + 30, eg_gather);
+            var eg_wy = lerp(eg_cy - 42, eg_cy - 5, eg_gather) + cos(eg_p * 6) * 3;
+            var eg_wr = 25 * eg_depth;
+            draw_set_alpha(alpha * eg_live * 0.22);
+            draw_set_color(make_color_rgb(30, 54, 83));
+            draw_ellipse(eg_wx - 28, eg_wy + 34, eg_wx + 28, eg_wy + 43, false);
+            draw_set_alpha(alpha * eg_live * 0.95);
+            draw_set_color(make_color_rgb(30, 105, 170));
+            draw_triangle(eg_wx, eg_wy - 48 * eg_depth, eg_wx - eg_wr, eg_wy + 12,
+                eg_wx + 2, eg_wy + 30, false);
+            draw_set_color(make_color_rgb(66, 177, 225));
+            draw_triangle(eg_wx, eg_wy - 48 * eg_depth, eg_wx + 2, eg_wy + 30,
+                eg_wx + eg_wr, eg_wy + 10, false);
+            draw_set_color(make_color_rgb(146, 224, 249));
+            draw_triangle(eg_wx, eg_wy - 48 * eg_depth, eg_wx - eg_wr * 0.18, eg_wy + 9,
+                eg_wx + eg_wr * 0.52, eg_wy + 4, false);
+            draw_set_alpha(alpha * eg_live * 0.72);
+            draw_set_color(make_color_rgb(226, 250, 255));
+            draw_ellipse(eg_wx - 12, eg_wy - 15, eg_wx - 3, eg_wy + 8, false);
+            draw_line_width(eg_wx + 9, eg_wy - 2, eg_wx + 17, eg_wy + 12, 1.6);
+            draw_line_width(eg_wx - 4, eg_wy + 20, eg_wx + 10, eg_wy + 24, 1.2);
+
+            // 风：改为有体积的三维旋流，不再画羽毛形状或一根主轴。
+            // 三道不同高度的椭圆风带形成前后穿插，宽面与窄边交替呈现厚度。
+            var eg_vx = lerp(eg_cx + 8, eg_cx, eg_gather);
+            var eg_vy = lerp(eg_cy - 148, eg_cy - 26, eg_gather) + sin(eg_p * 8) * 4;
+            var eg_vrot = eg_p * 150;
+            for (var eg_vr = 0; eg_vr < 3; eg_vr++)
             {
-                var eg_bu=eg_vb/4;
-                var eg_bx=lerp(eg_vx-48,eg_vx+38,eg_bu);
-                var eg_by=lerp(eg_vy+11,eg_vy-8,eg_bu);
-                var eg_bend=sin(eg_bu*pi)*13;
-                draw_line_width(eg_bx,eg_by,eg_bx+17+eg_bend,eg_by-17-abs(eg_bu-0.45)*10,2.4);
+                var eg_vry = eg_vy + (eg_vr - 1) * 13;
+                var eg_vrx = 37 + eg_vr * 7;
+                var eg_vrh = 10 + eg_vr * 2;
+                var eg_va = eg_vrot + eg_vr * 58;
+                // 远侧暗面。
+                draw_set_alpha(alpha * eg_live * 0.42);
+                draw_set_color(make_color_rgb(48, 119, 126));
+                draw_ellipse(eg_vx - eg_vrx, eg_vry - eg_vrh,
+                    eg_vx + eg_vrx, eg_vry + eg_vrh, false);
+                // 中间的宽风带以断开的亮面表现扭转，而非完整平面圆环。
+                draw_set_alpha(alpha * eg_live * 0.88);
+                draw_set_color(make_color_rgb(115, 220, 201));
+                for (var eg_vs = 0; eg_vs < 2; eg_vs++)
+                {
+                    var eg_vstart = eg_va + eg_vs * 180 + 28;
+                    var eg_vend = eg_vstart + 112;
+                    var eg_vpx = eg_vx + lengthdir_x(eg_vrx, eg_vstart);
+                    var eg_vpy = eg_vry + lengthdir_y(eg_vrh, eg_vstart);
+                    var eg_vqx = eg_vx + lengthdir_x(eg_vrx, eg_vend);
+                    var eg_vqy = eg_vry + lengthdir_y(eg_vrh, eg_vend);
+                    draw_line_width(eg_vpx, eg_vpy, eg_vqx, eg_vqy, 5.5 - eg_vr * 0.7);
+                    draw_set_color(make_color_rgb(215, 255, 245));
+                    draw_line_width(eg_vpx, eg_vpy - 2, eg_vqx, eg_vqy - 2, 1.2);
+                    draw_set_color(make_color_rgb(115, 220, 201));
+                }
+                // 旋流前后交错的短切面，制造明显的空间厚度。
+                var eg_vfront = eg_va + 92;
+                var eg_vback = eg_va + 258;
+                draw_set_color(make_color_rgb(39, 100, 116));
+                draw_triangle(eg_vx + lengthdir_x(eg_vrx, eg_vfront),
+                    eg_vry + lengthdir_y(eg_vrh, eg_vfront),
+                    eg_vx + lengthdir_x(eg_vrx * 0.72, eg_vfront + 22),
+                    eg_vry - 9,
+                    eg_vx + lengthdir_x(eg_vrx, eg_vback),
+                    eg_vry + lengthdir_y(eg_vrh, eg_vback), false);
             }
+            // 风旋流的中心空腔保留暗部，避免看成一块平涂色斑。
+            draw_set_alpha(alpha * eg_live * 0.55);
+            draw_set_color(make_color_rgb(33, 73, 83));
+            draw_ellipse(eg_vx - 13, eg_vy - 7, eg_vx + 13, eg_vy + 7, false);
+            draw_set_alpha(alpha * eg_live * 0.9);
+            draw_set_color(make_color_rgb(224, 255, 247));
+            draw_ellipse(eg_vx - 5, eg_vy - 2, eg_vx + 5, eg_vy + 2, false);
+
+            // 土：立体晶簇由主晶面、侧面和背部暗面构成，底部有接触投影。
+            var eg_gx = lerp(eg_cx - 42, eg_cx - 4, eg_gather);
+            var eg_gy = lerp(eg_cy + 126, eg_cy + 17, eg_gather);
+            var eg_gw = 21 * eg_depth;
+            var eg_gh = 58 * eg_depth;
+            draw_set_alpha(alpha * eg_live * 0.22);
+            draw_set_color(make_color_rgb(49, 39, 70));
+            draw_ellipse(eg_gx - 25, eg_gy + 17, eg_gx + 25, eg_gy + 25, false);
+            // 后侧暗面。
+            draw_set_alpha(alpha * eg_live * 0.92);
+            draw_set_color(make_color_rgb(91, 71, 130));
+            draw_triangle(eg_gx, eg_gy - eg_gh, eg_gx - eg_gw, eg_gy + 9,
+                eg_gx + 4, eg_gy + 20, false);
+            draw_triangle(eg_gx, eg_gy - eg_gh, eg_gx + 4, eg_gy + 20,
+                eg_gx + eg_gw, eg_gy + 8, false);
+            // 正面左亮面与右侧厚面。
+            draw_set_color(make_color_rgb(190, 165, 229));
+            draw_triangle(eg_gx, eg_gy - eg_gh, eg_gx - eg_gw, eg_gy + 9,
+                eg_gx - 3, eg_gy + 13, false);
+            draw_set_color(make_color_rgb(126, 99, 176));
+            draw_triangle(eg_gx, eg_gy - eg_gh, eg_gx - 3, eg_gy + 13,
+                eg_gx + eg_gw, eg_gy + 8, false);
+            draw_set_color(make_color_rgb(235, 221, 251));
+            draw_line_width(eg_gx, eg_gy - eg_gh + 7, eg_gx - 10, eg_gy + 3, 1.8);
+            draw_line_width(eg_gx + 2, eg_gy - eg_gh + 17, eg_gx + 12, eg_gy + 2, 1.1);
+            draw_line_width(eg_gx - 8, eg_gy + 4, eg_gx - 2, eg_gy + 12, 1.0);
+
+            // 元素各自留下不同材质的短尾迹，强调实体在空间中移动。
+            draw_set_alpha(alpha * eg_live * 0.36);
+            draw_set_color(make_color_rgb(255, 181, 91));
+            draw_line_width(eg_fx - 22, eg_fy + 29, eg_fx - 40, eg_fy + 43, 1.8);
+            draw_set_color(make_color_rgb(130, 218, 248));
+            draw_line_width(eg_wx + 20, eg_wy + 22, eg_wx + 38, eg_wy + 32, 1.8);
+            draw_set_color(make_color_rgb(160, 238, 222));
+            draw_line_width(eg_vx - 42, eg_vy + 18, eg_vx - 58, eg_vy + 27, 2.0);
+            draw_set_color(make_color_rgb(203, 183, 236));
+            draw_line_width(eg_gx + 18, eg_gy + 17, eg_gx + 31, eg_gy + 25, 1.8);
+
+            // 四股元素最终在胸前形成空间交汇：前后错开的晶片，不是二维圆形图标。
+            var eg_burst = 1 + sin(eg_p * pi) * 0.16;
+            for (var eg_q = 0; eg_q < 4; eg_q++)
+            {
+                var eg_qa = eg_q * 90 + 45;
+                var eg_qx = eg_cx + lengthdir_x(24 * eg_burst, eg_qa);
+                var eg_qy = eg_cy + lengthdir_y(16 * eg_burst, eg_qa);
+                draw_set_alpha(alpha * eg_live * 0.72);
+                draw_set_color([make_color_rgb(255, 150, 78), make_color_rgb(113, 207, 244),
+                    make_color_rgb(140, 224, 194), make_color_rgb(196, 174, 235)][eg_q]);
+                draw_line_width(eg_cx, eg_cy, eg_qx, eg_qy, 2.0);
+                draw_circle(eg_qx, eg_qy, 2.2, false);
+            }
+            draw_set_alpha(alpha * eg_live * 0.9);
             draw_set_color(c_white);
-            draw_line_width(eg_vx-58,eg_vy+12,eg_vx+48,eg_vy-10,1.35);
-
-            // 土：单枚纵向切面的晶体，明暗两面表现厚度，不再堆成一排石块。
-            var eg_gx=lerp(eg_cx-38,eg_cx-2,eg_gather);
-            var eg_gy=lerp(eg_cy+126,eg_cy+17,eg_gather);
-            var eg_gw=17, eg_gh=57;
-            draw_set_alpha(alpha*eg_live*0.88);
-            draw_set_color(eg_cols[3]);
-            draw_triangle(eg_gx,eg_gy-eg_gh,eg_gx-eg_gw,eg_gy+8,eg_gx+3,eg_gy+19,false);
-            draw_set_color(make_color_rgb(139,112,194));
-            draw_triangle(eg_gx,eg_gy-eg_gh,eg_gx+3,eg_gy+19,eg_gx+eg_gw,eg_gy+7,false);
-            draw_set_color(make_color_rgb(231,220,250));
-            draw_line_width(eg_gx,eg_gy-eg_gh+5,eg_gx-10,eg_gy+5,1.8);
-            draw_line_width(eg_gx+2,eg_gy-eg_gh+12,eg_gx+11,eg_gy+3,1.1);
-
-            // 四道细而不同弧度的引导丝线，把主体的运动方向引向胸前；
-            // 不再使用宽色带，以免四种元素变成四块同质的彩色区域。
-            for(var eg_i=0;eg_i<4;eg_i++)
-            {
-                var eg_sx=[eg_cx-116,eg_cx+112,eg_cx+4,eg_cx-38][eg_i];
-                var eg_sy=[eg_cy-64,eg_cy-42,eg_cy-145,eg_cy+126][eg_i];
-                var eg_ex=lerp(eg_sx,eg_cx,eg_gather);
-                var eg_ey=lerp(eg_sy,eg_cy,eg_gather);
-                var eg_bend=sin(eg_p*pi)*((eg_i mod 2==0)?-28:28);
-                var eg_mx=lerp(eg_sx,eg_ex,0.52)+eg_bend;
-                var eg_my=lerp(eg_sy,eg_ey,0.52)-eg_bend*0.65;
-                draw_set_alpha(alpha*eg_live*0.34);
-                draw_set_color(eg_cols[eg_i]);
-                draw_line_width(eg_sx,eg_sy,eg_mx,eg_my,2.8);
-                draw_line_width(eg_mx,eg_my,eg_ex,eg_ey,1.5);
-                draw_set_alpha(alpha*eg_live*0.75);
-                draw_set_color(c_white);
-                draw_circle(eg_mx,eg_my,1.15,false);
-            }
-
-            // 胸前的四向交汇印记：细小的分色刻痕围绕单一核心，不形成四色光球。
-            var eg_burst=1+sin(eg_p*pi)*0.2;
-            for(var eg_q=0;eg_q<4;eg_q++)
-            {
-                var eg_qa=eg_q*90+45;
-                var eg_qx=eg_cx+lengthdir_x(24*eg_burst,eg_qa);
-                var eg_qy=eg_cy+lengthdir_y(24*eg_burst,eg_qa);
-                draw_set_alpha(alpha*eg_live*0.84);
-                draw_set_color(eg_cols[eg_q]);
-                draw_line_width(eg_cx,eg_cy,eg_qx,eg_qy,2.4);
-                draw_circle(eg_qx,eg_qy,1.8,false);
-            }
-            draw_set_alpha(alpha*eg_live*0.18);
-            draw_set_color(make_color_rgb(185,165,225));
-            draw_circle(eg_cx,eg_cy,13*eg_burst,false);
-            draw_set_alpha(alpha*eg_live*0.95);
-            draw_set_color(c_white);
-            draw_circle(eg_cx,eg_cy,3.2,false);
+            draw_ellipse(eg_cx - 4, eg_cy - 2, eg_cx + 4, eg_cy + 2, false);
         }
         break;
         case "energy_pulse":
