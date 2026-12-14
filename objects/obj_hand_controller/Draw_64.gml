@@ -2203,101 +2203,109 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "thousand_winds":
         {
-            // 千风所指：六道清晰可辨的风刃从角色周围的大范围汇聚，
-            // 刃尖统一指向施法者，像一阵由四面八方归来的风刃之潮。
+            // 千风所指：风不是实体三角刃，而是从低处持续向上拔升的风潮。
+            // 六股主风柱从角色两侧与身后升起，越过头顶后散开，方向始终朝上。
             var thousand_p = clamp(t, 0, 1);
             var thousand_fade = clamp((thousand_p - 0.84) / 0.16, 0, 1);
-            var thousand_ease = thousand_p * thousand_p * (3 - 2 * thousand_p);
+            var thousand_live = 1 - thousand_fade;
             var thousand_cx = fx.tx;
-            var thousand_cy = fx.ty - 24;
+            var thousand_cy = fx.ty - 18;
             var thousand_cols = [
-                make_color_rgb(55, 160, 205), make_color_rgb(75, 205, 225),
-                make_color_rgb(120, 225, 235), make_color_rgb(185, 245, 245),
-                make_color_rgb(85, 185, 220), make_color_rgb(215, 250, 250)
+                make_color_rgb(45, 137, 180), make_color_rgb(65, 181, 207),
+                make_color_rgb(111, 218, 226), make_color_rgb(190, 243, 240),
+                make_color_rgb(83, 169, 207), make_color_rgb(215, 250, 246)
             ];
 
-            // 宽阔的风压弧线先在角色周围张开，明确交代“风从四面而来”。
-            for (var thousand_arc = 0; thousand_arc < 3; thousand_arc++)
+            // 先有宽阔的上升气流：多段弧线从画面下方向上掠过头顶。
+            for (var thousand_stream = 0; thousand_stream < 6; thousand_stream++)
             {
-                var thousand_radius = lerp(178 - thousand_arc * 17, 86 - thousand_arc * 10, thousand_ease);
-                var thousand_start = 18 + thousand_arc * 112 + thousand_p * (thousand_arc mod 2 == 0 ? 38 : -31);
-                var thousand_prev_x = thousand_cx + lengthdir_x(thousand_radius, thousand_start);
-                var thousand_prev_y = thousand_cy + lengthdir_y(thousand_radius * 0.58, thousand_start);
-                for (var thousand_seg = 1; thousand_seg <= 12; thousand_seg++)
+                var stream_side = thousand_stream - 2.5;
+                var stream_base_x = thousand_cx + stream_side * 48;
+                var stream_phase = thousand_p * 15 + thousand_stream * 1.7;
+                var stream_prev_x = stream_base_x + sin(stream_phase) * 9;
+                var stream_prev_y = thousand_cy + 154;
+                for (var stream_seg = 1; stream_seg <= 13; stream_seg++)
                 {
-                    var thousand_a = thousand_start + thousand_seg * 7.5;
-                    var thousand_x = thousand_cx + lengthdir_x(thousand_radius, thousand_a);
-                    var thousand_y = thousand_cy + lengthdir_y(thousand_radius * 0.58, thousand_a);
-                    draw_set_alpha(alpha * (1 - thousand_fade) * 0.38);
-                    draw_set_color(thousand_cols[thousand_arc * 2]);
-                    draw_line_width(thousand_prev_x, thousand_prev_y, thousand_x, thousand_y, 4.5 - thousand_arc * 0.7);
-                    thousand_prev_x = thousand_x;
-                    thousand_prev_y = thousand_y;
+                    var stream_u = stream_seg / 13;
+                    var stream_y = thousand_cy + 154 - stream_u * 330;
+                    var stream_x = stream_base_x
+                        + sin(stream_phase + stream_u * 3.8) * (12 + stream_u * 16)
+                        + stream_u * stream_side * 13;
+                    var stream_width = (13 - stream_u * 9) * (0.72 + 0.28 * sin(stream_u * pi));
+                    draw_set_alpha(alpha * thousand_live * 0.19);
+                    draw_set_color(thousand_cols[thousand_stream]);
+                    draw_line_width(stream_prev_x, stream_prev_y, stream_x, stream_y,
+                        stream_width * 2.8);
+                    draw_set_alpha(alpha * thousand_live * 0.72);
+                    draw_set_color(thousand_cols[thousand_stream]);
+                    draw_line_width(stream_prev_x, stream_prev_y, stream_x, stream_y,
+                        stream_width);
+                    draw_set_alpha(alpha * thousand_live * 0.7);
+                    draw_set_color(make_color_rgb(225, 251, 248));
+                    draw_line_width(stream_prev_x - 2, stream_prev_y,
+                        stream_x - 2, stream_y, max(1, stream_width * 0.16));
+                    stream_prev_x = stream_x;
+                    stream_prev_y = stream_y;
+                }
+
+                // 风柱两侧生出短羽状分流，像空气被高速拉伸，而非刀片或尖角符号。
+                for (var stream_feather = 0; stream_feather < 4; stream_feather++)
+                {
+                    var feather_u = 0.22 + stream_feather * 0.18;
+                    var feather_y = thousand_cy + 154 - feather_u * 330;
+                    var feather_x = stream_base_x
+                        + sin(stream_phase + feather_u * 3.8) * (12 + feather_u * 16)
+                        + feather_u * stream_side * 13;
+                    var feather_dir = (stream_side < 0) ? 28 : 152;
+                    var feather_len = 18 + (stream_feather mod 2) * 10;
+                    draw_set_alpha(alpha * thousand_live * 0.48);
+                    draw_set_color(thousand_cols[(thousand_stream + 1) mod 6]);
+                    draw_line_width(feather_x, feather_y,
+                        feather_x + lengthdir_x(feather_len, feather_dir),
+                        feather_y - feather_len * 0.72, 3.2);
+                    draw_set_color(make_color_rgb(221, 250, 246));
+                    draw_line_width(feather_x + 2, feather_y - 2,
+                        feather_x + lengthdir_x(feather_len * 0.68, feather_dir),
+                        feather_y - feather_len * 0.58, 1.1);
                 }
             }
 
-            // 六片大型风刃不是小光点：每片都有宽阔刃身、尖端和贯穿刃身的亮色脊线。
-            for (var thousand_i = 0; thousand_i < 6; thousand_i++)
+            // 六道上升风脊在头顶上方散开，明确表现“向上拔升”，而不是朝施法者回刺。
+            for (var thousand_lift = 0; thousand_lift < 6; thousand_lift++)
             {
-                var thousand_a = thousand_i * 60 + 12 + sin(t * 8 + thousand_i) * 5;
-                var thousand_dist = lerp(174 + (thousand_i mod 2) * 20, 42, thousand_ease);
-                var thousand_len = 86 + (thousand_i mod 3) * 12;
-                var thousand_w = 19 + (thousand_i mod 2) * 7;
-                var thousand_bx = thousand_cx + lengthdir_x(thousand_dist, thousand_a);
-                var thousand_by = thousand_cy + lengthdir_y(thousand_dist * 0.58, thousand_a);
-                var thousand_tip_x = thousand_cx + lengthdir_x(max(12, thousand_dist - thousand_len), thousand_a);
-                var thousand_tip_y = thousand_cy + lengthdir_y(max(12, thousand_dist - thousand_len) * 0.58, thousand_a);
-                var thousand_nx = lengthdir_x(thousand_w, thousand_a + 90);
-                var thousand_ny = lengthdir_y(thousand_w * 0.58, thousand_a + 90);
-
-                draw_set_alpha(alpha * (1 - thousand_fade) * 0.22);
-                draw_set_color(thousand_cols[thousand_i]);
-                draw_triangle(thousand_bx + thousand_nx * 1.35, thousand_by + thousand_ny * 1.35,
-                    thousand_bx - thousand_nx * 1.35, thousand_by - thousand_ny * 1.35,
-                    thousand_tip_x, thousand_tip_y, false);
-
-                draw_set_alpha(alpha * (1 - thousand_fade) * 0.88);
-                draw_set_color(thousand_cols[thousand_i]);
-                draw_triangle(thousand_bx + thousand_nx, thousand_by + thousand_ny,
-                    thousand_bx - thousand_nx, thousand_by - thousand_ny,
-                    thousand_tip_x, thousand_tip_y, false);
-
-                draw_set_alpha(alpha * (1 - thousand_fade) * 0.9);
-                draw_set_color(c_white);
-                draw_line_width(
-                    thousand_bx + thousand_nx * 0.12,
-                    thousand_by + thousand_ny * 0.12,
-                    thousand_tip_x, thousand_tip_y, 2.6);
-
-                // 刃尾拖出两道分叉气流，强调前进方向，而不是漂浮符号。
-                draw_set_alpha(alpha * (1 - thousand_fade) * 0.55);
-                draw_set_color(thousand_cols[thousand_i]);
-                draw_line_width(
-                    thousand_bx + thousand_nx * 0.7,
-                    thousand_by + thousand_ny * 0.7,
-                    thousand_bx + lengthdir_x(48, thousand_a + 155),
-                    thousand_by + lengthdir_y(28, thousand_a + 155), 4.2);
-                draw_line_width(
-                    thousand_bx - thousand_nx * 0.7,
-                    thousand_by - thousand_ny * 0.7,
-                    thousand_bx + lengthdir_x(42, thousand_a + 205),
-                    thousand_by + lengthdir_y(25, thousand_a + 205), 3.2);
+                var lift_side = thousand_lift - 2.5;
+                var lift_x = thousand_cx + lift_side * 39;
+                var lift_y = thousand_cy - 168;
+                var lift_sway = sin(thousand_p * 12 + thousand_lift) * 9;
+                draw_set_alpha(alpha * thousand_live * 0.7);
+                draw_set_color(thousand_cols[thousand_lift]);
+                draw_line_width(lift_x, lift_y + 28,
+                    lift_x + lift_sway, lift_y - 12, 5.5);
+                draw_set_color(make_color_rgb(239, 255, 250));
+                draw_line_width(lift_x - 1, lift_y + 22,
+                    lift_x + lift_sway - 1, lift_y - 9, 1.4);
+                // 顶端是分散的气流尾梢，线条向上延续，不画封闭尖三角。
+                draw_line_width(lift_x + lift_sway, lift_y - 12,
+                    lift_x + lift_sway + lift_side * 7, lift_y - 31, 2.1);
             }
 
-            // 汇聚终点：胸前出现一道横向风压切面，随后迅速收束。
-            var thousand_burst = sin(thousand_p * pi);
-            draw_set_alpha(alpha * (1 - thousand_fade) * (0.18 + thousand_burst * 0.3));
-            draw_set_color(make_color_rgb(105, 220, 240));
-            draw_ellipse(thousand_cx - 54 - thousand_burst * 28, thousand_cy - 24,
-                thousand_cx + 54 + thousand_burst * 28, thousand_cy + 24, false);
-            draw_set_alpha(alpha * (1 - thousand_fade) * 0.9);
-            draw_set_color(c_white);
-            draw_line_width(thousand_cx - 48 - thousand_burst * 34, thousand_cy,
-                thousand_cx + 48 + thousand_burst * 34, thousand_cy, 5.5);
+            // 细小风屑沿上升方向掠过，位置分散在角色两侧和头顶。
+            for (var thousand_mote = 0; thousand_mote < 22; thousand_mote++)
+            {
+                var mote_u = frac(thousand_mote * 0.137 + thousand_p * 0.46);
+                var mote_x = thousand_cx + (frac(thousand_mote * 0.319) - 0.5) * 250
+                    + sin(thousand_p * 9 + thousand_mote) * 8;
+                var mote_y = thousand_cy + 164 - mote_u * 350;
+                draw_set_alpha(alpha * thousand_live * (0.3 + 0.5 * mote_u));
+                draw_set_color((thousand_mote mod 4 == 0)
+                    ? c_white : make_color_rgb(145, 225, 231));
+                draw_line_width(mote_x, mote_y, mote_x + 2,
+                    mote_y - 8 - (thousand_mote mod 3) * 3, 1.1 + (thousand_mote mod 2));
+            }
         }
         break;
 
-        case "wind_garden":
+                case "wind_garden":
         {
             // 风息庭：不闭合的风涡、层叠羽片、透明风纱与细小气流共同构成庭域。
             var garden_p = clamp(t, 0, 1);
