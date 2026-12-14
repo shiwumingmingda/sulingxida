@@ -197,6 +197,15 @@ pile_view_row_height = 132;
 
 // 纯代码绘制的苏灵兮卡牌特效队列，不依赖新增 Sprite。
 card_vfx = [];
+// 每场新战斗都从默认战场背景开始；寒灾只改变当前房间的运行时背景。
+var battle_bg_layer = layer_get_id("Background");
+if (battle_bg_layer != -1)
+{
+    layer_background_sprite(battle_bg_layer, Sprite6);
+    layer_background_stretch(battle_bg_layer, false);
+    layer_background_htiled(battle_bg_layer, false);
+    layer_background_vtiled(battle_bg_layer, false);
+}
 // 吟唱禁咒：先完整播放法阵展开，再开放四选一。
 forbidden_discover_pending = false;
 forbidden_discover_timer = 0;
@@ -249,6 +258,19 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
     var ally_x = instance_exists(_ally) ? _ally.x : sx;
     var ally_y = instance_exists(_ally) ? _ally.y : sy;
 
+    // 寒灾在施放时切换本场战斗的背景；房间重新进入时会由 Create 恢复默认背景。
+    if (_kind == "forbidden_blizzard")
+    {
+        var blizzard_bg_layer = layer_get_id("Background");
+        if (blizzard_bg_layer != -1)
+        {
+            layer_background_sprite(blizzard_bg_layer, Spr_fengxuehuxiaodehanzai);
+            layer_background_stretch(blizzard_bg_layer, true);
+            layer_background_htiled(blizzard_bg_layer, false);
+            layer_background_vtiled(blizzard_bg_layer, false);
+        }
+    }
+
     if (!instance_exists(_target) && !instance_exists(_ally)) return;
 
     var duration = 28;
@@ -291,10 +313,10 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
     if (_kind == "forbidden_construct") duration = 72;
     if (_kind == "forbidden_elements") duration = 78;
     if (_kind == "forbidden_incantation") duration = 92;
-    if (_kind == "forbidden_solar_breath") duration = 76;
-    if (_kind == "forbidden_storm") duration = 88;
-    if (_kind == "forbidden_blizzard") duration = 88;
-    if (_kind == "forbidden_mountain") duration = 82;
+    if (_kind == "forbidden_solar_breath") duration = 132;
+    if (_kind == "forbidden_storm") duration = 120;
+    if (_kind == "forbidden_blizzard") duration = 112;
+    if (_kind == "forbidden_mountain") duration = 120;
     if (_kind == "cover_casting") duration = _complex ? 66 : 48;
 
     card_vfx[array_length(card_vfx)] = {
