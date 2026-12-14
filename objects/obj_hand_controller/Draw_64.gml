@@ -1154,6 +1154,36 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                     draw_set_color(make_color_rgb(255,204,104));
                     draw_circle(fs_mx - fs_ms * 0.20, fs_my - fs_ms * 0.24, fs_ms * 0.43, true);
                 }
+
+                // 72层熔融球壳：以黄金角分布填充球体内部，每层是独立的厚实熔岩瓣。
+                // 暗部、主色面、偏心亮面叠绘，形成密集但不规则的球面起伏。
+                for (var fs_shell = 0; fs_shell < 72; fs_shell++)
+                {
+                    var fs_shell_u = (fs_shell + 0.5) / 72;
+                    var fs_shell_a = fs_shell * 137.507 + fs_p * 34;
+                    var fs_shell_r = fs_core * 0.88 * sqrt(fs_shell_u);
+                    var fs_shell_x = fs_x + lengthdir_x(fs_shell_r, fs_shell_a);
+                    var fs_shell_y = fs_y + lengthdir_y(fs_shell_r * 0.82, fs_shell_a);
+                    var fs_shell_size = fs_core * (0.12 + 0.10 * ((fs_shell * 11) mod 7) / 6);
+                    var fs_shell_w = fs_shell_size * (0.82 + 0.32 * sin(fs_shell * 2.3));
+                    var fs_shell_h = fs_shell_size * (0.62 + 0.34 * sin(fs_shell * 1.7 + 1));
+                    draw_set_alpha(alpha * 0.64);
+                    draw_set_color(make_color_rgb(105,24,13));
+                    draw_ellipse(fs_shell_x - fs_shell_w, fs_shell_y - fs_shell_h * 0.72,
+                        fs_shell_x + fs_shell_w * 1.12, fs_shell_y + fs_shell_h * 1.18, true);
+                    draw_set_alpha(alpha * 0.78);
+                    draw_set_color(fs_shell mod 4 == 0 ? make_color_rgb(190,42,14) :
+                        (fs_shell mod 3 == 0 ? make_color_rgb(255,103,21) : make_color_rgb(239,75,16)));
+                    draw_ellipse(fs_shell_x - fs_shell_w * 0.82, fs_shell_y - fs_shell_h,
+                        fs_shell_x + fs_shell_w, fs_shell_y + fs_shell_h, true);
+                    if (fs_shell mod 3 != 1)
+                    {
+                        draw_set_alpha(alpha * 0.72);
+                        draw_set_color(fs_shell mod 2 == 0 ? make_color_rgb(255,205,102) : make_color_rgb(255,151,45));
+                        draw_ellipse(fs_shell_x - fs_shell_w * 0.48, fs_shell_y - fs_shell_h * 0.72,
+                            fs_shell_x + fs_shell_w * 0.20, fs_shell_y - fs_shell_h * 0.04, true);
+                    }
+                }
             }
 
             // 命中前短促黑白断帧，闪光中心固定在敌方位置。
@@ -1273,6 +1303,62 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                     draw_set_alpha(fs_ba * 0.70);
                     draw_set_color(make_color_rgb(255,159,47));
                     draw_circle(fs_tx2 - fs_tr * 0.18, fs_ty2 - fs_tr * 0.24, fs_tr * 0.66, true);
+                }
+
+                // 144层蘑菇云实体：分别填充火柱、云帽和顶部翻卷区。
+                // 每层都由暗部体积、主焰团与局部受光面构成，避免线条式拼装。
+                for (var fs_mass = 0; fs_mass < 144; fs_mass++)
+                {
+                    var fs_region = fs_mass mod 3;
+                    var fs_seed = fs_mass * 91.713;
+                    var fs_mx;
+                    var fs_my;
+                    var fs_mr;
+                    if (fs_region == 0)
+                    {
+                        var fs_mu = ((fs_mass * 7) mod 47) / 46;
+                        fs_mx = fs_tx + sin(fs_seed * 0.31 + fs_cloud_p * 3) * fs_cap_w * (0.08 + fs_mu * 0.12);
+                        fs_my = lerp(fs_ground_y - fs_cap_h * 0.10, fs_cap_y + fs_cap_h * 0.16, fs_mu);
+                        fs_mr = fs_cap_w * (0.045 + 0.035 * sin(fs_seed));
+                    }
+                    else if (fs_region == 1)
+                    {
+                        var fs_mu = ((fs_mass * 13) mod 53) / 52;
+                        var fs_side = (fs_mu * 2 - 1);
+                        fs_mx = fs_tx + fs_side * fs_cap_w * (0.48 + 0.12 * sin(fs_seed * 0.17));
+                        fs_my = fs_cap_y + fs_cap_h * (0.02 + 0.36 * abs(fs_side)) + sin(fs_seed * 0.27) * fs_cap_h * 0.07;
+                        fs_mr = fs_cap_h * (0.13 + 0.09 * ((fs_mass * 5) mod 9) / 8);
+                    }
+                    else
+                    {
+                        var fs_mu = ((fs_mass * 17) mod 43) / 42;
+                        var fs_side = (fs_mu * 2 - 1);
+                        fs_mx = fs_tx + fs_side * fs_cap_w * (0.36 + 0.20 * sin(fs_seed * 0.11));
+                        fs_my = fs_cap_y - fs_cap_h * (0.20 + 0.34 * sin(fs_mu * pi)) + sin(fs_seed * 0.19) * fs_cap_h * 0.06;
+                        fs_mr = fs_cap_h * (0.12 + 0.10 * ((fs_mass * 3) mod 7) / 6);
+                    }
+                    var fs_mw = fs_mr * (1.05 + 0.52 * sin(fs_seed * 0.13));
+                    var fs_mh = fs_mr * (0.72 + 0.42 * sin(fs_seed * 0.21 + 1));
+                    draw_set_alpha(fs_ba * 0.62);
+                    draw_set_color(make_color_rgb(66,22,17));
+                    draw_ellipse(fs_mx - fs_mw * 1.12 + 3, fs_my - fs_mh * 0.72 + 5,
+                        fs_mx + fs_mw * 1.12 + 3, fs_my + fs_mh * 1.18 + 5, true);
+                    draw_set_alpha(fs_ba * 0.78);
+                    draw_set_color(fs_region == 0 ? make_color_rgb(181,43,17) :
+                        (fs_region == 1 ? make_color_rgb(211,59,20) : make_color_rgb(151,54,36)));
+                    draw_ellipse(fs_mx - fs_mw, fs_my - fs_mh,
+                        fs_mx + fs_mw, fs_my + fs_mh, true);
+                    draw_set_alpha(fs_ba * 0.72);
+                    draw_set_color(fs_region == 2 ? make_color_rgb(199,103,58) : make_color_rgb(255,137,39));
+                    draw_ellipse(fs_mx - fs_mw * 0.62, fs_my - fs_mh * 0.74,
+                        fs_mx + fs_mw * 0.36, fs_my + fs_mh * 0.08, true);
+                    if (fs_mass mod 4 == 0)
+                    {
+                        draw_set_alpha(fs_ba * 0.56);
+                        draw_set_color(make_color_rgb(255,213,132));
+                        draw_ellipse(fs_mx - fs_mw * 0.40, fs_my - fs_mh * 0.56,
+                            fs_mx + fs_mw * 0.10, fs_my - fs_mh * 0.10, true);
+                    }
                 }
 
                 // 前景碎屑是短促的不规则火星团，不再出现长线、裂纹或条状光束。
