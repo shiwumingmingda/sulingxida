@@ -1464,6 +1464,26 @@ selection_start = function(_filter, _mode, _min, _max, _action)
     drag_card = noone;
     hover_card = noone;
     hand_collapsed = false;
+
+    // 单选且恰好只有一张合法候选牌时，直接确认，不弹出选择界面。
+    if (_mode == "single" && _min == 1 && _max == 1 && available == 1)
+    {
+        for (var auto_i = 0; auto_i < array_length(hand); auto_i++)
+        {
+            var auto_card = hand[auto_i];
+            if (!instance_exists(auto_card)) continue;
+            var auto_allowed = (_filter == 0)
+                || (_filter == -1 && auto_card.card_id >= 1 && auto_card.card_id <= 4)
+                || (_filter == -2 && card_get_owner(auto_card.card_id) > 0 && card_get_owner(auto_card.card_id) != 2)
+                || (_filter > 0 && auto_card.card_id == _filter);
+            if (auto_allowed)
+            {
+                selection_cards = [auto_card];
+                selection_finish();
+                break;
+            }
+        }
+    }
 };
 
 selection_toggle = function(_card)
@@ -1540,6 +1560,19 @@ selection_finish = function()
                 add_armor(char_1, ArmorType.GENERAL, shield_amount);
                 card_vfx_add("wind_shield", char_1);
             }
+        }
+        break;
+
+        case "wind_assist_fire":
+        {
+            if (!instance_exists(picked[0])) break;
+            card_record_element_ember(picked[0].card_id);
+            remove_card_from_hand(picked[0], true);
+            // 复用原有全区域火球强化逻辑。
+            card_apply_effect(
+                { type: EffectType.CUSTOM, action: "buff_fireballs_all", amount: 3 },
+                3, noone, noone
+            );
         }
         break;
 
