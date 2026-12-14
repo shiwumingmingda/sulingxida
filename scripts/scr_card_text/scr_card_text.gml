@@ -109,13 +109,13 @@ function card_text_numeric_values(_str)
     while (i <= len)
     {
         var ch = string_char_at(_str, i);
-        if (ch >= "0" && ch <= "9")
+        if (ord(ch) >= 48 && ord(ch) <= 57)
         {
             var token = "";
             while (i <= len)
             {
                 ch = string_char_at(_str, i);
-                if (ch < "0" || ch > "9") break;
+                if (ord(ch) < 48 || ord(ch) > 57) break;
                 token += ch;
                 i++;
             }
@@ -142,7 +142,7 @@ function card_draw_colored_description(_x, _y, _str, _base_str, _ts, _angle)
     while (i <= len)
     {
         var ch = string_char_at(_str, i);
-        var digit = (ch >= "0" && ch <= "9");
+        var digit = (ord(ch) >= 48 && ord(ch) <= 57);
 
         if (digit)
         {
@@ -574,7 +574,10 @@ function card_draw_text(_inst, _spr, _x, _y, _xs, _ys, _a)
     }
     var combo_desc = card_get_combo_description(_inst);
     if (combo_desc != "")
+    {
         desc = (desc == "") ? combo_desc : desc + "\n" + combo_desc;
+        base_desc = (base_desc == "") ? combo_desc : base_desc + "\n" + combo_desc;
+    }
     if (desc == "") return;
 
     // ===== 可调参数 =====
