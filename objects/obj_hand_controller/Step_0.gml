@@ -23,6 +23,19 @@ else
     screen_shake_offset_y = 0;
 }
 
+// 消耗牌燃烧动画独立计时；不再参与手牌布局、费用或抽牌上限。
+for (var exhaust_i = array_length(exhaust_anims) - 1; exhaust_i >= 0; exhaust_i--)
+{
+    var exhaust_fx = exhaust_anims[exhaust_i];
+    exhaust_fx.timer++;
+    if (exhaust_fx.timer >= exhaust_fx.duration)
+    {
+        if (instance_exists(exhaust_fx.card)) with (exhaust_fx.card) instance_destroy();
+        array_delete(exhaust_anims, exhaust_i, 1);
+    }
+    else exhaust_anims[exhaust_i] = exhaust_fx;
+}
+
 // ============================================================
 // 粒子系统更新
 // ============================================================
@@ -1524,10 +1537,14 @@ if (released_id == 134 && !card_is_exhaust(released_id) && array_length(discard_
 combo_previous_card_id = (array_length(turn_played_ids) > 0)
     ? turn_played_ids[array_length(turn_played_ids) - 1] : released_id;
 
-// 销毁打出的卡牌实例
-with (released_card)
+// 消耗牌不再瞬间消失：从手牌逻辑中移除后，保留实例播放燃烧退场。
+if (card_is_exhaust(released_id))
 {
-    instance_destroy();
+    exhaust_card_start(released_card);
+}
+else if (instance_exists(released_card))
+{
+    with (released_card) instance_destroy();
 }
 
 // 心羽天赋：每使用一张攻击牌，获得1层血色；每6层触发失去2点体力并发现特殊剑招。
