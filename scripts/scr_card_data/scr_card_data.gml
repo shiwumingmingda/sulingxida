@@ -262,6 +262,13 @@ function card_info(_id)
         case 403: return card_make_info(CardType.STATUS, 0, Rarity.NONE, false, TargetKind.NONE, 0); // 脱力
         case 57: return card_make_info(CardType.STATUS, 1, Rarity.LEGENDARY, false, TargetKind.NONE, 0); // 友谊
 
+        // 禁咒仪式：只有构筑禁咒可正常获得，其余均为衍生牌
+        case 58: return card_make_info(CardType.SKILL, 1, Rarity.LEGENDARY, true, TargetKind.NONE, 0); // 构筑禁咒
+        case 59: return card_make_info(CardType.SKILL, 2, Rarity.NONE, true, TargetKind.NONE, 0); // 调动元素
+        case 60: return card_make_info(CardType.SKILL, 3, Rarity.NONE, true, TargetKind.NONE, 0); // 吟唱禁咒
+        case 61: case 62: case 63: case 64:
+            return card_make_info(CardType.SKILL, 0, Rarity.NONE, true, TargetKind.NONE, 0); // 四种禁咒选项
+
         case 44: return card_make_info(CardType.STATUS, 2, Rarity.LEGENDARY, false, TargetKind.NONE, 0); // 风息庭
     }
 
@@ -338,7 +345,7 @@ function card_record_element_ember(_card_id)
 // 发现、奖励的池子里能不能出现（剑招特殊牌只能靠心羽的天赋发现）
 function card_in_pool(_id)
 {
-    return !(_id >= 241 && _id <= 246);
+    return !(_id >= 241 && _id <= 246) && !(_id >= 59 && _id <= 64);
 }
 
 // 本回合打出过几种不同的初始牌
@@ -981,6 +988,31 @@ function card_get_effects(_id)
             ];
         case 403: return [];
         case 57: return [ { type: EffectType.CUSTOM, action: "friendship_active", amount: 1 } ];
+
+        // 构筑禁咒：倒计时依次生成后续仪式牌；生成牌不进入任何常规卡池。
+        case 58: return [
+            { type: EffectType.COUNTDOWN, owner: 1, amount: 1,
+              effects: [ { type: EffectType.ADD_TO_HAND, card_id: 59, count: 1, cost: -1 } ] }
+        ];
+        case 59: return [
+            { type: EffectType.COUNTDOWN, owner: 1, amount: 1,
+              effects: [ { type: EffectType.ADD_TO_HAND, card_id: 60, count: 1, cost: -1 } ] }
+        ];
+        case 60: return [
+            { type: EffectType.CUSTOM, action: "forbidden_spell_discover", amount: 1 }
+        ];
+        case 61: return [
+            { type: EffectType.DAMAGE, amount: 100, dtype: DamageType.MAGIC }
+        ];
+        case 62: return [
+            { type: EffectType.CUSTOM, action: "forbidden_storm", amount: 10 }
+        ];
+        case 63: return [
+            { type: EffectType.CUSTOM, action: "forbidden_frost", amount: 99 }
+        ];
+        case 64: return [
+            { type: EffectType.CUSTOM, action: "forbidden_earth", amount: 50 }
+        ];
 
         // 尘：星星的孩子
         case 101: return [ { type: EffectType.DAMAGE, amount: 8, dtype: DamageType.MAGIC } ];
@@ -1835,6 +1867,52 @@ break;
             var dust = obj_hand_controller.char_2;
             switch (_e.action)
             {
+                // 禁咒仪式：最终阶段从四张禁咒中选择一张，选择后立即结算。
+                case "forbidden_spell_discover":
+                    obj_hand_controller.request_discover([
+                        card_get_object(61), card_get_object(62),
+                        card_get_object(63), card_get_object(64)
+                    ], 4, "forbidden_spell");
+                    break;
+
+                case "forbidden_storm":
+                {
+                    obj_hand_controller.forbidden_storm_active = true;
+                    obj_hand_controller.forbidden_storm_damage = _v;
+                    var forbidden_storm_targets = copy_array(obj_hand_controller.enemies);
+                    for (var forbidden_storm_i = 0; forbidden_storm_i < array_length(forbidden_storm_targets); forbidden_storm_i++)
+                    {
+                        var forbidden_storm_target = forbidden_storm_targets[forbidden_storm_i];
+                        if (instance_exists(forbidden_storm_target))
+                            deal_damage(forbidden_storm_target, _v, DamageType.MAGIC);
+                    }
+                }
+                break;
+
+                case "forbidden_frost":
+                {
+                    obj_hand_controller.forbidden_frost_turns = _v;
+                    for (var forbidden_frost_i = 0; forbidden_frost_i < array_length(obj_hand_controller.enemies); forbidden_frost_i++)
+                    {
+                        var forbidden_frost_enemy = obj_hand_controller.enemies[forbidden_frost_i];
+                        if (!instance_exists(forbidden_frost_enemy)) continue;
+                        status_init(forbidden_frost_enemy);
+                        forbidden_frost_enemy.status_stacks[StatusType.FORBIDDEN_FROST] = _v;
+                    }
+                }
+                break;
+
+                case "forbidden_earth":
+                {
+                    for (var forbidden_earth_i = 0; forbidden_earth_i < array_length(obj_hand_controller.party_insts); forbidden_earth_i++)
+                    {
+                        var forbidden_earth_friend = obj_hand_controller.party_insts[forbidden_earth_i];
+                        if (char_is_alive(forbidden_earth_friend))
+                            add_permanent_armor(forbidden_earth_friend, _v);
+                    }
+                }
+                break;
+
                 // 苏灵兮天赋：每隔2回合发现一张初始牌，随后继续安排下一次倒计时。
                 case "sulingxi_talent":
                     if (char_is_alive(obj_hand_controller.char_1))
@@ -3588,6 +3666,13 @@ function card_get_object(_n)
         case 55: return obj_card_0055;
         case 403: return obj_card_0403;
         case 57: return obj_card_0057;
+        case 58: return obj_card_0058;
+        case 59: return obj_card_0059;
+        case 60: return obj_card_0060;
+        case 61: return obj_card_0061;
+        case 62: return obj_card_0062;
+        case 63: return obj_card_0063;
+        case 64: return obj_card_0064;
 
         // 尘
         case 101: return obj_card_0101;
@@ -4306,6 +4391,7 @@ function card_owner_dead(_id)
 
 function card_has_retain(_id)
 {
+    if (_id == 59 || _id == 60) return true;
     if (_id >= 1 && _id <= 4 && instance_exists(obj_hand_controller)
     && instance_exists(obj_hand_controller.char_1)
     && variable_instance_exists(obj_hand_controller.char_1, "friendship_active")
