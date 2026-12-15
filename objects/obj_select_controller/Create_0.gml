@@ -4,7 +4,7 @@ display_set_gui_size(room_width, room_height);
 
 // 每次进入选人界面时重新初始化随机数种子，避免每次新开局生成相同地图。
 randomize();
-max_party = 2;   // 最多选 2 个角色
+max_party = 3;   // 最多选 3 个角色
 // 中文字体只加载一次（别处已经加载过就跳过）
 if (!variable_global_exists("chinese_font"))
 {
@@ -16,6 +16,8 @@ char_objs = [obj_character_1, obj_character_2, obj_character_3, obj_character_4]
 
 // 队伍：保存在全局变量里，战斗房间读取。每次进入选人界面都会重置
 global.party = [];
+global.dummy_mode = false;
+global.dummy_enemy_setup = [MonsterId.DUMMY, -1, -1];
 // 重新选人：清掉上一局记录的牌库，进入战斗时会按新队伍重新记录
 global.card_collection = undefined;
 max_party = 3;
