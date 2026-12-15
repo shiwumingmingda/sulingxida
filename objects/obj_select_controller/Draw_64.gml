@@ -89,10 +89,19 @@ draw_set_color(c_white);
 draw_rectangle(start_x1, start_y1, start_x2, start_y2, true);
 draw_text((start_x1 + start_x2) * 0.5, (start_y1 + start_y2) * 0.5, "开始游戏");
 
+// 木桩测试入口
+var test_x1 = start_x1 - 205;
+var test_x2 = start_x1 - 15;
+draw_set_color(array_length(global.party) >= 1 ? make_color_rgb(112, 88, 156) : make_color_rgb(70, 70, 70));
+draw_rectangle(test_x1, start_y1, test_x2, start_y2, false);
+draw_set_color(c_white);
+draw_rectangle(test_x1, start_y1, test_x2, start_y2, true);
+draw_text((test_x1 + test_x2) * 0.5, (start_y1 + start_y2) * 0.5, "木桩测试");
+
 // 底部说明
 draw_set_color(make_color_rgb(180, 190, 210));
 draw_text(room_width * 0.5, room_height - 40,
-    "最多选2人。出场顺序：第1个在前场，第2个在后场上方");
+    "最多选择3人。出场顺序：第1个在前场，第2个在后场上方，第3个在后场下方");
 
 // 提示（最后 30 帧渐隐）
 if (tip_timer > 0)
