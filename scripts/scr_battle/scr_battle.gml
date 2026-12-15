@@ -309,47 +309,11 @@ function heal_hp(_target, _amount)
     spawn_float_text(_target, "+" + string(healed), make_color_rgb(90, 230, 120));
 }
 
-// 画单位的护甲条（三种护甲共用一条）；没有护甲不画，返回是否画了
+// 画单位的护甲徽章（通用 / 物理 / 魔法）；没有护甲不画，返回是否画了
 function draw_unit_armor_bar(_u, _x, _y, _w, _h)
 {
     var permanent_general = variable_instance_exists(_u, "armor_general_permanent")
         ? _u.armor_general_permanent : 0;
-    var total = _u.armor_general + permanent_general + _u.armor_physical + _u.armor_magic;
 
-    if (total <= 0) return false;
-
-    draw_set_color(make_color_rgb(55, 55, 55));
-    draw_rectangle(_x, _y, _x + _w, _y + _h, false);
-
-    var vals = [_u.armor_general + permanent_general, _u.armor_physical, _u.armor_magic];
-    var cols = [c_white, make_color_rgb(240, 200, 60), make_color_rgb(160, 90, 220)];
-    var tcols = [c_black, c_black, c_white];
-    var seg_x = _x;
-
-    draw_set_halign(fa_center);
-    draw_set_valign(fa_middle);
-
-    for (var n = 0; n < 3; n++)
-    {
-        if (vals[n] <= 0) continue;
-
-        var seg_w = _w * vals[n] / total;
-
-        draw_set_color(cols[n]);
-        draw_rectangle(round(seg_x), _y, round(seg_x + seg_w), _y + _h, false);
-
-        draw_set_color(tcols[n]);
-        draw_text(seg_x + seg_w * 0.5, _y + _h * 0.5, string(vals[n]));
-
-        seg_x += seg_w;
-    }
-
-    draw_set_color(c_dkgray);
-    draw_rectangle(_x, _y, _x + _w, _y + _h, true);
-
-    draw_set_halign(fa_left);
-    draw_set_valign(fa_top);
-    draw_set_color(c_white);
-
-    return true;
+    return ui_armor_row(_x, _y, _h, _u.armor_general + permanent_general, _u.armor_physical, _u.armor_magic);
 }

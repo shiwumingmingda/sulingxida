@@ -233,9 +233,212 @@ exhaust_card_start = function(_card)
     };
 };
 wind_feather_active = false;
+
+// 寒灾背景切换：不跟着施放瞬间切，而是等风雪白雾铺到接近全白时再切，避免硬切。
+// 房间重新进入时会由 Create 恢复默认背景。
+apply_blizzard_background = function()
+{
+    var blizzard_bg_layer = layer_get_id("Background");
+    if (blizzard_bg_layer == -1) return;
+    var blizzard_bg_element = layer_background_get_id(blizzard_bg_layer);
+    if (blizzard_bg_element == -1) return;
+
+    layer_background_sprite(blizzard_bg_element, Spr_fengxuehuxiaodehanzai);
+    layer_background_stretch(blizzard_bg_element, true);
+    layer_background_htiled(blizzard_bg_element, false);
+    layer_background_vtiled(blizzard_bg_element, false);
+};
+
+// ============================================================
+// 禁咒风暴：巨型气旋绘制（螺旋弧臂 + 三层云团 + 风眼 + 雨拖尾 + 碎屑 + 漏斗 + 闪电）
+// 释放演出和战斗期间的常驻环境层共用这一份绘制。
+// ============================================================
+draw_forbidden_storm_layer = function(_w, _h, _cx, _base_y, _alpha, _level, _time, _prog)
+{
+    if (_alpha <= 0) return;
+
+    var _lv = clamp(_level, 1, 3);
+    var _a = min(1.15, _alpha * (0.78 + _lv * 0.12));
+    var _s = (1.55 + _lv * 0.28) * (0.55 + 0.45 * min(1, _prog * 1.4));
+    var _sw = sprite_get_width(spr_forbidden_storm) * _s;
+    var _sh = sprite_get_height(spr_forbidden_storm) * _s;
+    var _top = _base_y - _sh;
+    var _mouth_y = _top + _sh * 0.20;
+    var _frame = clamp(floor(_prog * 19), 0, 19);
+    var _spin = _time * (2.2 + _lv * 0.7);
+
+    // 局部函数：不闭合椭圆弧（闭包只能用自己的参数）
+    var _arc = function(_ax, _ay, _rx, _ry, _s2, _e, _wd)
+    {
+        var _n = max(4, ceil(abs(_e - _s2) / 15));
+        var _lx = _ax + lengthdir_x(_rx, _s2);
+        var _ly = _ay + lengthdir_y(_ry, _s2);
+        for (var _k = 1; _k <= _n; _k++)
+        {
+            var _aa = lerp(_s2, _e, _k / _n);
+            var _nx = _ax + lengthdir_x(_rx, _aa);
+            var _ny = _ay + lengthdir_y(_ry, _aa);
+            draw_line_width(_lx, _ly, _nx, _ny, _wd);
+            _lx = _nx;
+            _ly = _ny;
+        }
+    };
+
+    // ---- 地面冲击：一圈圈向外扩散的尘环 ----
+    gpu_set_blendmode(1);
+    for (var _gri = 0; _gri < 3; _gri++)
+    {
+        var _grp = clamp(_prog * 1.35 - _gri * 0.20, 0, 1);
+        if (_grp > 0)
+        {
+            var _grr2 = _sw * (0.18 + 0.52 * _grp);
+            draw_set_alpha(_a * (0.24 - _gri * 0.055) * (1 - _grp * 0.55));
+            draw_set_color(make_color_rgb(172, 214, 224));
+            draw_ellipse(_cx - _grr2, _base_y - _grr2 * 0.20,
+                _cx + _grr2, _base_y + _grr2 * 0.22, true);
+        }
+    }
+    gpu_set_blendmode(0);
+
+    // ---- 地面尘浪：贴地向外扫开的厚尘团，带上升的沙幕 ----
+    for (var _gi = 0; _gi < 14; _gi++)
+    {
+        var _ga = _gi * (360 / 14) + _spin * 26;
+        var _gd = _sw * (0.16 + 0.42 * frac(_gi * 0.37)) * (0.35 + 0.65 * _prog);
+        var _gx = _cx + lengthdir_x(_gd, _ga);
+        var _gy = _base_y + lengthdir_y(_gd * 0.18, _ga);
+        var _grx = _sw * (0.055 + 0.045 * frac(_gi * 0.61));
+        var _gry = _grx * 0.42;
+        var _glift = _sw * 0.11 * frac(_gi * 0.53) * _prog;
+
+        draw_set_alpha(_a * (0.26 + 0.12 * frac(_gi * 0.29)) * (1 - _prog * 0.35));
+        draw_set_color(make_color_rgb(64, 92, 100));
+        draw_ellipse(_gx - _grx, _gy - _gry - _glift,
+            _gx + _grx, _gy + _gry - _glift * 0.35, false);
+        draw_set_alpha(_a * (0.24 + 0.10 * frac(_gi * 0.71)) * (1 - _prog * 0.35));
+        draw_set_color(make_color_rgb(198, 228, 234));
+        draw_ellipse(_gx - _grx * 0.68, _gy - _gry * 0.95 - _glift,
+            _gx + _grx * 0.42, _gy - _gry * 0.10 - _glift, false);
+    }
+
+    // ---- 被卷起抛飞的地面碎石与草屑 ----
+    for (var _bi = 0; _bi < 20; _bi++)
+    {
+        var _ba = _bi * 47 + 13;
+        var _bd = _sw * (0.10 + 0.48 * frac(_bi * 0.53)) * (0.3 + 0.7 * _prog);
+        var _bx2 = _cx + lengthdir_x(_bd, _ba);
+        var _by2 = _base_y + lengthdir_y(_bd * 0.18, _ba)
+            - _sw * 0.26 * _prog * frac(_bi * 0.61);
+        var _rr2 = 2 + 3 * frac(_bi * 0.31);
+        var _brot = _ba + _spin * 90;
+
+        draw_set_alpha(_a * 0.52);
+        draw_set_color(_bi mod 3 == 0 ? make_color_rgb(152, 194, 168) : make_color_rgb(112, 126, 122));
+        draw_triangle(
+            _bx2 + lengthdir_x(_rr2, _brot), _by2 + lengthdir_y(_rr2, _brot),
+            _bx2 + lengthdir_x(_rr2, _brot + 130), _by2 + lengthdir_y(_rr2, _brot + 130),
+            _bx2 + lengthdir_x(_rr2, _brot + 245), _by2 + lengthdir_y(_rr2, _brot + 245), false);
+    }
+
+    // ---- 外圈尘带：绕风柱螺旋上升的几道气流 ----
+    for (var _si2 = 0; _si2 < 3; _si2++)
+    {
+        var _sar = _sw * (0.40 + _si2 * 0.10);
+        draw_set_alpha(_a * (0.18 - _si2 * 0.045));
+        draw_set_color(make_color_rgb(188, 222, 230));
+        _arc(_cx, _base_y - _sh * 0.26 - _si2 * _sh * 0.13, _sar, _sar * 0.26,
+            _spin * (0.7 + _si2 * 0.28), _spin * (0.7 + _si2 * 0.28) + 250, 2.6);
+    }
+
+    // ---- 顶部云盘：漏斗口上方的暗云，让风柱不像贴上去的 ----
+    for (var _ci = 0; _ci < 10 + _lv * 3; _ci++)
+    {
+        var _ca = _ci * (360 / (10 + _lv * 3)) + _spin * 16;
+        var _cr = _sw * (0.30 + 0.12 * frac(_ci * 0.41));
+        var _cpx = _cx + lengthdir_x(_cr, _ca);
+        var _cpy = _mouth_y + lengthdir_y(_cr * 0.34, _ca);
+        var _crr = _sw * (0.10 + 0.05 * frac(_ci * 0.23));
+
+        draw_set_alpha(_a * 0.20);
+        draw_set_color(make_color_rgb(34, 56, 66));
+        draw_ellipse(_cpx - _crr, _cpy - _crr * 0.60,
+            _cpx + _crr, _cpy + _crr * 0.70, false);
+    }
+
+    // ---- 主体：龙卷风精灵，底部贴住地面 ----
+    draw_sprite_ext(spr_forbidden_storm, _frame,
+        _cx - _sw * 0.5, _top, _s, _s, 0, c_white, _a);
+
+    // ---- 旋转高光：漏斗口上两圈反向转动的亮弧 ----
+    for (var _ri = 0; _ri < 2; _ri++)
+    {
+        var _rrx = _sw * (0.34 - _ri * 0.09);
+        var _rry = _sh * (0.10 - _ri * 0.02);
+        draw_set_alpha(_a * (0.28 - _ri * 0.10));
+        draw_set_color(make_color_rgb(214, 246, 250));
+        _arc(_cx, _mouth_y, _rrx, _rry,
+            _spin * (1 + _ri * 0.6), _spin * (1 + _ri * 0.6) + 200, 3.0 - _ri);
+    }
+
+    // ---- 绕风柱旋转的碎屑 ----
+    for (var _pi = 0; _pi < 10 + _lv * 6; _pi++)
+    {
+        var _u = frac(_pi * 0.317);
+        var _py = lerp(_mouth_y + _sh * 0.05, _base_y - _sh * 0.03, _u);
+        var _prad = _sw * (0.30 - 0.18 * _u) * (0.90 + 0.20 * frac(_pi * 0.71));
+        var _pang = _spin * (1.6 + _u * 1.4) + _pi * 61;
+        var _px = _cx + lengthdir_x(_prad, _pang);
+        var _py2 = _py + lengthdir_y(_prad * 0.22, _pang);
+
+        draw_set_alpha(_a * 0.50);
+        draw_set_color(c_white);
+        draw_circle(_px, _py2, 2 + 2.5 * (1 - _u), false);
+    }
+};
+
+// ============================================================
+// 禁咒风暴的常驻狂风：全屏持续吹动的气流与落叶，保证特效一直在动
+// ============================================================
+draw_forbidden_storm_wind = function(_w, _h, _alpha, _time)
+{
+    if (_alpha <= 0) return;
+
+    // 气流：横向拉长的风线，快慢分层
+    for (var _wi = 0; _wi < 26; _wi++)
+    {
+        var _depth = 0.35 + 0.65 * (((_wi * 7) mod 10) / 9);
+        var _wx = frac(_wi * 0.1373 + _time * (0.004 + _depth * 0.010)) * (_w + 400) - 200;
+        var _wy = _h * (0.06 + ((_wi * 11) mod 17) * 0.055) + sin(_time * 0.04 + _wi) * 18;
+        var _wlen = (60 + 190 * _depth) * (0.85 + 0.30 * sin(_time * 0.05 + _wi * 1.7));
+
+        draw_set_alpha(_alpha * (0.10 + 0.16 * _depth));
+        draw_set_color(make_color_rgb(198, 230, 238));
+        draw_line_width(_wx, _wy, _wx + _wlen, _wy - _wlen * 0.10, 1 + _depth * 1.8);
+    }
+
+    // 落叶：翻滚的叶片，被风一路推着走
+    for (var _li = 0; _li < 16; _li++)
+    {
+        var _depth = 0.35 + 0.65 * (((_li * 5) mod 9) / 8);
+        var _lx = frac(_li * 0.2017 + _time * (0.003 + _depth * 0.009)) * (_w + 360) - 180;
+        var _ly = _h * (0.18 + ((_li * 7) mod 13) * 0.055)
+            + sin(_time * 0.05 + _li * 2.1) * 26;
+        var _lsize = (5 + 7 * _depth) * (1 + 0.15 * sin(_time * 0.09 + _li));
+        var _lang = _time * (2.2 + _depth * 3.0) + _li * 47;
+
+        draw_set_alpha(_alpha * (0.16 + 0.22 * _depth));
+        draw_set_color(_li mod 3 == 0 ? make_color_rgb(126, 168, 128) : make_color_rgb(92, 134, 104));
+        draw_ellipse(_lx - _lsize, _ly - _lsize * abs(sin(_lang)) - 1,
+            _lx + _lsize, _ly + _lsize * abs(sin(_lang)) + 1, false);
+    }
+};
+
 card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_level = 0, _card_id = -1)
 {
     var caster = char_1;
+    // 尘的演出以尘为起点
+    if (string_pos("chen_", _kind) > 0 && instance_exists(char_2)) caster = char_2;
+
     var sx = instance_exists(caster) ? caster.x : room_width * 0.36;
     var sy = instance_exists(caster) ? caster.y : room_height * 0.55;
     var tx = instance_exists(_target) ? _target.x : sx;
@@ -258,26 +461,15 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
         sx = instance_exists(caster) ? caster.x + 40 : room_width * 0.42;
         sy = instance_exists(caster) ? caster.y - 10 : room_height * 0.5;
     }
+    if (_kind == "chen_star_dots")
+    {
+        // 星星点点：从抽牌堆位置亮起
+        sx = deck_pile_x;
+        sy = deck_pile_y + 10;
+    }
 
     var ally_x = instance_exists(_ally) ? _ally.x : sx;
     var ally_y = instance_exists(_ally) ? _ally.y : sy;
-
-    // 寒灾在施放时切换本场战斗的背景；房间重新进入时会由 Create 恢复默认背景。
-    if (_kind == "forbidden_blizzard")
-    {
-        var blizzard_bg_layer = layer_get_id("Background");
-        if (blizzard_bg_layer != -1)
-        {
-            var blizzard_bg_element = layer_background_get_id(blizzard_bg_layer);
-            if (blizzard_bg_element != -1)
-            {
-                layer_background_sprite(blizzard_bg_element, Spr_fengxuehuxiaodehanzai);
-                layer_background_stretch(blizzard_bg_element, true);
-                layer_background_htiled(blizzard_bg_element, false);
-                layer_background_vtiled(blizzard_bg_element, false);
-            }
-        }
-    }
 
     if (!instance_exists(_target) && !instance_exists(_ally)) return;
 
@@ -314,7 +506,7 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
     if (_kind == "hearth_light" || _kind == "spell_echo") duration = 44;
     if (_kind == "homeward_flame" || _kind == "candle_flame" || _kind == "star_spark") duration = 52;
     if (_kind == "element_command") duration = 76;
-    if (_kind == "element_affinity") duration = 108;
+    if (_kind == "element_affinity") duration = 86;
     if (_kind == "starter_upgrade") duration = 44 + clamp(_merge_level, 1, 3) * 12;
     if (_kind == "thousand_winds") duration = 76;
     if (_kind == "wind_garden") duration = 64;
@@ -326,6 +518,67 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
     if (_kind == "forbidden_blizzard") duration = 112;
     if (_kind == "forbidden_mountain") duration = 120;
     if (_kind == "cover_casting") duration = _complex ? 66 : 48;
+
+    // 尘的演出时长
+    if (_kind == "chen_comet") duration = 46;
+    if (_kind == "chen_scatter") duration = 50;
+    if (_kind == "chen_star_sense") duration = 58;
+    if (_kind == "chen_star_seal") duration = 62;
+    if (_kind == "chen_guest_star") duration = 42;
+    if (_kind == "chen_polar_star") duration = 58;
+    if (_kind == "chen_star_shield") duration = 54;
+    if (_kind == "chen_star_dots") duration = 62;
+    if (_kind == "chen_star_beam") duration = 68;
+    if (_kind == "chen_same_path") duration = 52;
+    if (_kind == "chen_star_pull") duration = 60;
+    if (_kind == "chen_moon_pull") duration = 66;
+    if (_kind == "chen_falling_star") duration = 62;
+    if (_kind == "chen_grand_opening") duration = 70;
+    if (_kind == "chen_walk_sky") duration = 62;
+    if (_kind == "chen_divide") duration = 60;
+    if (_kind == "chen_swift_star") duration = 54;
+    if (_kind == "chen_share_dust") duration = 58;
+    if (_kind == "chen_star_orbit") duration = 62;
+    if (_kind == "chen_star_rain") duration = 66;
+    if (_kind == "chen_longevity_star") duration = 68;
+    if (_kind == "chen_shen_shang") duration = 64;
+    if (_kind == "chen_dipper_strike") duration = 64;
+    if (_kind == "chen_star_chain") duration = 60;
+    if (_kind == "chen_star_wall") duration = 66;
+    if (_kind == "chen_celestial_wheel") duration = 62;
+    if (_kind == "chen_power_glyph") duration = 58;
+    if (_kind == "chen_bow") duration = 64;
+    if (_kind == "chen_pleiades") duration = 60;
+    if (_kind == "chen_star_needle") duration = 34;
+    if (_kind == "chen_white_tiger") duration = 78;
+    if (_kind == "chen_showmanship") duration = 62;
+    if (_kind == "chen_star_extinguish") duration = 62;
+    if (_kind == "chen_sparse_star") duration = 58;
+    if (_kind == "chen_self_mark") duration = 62;
+    if (_kind == "chen_judge_eye") duration = 66;
+    if (_kind == "chen_pretty") duration = 62;
+    if (_kind == "chen_milky_way") duration = 66;
+    if (_kind == "chen_assist_star") duration = 70;
+    if (_kind == "chen_night_river") duration = 66;
+    if (_kind == "chen_wish_star") duration = 62;
+    if (_kind == "chen_supernova") duration = 78;
+    if (_kind == "chen_dawn") duration = 70;
+    if (_kind == "chen_first_page") duration = 62;
+    if (_kind == "chen_voyage") duration = 72;
+    if (_kind == "chen_cheer") duration = 70;
+    if (_kind == "chen_galaxy") duration = 72;
+    if (_kind == "chen_constellation") duration = 58;
+    if (_kind == "chen_swap_deck") duration = 66;
+    if (_kind == "chen_star_bath") duration = 64;
+    if (_kind == "chen_star_descend") duration = 64;
+    if (_kind == "chen_pluck_star") duration = 64;
+    if (_kind == "chen_star_gift") duration = 46;
+    if (_kind == "chen_star_letter") duration = 62;
+    if (_kind == "chen_tomorrow") duration = 66;
+    if (_kind == "chen_million_wishes") duration = 68;
+
+    // 尘的演出整体放慢一倍
+    if (string_pos("chen_", _kind) > 0) duration *= 2;
 
     card_vfx[array_length(card_vfx)] = {
         kind: _kind,
@@ -339,7 +592,8 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
         merge_level: _merge_level,
         card_id: _card_id,
         timer: 0,
-        duration: duration
+        duration: duration,
+        bg_switched: false
     };
 
 };
@@ -369,6 +623,10 @@ four_starters_count = 4;
 battle_permanent_cards = [];
 forbidden_storm_active = false;
 forbidden_storm_damage = 0;
+// 风暴等级 1→3：施放时 1 级，之后每个玩家回合提升一级；环境层一直保留到战斗结束。
+forbidden_storm_level = 1;
+forbidden_storm_fx_time = 0;
+forbidden_storm_pulse = 0;
 forbidden_frost_turns = 0;
 // 炎息演出结束后才执行伤害；卡牌实例在等待期间保持隐藏但不销毁。
 pending_solar_card = noone;
@@ -387,7 +645,7 @@ state_card_vfx_set = function(_owner, _card_id)
     if (!instance_exists(_owner)) return;
 
     // 同一张永久状态只保留一套特效；不同永久状态可以共存。
-    // 普通状态牌仍然只有一张：新普通状态会替换旧普通状态，但不会清除永久状态。
+    // 任何新状态都会顶掉当前普通状态的特效；永久状态的特效不会被顶掉。
     for (var svi = array_length(state_card_vfx) - 1; svi >= 0; svi--)
     {
         if (state_card_vfx[svi].owner != _owner) continue;
@@ -399,8 +657,7 @@ state_card_vfx_set = function(_owner, _card_id)
             continue;
         }
 
-        if (!card_state_is_permanent(_card_id)
-        && !card_state_is_permanent(state_card_vfx[svi].card_id))
+        if (!card_state_is_permanent(state_card_vfx[svi].card_id))
             array_delete(state_card_vfx, svi, 1);
     }
 
@@ -494,6 +751,16 @@ scry_confirm_x2 = room_width * 0.60;
 scry_confirm_y1 = room_height * 0.88;
 scry_confirm_y2 = room_height * 0.96;
 last_scry_bottom_count = 0;
+// 摘星入梦：占卜期间是否要给自身/连携角色发奖励
+scry_link_bonus = false;
+scry_link_owner = noone;
+// 星笺：本回合下一张牌减少的费用
+next_card_discount = 0;
+// 回合序号：用于判断一张牌是不是"本回合抽到的"
+turn_serial = 0;
+// 为一万个心愿摘下星星：是否已准备好把那张牌置回手牌
+wish_return_armed = false;
+wish_return_entry = noone;
 
 // 弃牌堆选牌界面（拾愿）
 discard_choice_active = false;
@@ -1081,11 +1348,20 @@ scry_finish = function()
             continue;
         }
 
-        // 步天、贯索：放到牌堆底时改为置入手牌。
-        if (c.card_id == 116 || c.card_id == 127)
+        // 步天、贯索、星笺、为一万个心愿摘下星星：放到牌堆底时改为置入手牌。
+        if (c.card_id == 116 || c.card_id == 127 || c.card_id == 160 || c.card_id == 162)
         {
             to_hand[array_length(to_hand)] = entry;
             continue;
+        }
+
+        // 许下你的明天：放到牌堆底时费用减少1点。
+        if (c.card_id == 161)
+        {
+            var cheaper = card_spawn_from_entry(entry, -1000, -1000);
+            cheaper.cost = max(card_current_cost(cheaper) - 1, 0);
+            entry = card_entry_from_instance(cheaper);
+            with (cheaper) instance_destroy();
         }
 
         // 司怪：放到牌堆底时伤害提高3点。
@@ -1101,6 +1377,28 @@ scry_finish = function()
 
         bottom_entries[array_length(bottom_entries)] = entry;
         bottom_count++;
+    }
+
+    // 摘星入梦：占卜到的每张自身或连携角色的牌，令对应角色获得1点魔力和护甲
+    if (scry_link_bonus)
+    {
+        for (var link_i = 0; link_i < array_length(scry_top) + array_length(scry_bottom); link_i++)
+        {
+            var link_card = (link_i < array_length(scry_top))
+                ? scry_top[link_i] : scry_bottom[link_i - array_length(scry_top)];
+            if (!instance_exists(link_card)) continue;
+
+            var link_owner = card_get_owner_instance(link_card.card_id);
+            if (!instance_exists(link_owner)) continue;
+            if (link_owner != char_2 && link_owner != scry_link_owner) continue;
+
+            add_status(link_owner, StatusType.MAGIC_POWER, 1);
+            add_armor(link_owner, ArmorType.GENERAL, 1 + get_status(link_owner, StatusType.DEXTERITY));
+            card_vfx_add("chen_star_gift", link_owner);
+        }
+
+        scry_link_bonus = false;
+        scry_link_owner = noone;
     }
 
     for (var i = 0; i < array_length(scry_top); i++)
@@ -1151,6 +1449,19 @@ scry_finish = function()
         && variable_struct_exists(q.effect, "bottom_count"))
             value = bottom_count * 2;
         card_apply_effect(q.effect, value, q.target, q.enemy);
+    }
+
+    // 星星点点：占卜结算后，把牌堆底亮起的星连成光线射向前场敌人
+    if (bottom_count > 0 && array_length(enemies) > 0 && instance_exists(enemies[0]))
+    {
+        for (var dots_i = 0; dots_i < array_length(followups); dots_i++)
+        {
+            if (followups[dots_i].effect.type == EffectType.STAR_PROJECTILE)
+            {
+                card_vfx_add("chen_star_dots", enemies[0], noone, false, bottom_count);
+                break;
+            }
+        }
     }
 
     // 回合开始的常规抽牌必须等紫微垣占卜确认后才执行。
@@ -1276,6 +1587,9 @@ reset_cards_to_battle_start = function()
 {
     forbidden_storm_active = false;
     forbidden_storm_damage = 0;
+    forbidden_storm_level = 1;
+    forbidden_storm_fx_time = 0;
+    forbidden_storm_pulse = 0;
     forbidden_frost_turns = 0;
 	countdowns = [];
     countdown_fire_queue = [];
@@ -1435,8 +1749,10 @@ if (instance_exists(char_2))
     char_2.star_walk_active = false;
     char_2.next_attack_bonus = 0;
     char_2.retreat_mark_target = noone;
+    char_2.retreat_mark_turns = 0;
     char_2.showmanship_active = false;
     char_2.showmanship_hit = false;
+    char_2.showmanship_bonus = 0;
 }
 
 };
@@ -1649,6 +1965,41 @@ selection_finish = function()
         }
         break;
 
+        case "rock_bind":
+        {
+            // 地岳·磐缚：消耗选中的岩盾，对前场敌人造成等同于苏灵兮护甲总和的物理伤害
+            card_record_element_ember(picked[0].card_id);
+            remove_card_from_hand(picked[0], true);
+
+            for (var rock_vfx_i = 0; rock_vfx_i < array_length(enemies); rock_vfx_i++)
+            {
+                if (instance_exists(enemies[rock_vfx_i])) card_vfx_add("rock_bind", enemies[rock_vfx_i]);
+            }
+
+            if (array_length(enemies) > 0 && instance_exists(enemies[0]))
+            {
+                var rock_bind_damage = unit_armor_total(char_1) + get_status(char_1, StatusType.STRENGTH);
+                deal_damage(enemies[0], rock_bind_damage, DamageType.PHYSICAL);
+            }
+        }
+        break;
+
+        case "frost_chain":
+        {
+            // 冰寒·霜索：消耗玩家选中的那张霜落，冻结拖拽指向的敌人
+            card_record_element_ember(picked[0].card_id);
+            remove_card_from_hand(picked[0], true);
+
+            var frost_target = noone;
+            if (variable_instance_exists(id, "frost_chain_hit")) frost_target = frost_chain_hit;
+            if (!instance_exists(frost_target))
+                frost_target = (array_length(enemies) > 0) ? enemies[0] : noone;
+
+            if (instance_exists(frost_target))
+                add_status(frost_target, StatusType.CHILL, 3);
+        }
+        break;
+
         case "convert_rockshield":
         {
             var chosen = picked[0];
@@ -1679,7 +2030,13 @@ selection_finish = function()
         break;
 
         case "starlight_enable":
-            if (instance_exists(picked[0])) picked[0].starlight_enabled = true;
+            if (instance_exists(picked[0]))
+            {
+                picked[0].starlight_enabled = true;
+                // 同尘：星尘光链连到那张牌的拥有者身上
+                var share_owner = card_get_owner_instance(picked[0].card_id);
+                if (instance_exists(share_owner)) card_vfx_add("chen_share_dust", share_owner);
+            }
             break;
 
         case "compress":
@@ -1708,6 +2065,21 @@ selection_finish = function()
                 remove_card_from_hand(chosen);
                 array_insert(deck, deck_index, top_entry);
                 draw_cards(3);
+            }
+        }
+        break;
+
+        case "bottomdeck_draw_three":
+        {
+            // 换斗：将选中的手牌置入牌堆底，然后抽三张牌
+            var chosen = picked[0];
+            if (instance_exists(chosen))
+            {
+                var bottom_entry = card_entry_from_instance(chosen);
+                remove_card_from_hand(chosen);
+                deck[array_length(deck)] = bottom_entry;
+                draw_cards(3);
+                card_vfx_add("chen_swap_deck", char_2);
             }
         }
         break;
@@ -1850,11 +2222,11 @@ button_x2 = 190;
 button_y1 = room_height - 150;
 button_y2 = room_height - 80;
 
-// 右下：回合结束按钮（在"收起手牌"提示上方）
+// 右下：回合结束按钮（在弃牌堆标题上方留出空隙）
 end_button_x1 = room_width - 190;
 end_button_x2 = room_width - 25;
-end_button_y1 = room_height - 260;
-end_button_y2 = room_height - 190;
+end_button_y1 = room_height - 272;
+end_button_y2 = room_height - 202;
 
 // 按钮状态
 button_flash = 0;
@@ -1866,6 +2238,12 @@ hand_collapsed = false;
 // 右下角收起牌堆的位置
 collapsed_x = room_width - 100;
 collapsed_y = room_height - 100;
+
+// 右下角：收起 / 展开手牌按钮（在弃牌堆下方）
+hand_toggle_x1 = room_width - 150;
+hand_toggle_y1 = room_height - 44;
+hand_toggle_x2 = room_width - 20;
+hand_toggle_y2 = room_height - 12;
 
 // 收起后卡牌的显示尺寸
 collapsed_scale = 0.22;
@@ -2167,7 +2545,7 @@ countdown_fire = function(_cd)
         card_vfx_add("palm_sun_release", noone, owner_inst);
     else if (variable_struct_exists(_cd, "name") && _cd.name == "凝聚魔力")
         card_vfx_add("mana_channel", noone, owner_inst);
-    else
+    else if (!(variable_struct_exists(_cd, "silent_vfx") && _cd.silent_vfx))
         card_vfx_add("countdown_magic", noone, owner_inst);
 
     for (var k = 0; k < array_length(_cd.effects); k++)
@@ -2257,6 +2635,8 @@ countdown_shift = function(_owner, _delta)
 
         if (cd.turns <= 0)
         {
+            // 由灵光一现直接减到 0 的倒计时：施法本身已经有拨钟演出，这里不再重复播放时针动画。
+            cd.silent_vfx = true;
             array_delete(countdowns, i, 1);
             countdown_fire_queue[array_length(countdown_fire_queue)] = cd;
         }
@@ -2541,3 +2921,309 @@ if (char_is_alive(char_1))
         { type: EffectType.CUSTOM, action: "sulingxi_talent", amount: 1 }
     ], "元素法师");
 }
+
+// ============================================================
+// 木桩调试面板（测试用）：左上角开关按钮 + 顶部面板里的快捷操作
+// ============================================================
+dbg_btn_x1 = 20;
+dbg_btn_x2 = 190;
+dbg_btn_y1 = 80;
+dbg_btn_y2 = 130;
+
+dbg_panel_x1 = 470;
+dbg_panel_y1 = 16;
+dbg_panel_x2 = 1904;
+dbg_panel_y2 = 230;
+
+dbg_panel_open = false;
+dbg_tip_text = "";
+dbg_tip_timer = 0;
+
+// 面板的行标题和按钮：Step 用按钮矩形判断点击，Draw GUI 用同一份数据绘制
+dbg_labels = [];
+dbg_buttons = [];
+
+dbg_add_label = function(_text, _x, _y)
+{
+    dbg_labels[array_length(dbg_labels)] = { text: _text, x: _x, y: _y };
+};
+
+dbg_add_button = function(_id, _arg, _label, _x, _y, _w, _h)
+{
+    dbg_buttons[array_length(dbg_buttons)] = {
+        id: _id, arg: _arg, label: _label,
+        x1: _x, y1: _y, x2: _x + _w, y2: _y + _h
+    };
+};
+
+// 第 1 行：木桩 Boss
+dbg_add_label("敌人", 486, 46);
+dbg_add_button("dummy", 0, "设置木桩Boss", 586, 26, 170, 40);
+
+// 第 2 行：把前场敌人换成指定怪物
+dbg_add_label("更换怪物", 486, 92);
+
+var dbg_monster_ids = [
+    MonsterId.DUMMY, MonsterId.STONE, MonsterId.FIREFLY, MonsterId.ROBBER, MonsterId.CURSER,
+    MonsterId.INK_BIRD, MonsterId.INK_PIG, MonsterId.INK_FISH, MonsterId.INK_WOLF, MonsterId.INK_FROG
+];
+
+for (var dbg_mi = 0; dbg_mi < array_length(dbg_monster_ids); dbg_mi++)
+{
+    dbg_add_button("monster", dbg_monster_ids[dbg_mi], monster_name(dbg_monster_ids[dbg_mi]),
+        586 + dbg_mi * 128, 72, 124, 40);
+}
+
+// 第 3 行：角色卡牌（点开全卡选择界面）、敌方血量、费用
+dbg_add_label("角色卡牌", 486, 138);
+dbg_add_button("picker", 1, "苏灵兮", 586, 118, 104, 40);
+dbg_add_button("picker", 2, "尘", 696, 118, 104, 40);
+dbg_add_button("picker", 3, "心羽", 806, 118, 104, 40);
+
+dbg_add_label("敌方血量", 936, 138);
+dbg_add_button("enemy_hp", -100, "-100", 1046, 118, 74, 40);
+dbg_add_button("enemy_hp", -10, "-10", 1126, 118, 74, 40);
+dbg_add_button("enemy_hp", 10, "+10", 1206, 118, 74, 40);
+dbg_add_button("enemy_hp", 100, "+100", 1286, 118, 74, 40);
+
+dbg_add_label("费用", 1386, 138);
+dbg_add_button("energy", 1, "+1", 1446, 118, 74, 40);
+dbg_add_button("energy", 5, "+5", 1526, 118, 74, 40);
+dbg_add_button("energy_full", 0, "回满", 1606, 118, 74, 40);
+
+// 第 4 行：我方血量
+dbg_add_label("我方血量", 486, 184);
+dbg_add_button("party_hp", -10, "-10", 586, 164, 74, 40);
+dbg_add_button("party_hp", 10, "+10", 666, 164, 74, 40);
+dbg_add_button("party_full", 0, "回满", 746, 164, 74, 40);
+
+dbg_show_tip = function(_text)
+{
+    dbg_tip_text = _text;
+    dbg_tip_timer = 150;
+};
+
+// 战斗已经胜利、停在奖励界面时：清掉奖励卡牌，回到玩家回合继续测试
+dbg_resume_battle = function()
+{
+    battle_victory_pending = false;
+
+    if (turn_state != "reward") return;
+
+    for (var i = 0; i < array_length(reward_options); i++)
+    {
+        if (instance_exists(reward_options[i])) with (reward_options[i]) instance_destroy();
+    }
+
+    reward_options = [];
+    turn_state = "player";
+};
+
+// 设置木桩 Boss：清掉场上所有敌人，换成一个不会行动的木桩
+dbg_setup_dummy = function()
+{
+    dbg_resume_battle();
+
+    for (var i = 0; i < array_length(enemies); i++)
+    {
+        if (instance_exists(enemies[i])) with (enemies[i]) instance_destroy();
+    }
+
+    enemies = [];
+    enemies[0] = spawn_enemy(MonsterId.DUMMY, 0);
+
+    // 木桩战不再按遭遇表进增援
+    global.encounter = { start: [], reinf: [] };
+
+    dbg_show_tip("已设置木桩Boss");
+};
+
+// 把前场敌人换成指定怪物
+dbg_replace_front_enemy = function(_mid)
+{
+    dbg_resume_battle();
+
+    var old_enemy = (array_length(enemies) > 0) ? enemies[0] : noone;
+    var new_enemy = spawn_enemy(_mid, 0);
+
+    enemies[0] = new_enemy;
+    if (instance_exists(old_enemy)) with (old_enemy) instance_destroy();
+
+    dbg_show_tip("前场敌人换成：" + monster_name(_mid));
+};
+
+// 角色全卡选择界面（类似发现，但一次显示该角色的所有牌，点哪张就获得哪张）
+dbg_picker_active = false;
+dbg_picker_cards = [];     // 临时生成的卡牌实例
+dbg_picker_ids = [];       // 每张牌对应的编号
+dbg_picker_owner = 0;      // 当前显示哪个角色的牌
+dbg_picker_cols = 10;
+dbg_picker_scale = 0.56;
+dbg_picker_tip = "";
+dbg_picker_tip_timer = 0;
+dbg_char_names = ["", "苏灵兮", "尘", "心羽"];
+
+dbg_picker_close_x1 = room_width * 0.42;
+dbg_picker_close_y1 = room_height - 110;
+dbg_picker_close_x2 = room_width * 0.58;
+dbg_picker_close_y2 = room_height - 62;
+
+// 关闭选择界面，销毁临时生成的卡牌
+dbg_close_picker = function()
+{
+    for (var i = 0; i < array_length(dbg_picker_cards); i++)
+    {
+        if (instance_exists(dbg_picker_cards[i])) with (dbg_picker_cards[i]) instance_destroy();
+    }
+
+    dbg_picker_cards = [];
+    dbg_picker_ids = [];
+    dbg_picker_active = false;
+};
+
+// 打开角色 _num 的全卡选择界面；角色不在场时先让他上场
+dbg_open_picker = function(_num)
+{
+    var who = variable_instance_get(id, "char_" + string(_num));
+
+    if (instance_exists(who) && who.is_dead)
+    {
+        dbg_show_tip("该角色已阵亡，牌打不出来");
+        return;
+    }
+
+    if (!instance_exists(who))
+    {
+        if (front_char == noone)
+        {
+            dbg_show_tip("我方已全灭，无法上场");
+            return;
+        }
+
+        // 后场两个站位都有人就放不下了
+        if (array_length(back_chars) >= 2)
+        {
+            dbg_show_tip("队伍已满，放不下新角色");
+            return;
+        }
+
+        var char_objs = [obj_character_1, obj_character_2, obj_character_3];
+        var slot = array_length(back_chars);
+        var inst = instance_create_layer(back_slot_x[slot], back_slot_y[slot], "Instances", char_objs[_num - 1]);
+
+        party_insts[array_length(party_insts)] = inst;
+        back_chars[array_length(back_chars)] = inst;
+        variable_instance_set(id, "char_" + string(_num), inst);
+    }
+
+    dbg_close_picker();
+
+    var range = character_get_card_range(_num);
+
+    for (var cn = range[0]; cn <= range[1]; cn++)
+    {
+        var card_obj = card_get_object(cn);
+        if (card_obj == -1) continue;
+
+        var c = card_spawn_from_entry(card_make_entry(card_obj), -1000, -1000);
+        c.visible = false;
+        dbg_picker_cards[array_length(dbg_picker_cards)] = c;
+        dbg_picker_ids[array_length(dbg_picker_ids)] = cn;
+    }
+
+    dbg_picker_owner = _num;
+    dbg_picker_tip = "";
+    dbg_picker_tip_timer = 0;
+    dbg_picker_active = true;
+};
+
+// 选择界面里第 _i 张牌的屏幕位置（每行居中）
+dbg_picker_pos = function(_i)
+{
+    var total = array_length(dbg_picker_cards);
+    var row = _i div dbg_picker_cols;
+    var col = _i mod dbg_picker_cols;
+    var row_n = min(dbg_picker_cols, total - row * dbg_picker_cols);
+    var rows = ceil(total / dbg_picker_cols);
+
+    var step_x = sprite_get_width(dbg_picker_cards[0].sprite_index) * dbg_picker_scale + 12;
+    var step_y = sprite_get_height(dbg_picker_cards[0].sprite_index) * dbg_picker_scale + 12;
+
+    return [
+        room_width * 0.5 - (row_n - 1) * step_x * 0.5 + col * step_x,
+        room_height * 0.5 - (rows - 1) * step_y * 0.5 + row * step_y
+    ];
+};
+
+// 点中一张牌：这张牌进入手牌（手牌满了就进弃牌堆）；界面保持打开，可以继续点
+dbg_pick_card = function(_i)
+{
+    var card_obj = card_get_object(dbg_picker_ids[_i]);
+    if (card_obj == -1) return;
+
+    var hand_full = (array_length(hand) >= max_hand_size);
+
+    add_card_to_hand(card_obj, -1);
+    check_merge();
+
+    dbg_picker_tip = hand_full
+        ? "手牌已满，这张牌进了弃牌堆"
+        : "已加入手牌（" + string(array_length(hand)) + "/" + string(max_hand_size) + "）";
+    dbg_picker_tip_timer = 150;
+};
+
+// 调整前场敌人的血量（最少保留 1 点，不会直接打死）
+dbg_enemy_hp = function(_delta)
+{
+    if (array_length(enemies) == 0 || !instance_exists(enemies[0])) return;
+
+    var e = enemies[0];
+
+    if (_delta > 0)
+    {
+        e.hp += _delta;
+        e.max_hp = max(e.max_hp, e.hp);
+    }
+    else
+    {
+        e.hp = max(1, e.hp + _delta);
+    }
+};
+
+// 调整我方所有存活角色的血量（最少保留 1 点）
+dbg_party_hp = function(_delta)
+{
+    for (var i = 0; i < array_length(party_insts); i++)
+    {
+        var c = party_insts[i];
+        if (!char_is_alive(c)) continue;
+
+        if (_delta > 0) c.hp = min(c.hp + _delta, c.max_hp);
+        else c.hp = max(1, c.hp + _delta);
+    }
+};
+
+// 面板按钮的统一入口
+dbg_click = function(_b)
+{
+    switch (_b.id)
+    {
+        case "dummy":       dbg_setup_dummy(); break;
+        case "monster":     dbg_replace_front_enemy(_b.arg); break;
+        case "picker":      dbg_open_picker(_b.arg); break;
+        case "enemy_hp":    dbg_enemy_hp(_b.arg); break;
+        case "party_hp":    dbg_party_hp(_b.arg); break;
+        case "energy":      energy += _b.arg; break;
+
+        case "party_full":
+            for (var i = 0; i < array_length(party_insts); i++)
+            {
+                if (char_is_alive(party_insts[i])) party_insts[i].hp = party_insts[i].max_hp;
+            }
+            break;
+
+        case "energy_full":
+            energy = max(energy, max_energy);
+            break;
+    }
+};

@@ -142,10 +142,16 @@ function card_info(_id)
         case 152: return card_make_info(CardType.STATUS, 2, Rarity.LEGENDARY, false, TargetKind.NONE, 0);
 
         // 新增普通卡
-        case 153: return card_make_info(CardType.STATUS, 1, Rarity.COMMON, false, TargetKind.NONE, 0); // 许愿星
+        case 153: return card_make_info(CardType.STATUS, 0, Rarity.COMMON, false, TargetKind.NONE, 0); // 许愿星
         case 154: return card_make_info(CardType.SKILL,  1, Rarity.COMMON, false, TargetKind.NONE, 0); // 星象
         case 155: return card_make_info(CardType.STATUS, 1, Rarity.COMMON, false, TargetKind.NONE, 0); // 明澈
         case 156: return card_make_info(CardType.SKILL,  1, Rarity.COMMON, false, TargetKind.NONE, 0); // 换斗
+        case 157: return card_make_info(CardType.SKILL,  2, Rarity.COMMON, false, TargetKind.NONE, 0); // 沐浴群星
+        case 158: return card_make_info(CardType.SKILL,  1, Rarity.COMMON, false, TargetKind.NONE, 0); // 星垂人间
+        case 159: return card_make_info(CardType.SKILL,  1, Rarity.RARE, false, TargetKind.NONE, 0);    // 摘星入梦
+        case 160: return card_make_info(CardType.SKILL,  1, Rarity.RARE, false, TargetKind.NONE, 0);    // 星笺
+        case 161: return card_make_info(CardType.SKILL,  2, Rarity.LEGENDARY, false, TargetKind.NONE, 0); // 许下你的明天
+        case 162: return card_make_info(CardType.SKILL,  0, Rarity.LEGENDARY, false, TargetKind.NONE, 0); // 为一万个心愿摘下星星
 
         // 心羽：初始牌、普通牌与稀有牌
         case 201: return card_make_info(CardType.ATTACK, 1, Rarity.NONE, false, TargetKind.NONE, 0);
@@ -860,6 +866,7 @@ function card_get_effects(_id)
             return [ { type: EffectType.SELECT_HAND, amount: 1, filter_id: 2, mode: "multi", min: 0, max: 999, action: { kind: "wind_shield" } } ];
 
         // 31 狂风·流羽：消耗一张风刃，敌方前排移动；本回合风刃伤害+2
+        case 31:
             return [ { type: EffectType.SELECT_HAND, amount: 1, filter_id: 2, mode: "single", min: 1, max: 1, action: { kind: "wind_feather" } } ];
 
         // 32 冰寒·落雨：下一张霜落会对其他敌人各重复一次
@@ -868,15 +875,15 @@ function card_get_effects(_id)
 
         case 33:
             return [
-                { type: EffectType.CONSUME_FROM_HAND, amount: 1, card_id: 3 },
-                { type: EffectType.STATUS, status: StatusType.CHILL, amount: 3 }
+                { type: EffectType.SELECT_HAND, amount: 1, filter_id: 3, mode: "single", min: 1, max: 1,
+                  action: { kind: "frost_chain" } }
             ];
 
-        // 34 地岳·磐缚：消耗一张岩盾，造成等同于你所有护甲总和的物理伤害
+        // 34 地岳·磐缚：选择并消耗一张岩盾，造成等同于你所有护甲总和的物理伤害
         case 34:
             return [
-                { type: EffectType.CONSUME_FROM_HAND,  amount: 1, card_id: 4 },
-                { type: EffectType.DAMAGE_ARMOR_TOTAL, amount: 1, dtype: DamageType.PHYSICAL, on_char: 1 }
+                { type: EffectType.SELECT_HAND, amount: 1, filter_id: 4, mode: "single", min: 1, max: 1,
+                  action: { kind: "rock_bind" } }
             ];
 
         // 35 地岳·镇垒：选择一张手牌，将其变为岩盾
@@ -1020,8 +1027,8 @@ function card_get_effects(_id)
             { type: EffectType.DAMAGE, amount: 6, dtype: DamageType.MAGIC },
             { type: EffectType.DAMAGE_OTHERS, amount: 6, dtype: DamageType.MAGIC }
         ];
-        case 103: return [ { type: EffectType.STARLIGHT, amount: 2 } ];
-        case 104: return [ { type: EffectType.CUSTOM, action: "starseal", amount: 1 } ];
+        case 103: return [ { type: EffectType.STARLIGHT, amount: 3 } ];
+        case 104: return [ { type: EffectType.CUSTOM, action: "starseal", amount: 8 } ];
         case 105: return [ { type: EffectType.DAMAGE, amount: 3, dtype: DamageType.MAGIC, other_attack_bonus: 6 } ];
         case 106: return [
             { type: EffectType.DAMAGE, amount: 4, dtype: DamageType.PHYSICAL },
@@ -1035,7 +1042,7 @@ function card_get_effects(_id)
             { type: EffectType.SCRY, amount: 3 },
             { type: EffectType.STAR_PROJECTILE, amount: 0, bottom_count: true }
         ];
-        case 109: return [ { type: EffectType.DAMAGE, amount: 35, dtype: DamageType.PHYSICAL } ];
+        case 109: return [ { type: EffectType.DAMAGE, amount: 35, dtype: DamageType.MAGIC } ];
         case 110: return [ { type: EffectType.CUSTOM, action: "both_armor", amount: 3 } ];
         case 111: return [
             { type: EffectType.DAMAGE, amount: 10, dtype: DamageType.PHYSICAL },
@@ -1073,14 +1080,17 @@ function card_get_effects(_id)
         case 128: return [ ]; // 垒壁阵：虚无效果在抽到时结算。
         case 129: return [ { type: EffectType.CUSTOM, action: "temp_allies", amount: 3 } ];
         case 130: return [ { type: EffectType.CUSTOM, action: "remove_armor", amount: 12 } ];
-        case 131: return [ { type: EffectType.RANDOM_DAMAGE, amount: 7, times: 1, dtype: DamageType.MAGIC } ];
+        case 131: return [ { type: EffectType.RANDOM_DAMAGE, amount: 7, times: 1, dtype: DamageType.MAGIC, needle_vfx: true } ];
         case 132: return [ { type: EffectType.DAMAGE, amount: 28, dtype: DamageType.PHYSICAL } ];
         case 133: return [ { type: EffectType.CUSTOM, action: "showmanship", amount: 5 } ];
         case 134: return [ { type: EffectType.CUSTOM, action: "weaken_enemies", amount: 3 } ];
         case 135: return [ { type: EffectType.CUSTOM, action: "ally_rotate_temp_magic", amount: 2 } ];
         case 136: return [ { type: EffectType.CUSTOM, action: "rotate_and_mark", amount: 1 } ];
         case 137: return [ { type: EffectType.DAMAGE, amount: 6, dtype: DamageType.MAGIC, bottom_bonus: 3 } ];
-        case 138: return [ { type: EffectType.CUSTOM, action: "next_attack_bonus", amount: 5 } ];
+        case 138: return [
+            { type: EffectType.STATUS, status: StatusType.TEMP_MAGIC, amount: 5, on_char: 2 },
+            { type: EffectType.DRAW, amount: 1 }
+        ];
         case 139: return [ { type: EffectType.CUSTOM, action: "shared_guard", amount: 10 } ];
         case 140: return [ { type: EffectType.CUSTOM, action: "assist_star", amount: 5 } ];
         case 141: return [
@@ -1113,7 +1123,54 @@ function card_get_effects(_id)
         case 153: return [ { type: EffectType.CUSTOM, action: "wish_star", amount: 1 } ];
         case 154: return [ ]; // 星象：虚无效果在抽到时结算。
         case 155: return [ { type: EffectType.CUSTOM, action: "mingche", amount: 1 } ];
-        case 156: return [ { type: EffectType.SELECT_HAND, filter_id: 0, mode: "single", min: 1, max: 1, action: { kind: "topdeck_draw_three" } } ];
+        case 156: return [ { type: EffectType.SELECT_HAND, filter_id: 0, mode: "single", min: 1, max: 1, action: { kind: "bottomdeck_draw_three" } } ];
+
+        // 157 沐浴群星：获得8点护甲和1点星光，下回合开始时重复一次
+        case 157: return [
+            { type: EffectType.ARMOR, armor: ArmorType.GENERAL, amount: 8, on_char: 2 },
+            { type: EffectType.STARLIGHT, amount: 1 },
+            { type: EffectType.COUNTDOWN, amount: 1, owner: 2, effects: [
+                { type: EffectType.ARMOR, armor: ArmorType.GENERAL, amount: 8, on_char: 2 },
+                { type: EffectType.STARLIGHT, amount: 1 }
+            ] }
+        ];
+
+        // 158 星垂人间：获得8点护甲；连携时改为令连携的角色获得
+        case 158: return [
+            { type: EffectType.ARMOR, armor: ArmorType.GENERAL, amount: 8, on_char: 2,
+              combo_owner: -1, combo_invert: true },
+            { type: EffectType.CUSTOM, action: "armor_linked", amount: 8, combo_owner: -1,
+              combo_text: "改为令连携的角色获得" }
+        ];
+
+        // 159 摘星入梦：占卜5；连携时占卜到的自身或连携角色的牌令对应角色获得1点魔力和护甲
+        case 159: return [
+            { type: EffectType.CUSTOM, action: "scry_link_bonus", amount: 1, combo_owner: -1,
+              combo_text: "占卜到的每张自身或连携角色的牌便令对应角色获得1点魔力和护甲" },
+            { type: EffectType.SCRY, amount: 5 }
+        ];
+
+        // 160 星笺：获得5点魔法护甲；连携时连携角色也获得，且本回合下一张牌减少1费
+        case 160: return [
+            { type: EffectType.ARMOR, armor: ArmorType.MAGIC, amount: 5, on_char: 2 },
+            { type: EffectType.CUSTOM, action: "armor_linked_and_discount", amount: 5, combo_owner: -1,
+              combo_text: "令连携的角色也获得，且本回合下一张牌减少1费" }
+        ];
+
+        // 161 许下你的明天：手牌中本角色的牌获得【繁星】，占卜3；连携时抽三张牌，连携角色的牌每张1点星光
+        case 161: return [
+            { type: EffectType.CUSTOM, action: "mark_own_hand_starmark", amount: 1 },
+            { type: EffectType.SCRY, amount: 3 },
+            { type: EffectType.CUSTOM, action: "draw_linked_starlight", amount: 3, combo_owner: -1,
+              combo_text: "抽三张牌，每有一张连携角色的牌便获得1点星光" }
+        ];
+
+        // 162 为一万个心愿摘下星星：占卜1；连携时抽一张牌；使用本回合抽到的牌时将本牌置入手牌（置回逻辑在出牌流程里处理）
+        case 162: return [
+            { type: EffectType.SCRY, amount: 1 },
+            { type: EffectType.CUSTOM, action: "wish_star_draw", amount: 1, combo_owner: -1,
+              combo_text: "抽一张牌" }
+        ];
 
     }
 
@@ -1859,6 +1916,9 @@ break;
 
                 if (array_length(living_targets) <= 0) break;
                 var random_target = living_targets[irandom(array_length(living_targets) - 1)];
+                // 昴宿：每一段伤害都补一根星针演出
+                if (variable_struct_exists(_e, "needle_vfx"))
+                    obj_hand_controller.card_vfx_add("chen_star_needle", random_target);
                 deal_damage(random_target, _v, random_type);
             }
         }
@@ -1878,6 +1938,8 @@ break;
                 case "forbidden_storm":
                 {
                     obj_hand_controller.forbidden_storm_active = true;
+                    obj_hand_controller.forbidden_storm_level = 1;
+                    obj_hand_controller.forbidden_storm_pulse = 0;
                     obj_hand_controller.forbidden_storm_damage = _v;
                     var forbidden_storm_targets = copy_array(obj_hand_controller.enemies);
                     for (var forbidden_storm_i = 0; forbidden_storm_i < array_length(forbidden_storm_targets); forbidden_storm_i++)
@@ -2170,8 +2232,8 @@ break;
                 case "starseal":
                     if (instance_exists(_enemy))
                     {
-                        add_status(_enemy, StatusType.STRENGTH_DOWN, 6);
-                        add_status(_enemy, StatusType.MAGIC_DOWN, 6);
+                        add_status(_enemy, StatusType.STRENGTH_DOWN, _v);
+                        add_status(_enemy, StatusType.MAGIC_DOWN, _v);
                     }
                     break;
                 case "both_armor":
@@ -2183,7 +2245,7 @@ break;
                     if (instance_exists(_enemy))
                     {
                         obj_hand_controller.bring_enemy_to_front(_enemy);
-                        deal_damage(_enemy, _v, DamageType.PHYSICAL);
+                        deal_damage(_enemy, _v, DamageType.MAGIC);
                     }
                     break;
                 case "purple_star": dust.purple_star = true; break;
@@ -2205,6 +2267,7 @@ break;
                     break;
                 case "retreat_mark":
                     dust.retreat_mark_target = _enemy;
+                    dust.retreat_mark_turns = 2;
                     if (instance_exists(_enemy)) obj_hand_controller.send_enemy_to_back(_enemy);
                     break;
                 case "front_lock":
@@ -2253,7 +2316,9 @@ break;
                     break;
                 case "showmanship":
                     obj_hand_controller.bring_to_front(dust);
-                    add_armor(dust, ArmorType.GENERAL, _v + get_status(dust, StatusType.DEXTERITY));
+                    // 本场战斗中每成功一次，本牌获得的护甲提高3点。
+                    add_armor(dust, ArmorType.GENERAL,
+                        _v + dust.showmanship_bonus + get_status(dust, StatusType.DEXTERITY));
                     dust.showmanship_active = true;
                     dust.showmanship_hit = false;
                     break;
@@ -2271,7 +2336,7 @@ break;
                         dust.assist_star_used = true;
                         obj_hand_controller.energy += _v;
                         var gifts = [];
-                        for (var gi = 101; gi <= 156; gi++)
+                        for (var gi = 101; gi <= 162; gi++)
                             if (gi != 140 && card_get_object(gi) != -1)
                                 gifts[array_length(gifts)] = gi;
                         repeat (2)
@@ -2289,7 +2354,7 @@ break;
                     for (var wt = 0; wt < 3; wt++)
                     {
                         var ids = [];
-                        for (var wish_card_id = 101; wish_card_id <= 156; wish_card_id++)
+                        for (var wish_card_id = 101; wish_card_id <= 162; wish_card_id++)
                             if (card_get_type(wish_card_id) == wt && card_rarity(wish_card_id) != Rarity.NONE && card_get_object(wish_card_id) != -1)
                                 ids[array_length(ids)] = wish_card_id;
                         if (array_length(ids) > 0)
@@ -2554,6 +2619,60 @@ break;
                     dust.starlight_unlimited = true;
                     // 无限补费启用后，星光指示立即恢复为可用状态。
                     dust.starlight_used = false;
+                    break;
+
+                case "armor_linked":
+                {
+                    // 星垂人间：连携时改为令连携的角色获得护甲
+                    var link_inst = card_get_owner_instance(obj_hand_controller.combo_previous_card_id);
+                    if (instance_exists(link_inst) && link_inst != dust)
+                        add_armor(link_inst, ArmorType.GENERAL, _v + get_status(link_inst, StatusType.DEXTERITY));
+                }
+                break;
+
+                case "scry_link_bonus":
+                    // 摘星入梦：记录连携角色，占卜结束时按牌归属发放奖励
+                    obj_hand_controller.scry_link_bonus = true;
+                    obj_hand_controller.scry_link_owner = card_get_owner_instance(obj_hand_controller.combo_previous_card_id);
+                    break;
+
+                case "armor_linked_and_discount":
+                {
+                    // 星笺：连携角色也获得魔法护甲，且本回合下一张牌减少1费
+                    var link_inst2 = card_get_owner_instance(obj_hand_controller.combo_previous_card_id);
+                    if (instance_exists(link_inst2) && link_inst2 != dust)
+                        add_armor(link_inst2, ArmorType.MAGIC, _v + get_status(link_inst2, StatusType.DEXTERITY));
+                    obj_hand_controller.next_card_discount += 1;
+                }
+                break;
+
+                case "mark_own_hand_starmark":
+                    // 许下你的明天：手牌中所有本角色的牌获得【繁星】
+                    for (var mh = 0; mh < array_length(obj_hand_controller.hand); mh++)
+                    {
+                        var mhc = obj_hand_controller.hand[mh];
+                        if (instance_exists(mhc) && card_get_owner(mhc.card_id) == 2)
+                            mhc.star_marked = true;
+                    }
+                    break;
+
+                case "draw_linked_starlight":
+                {
+                    // 许下你的明天：抽牌，并按抽到的连携角色牌数量获得星光
+                    var before_n = array_length(obj_hand_controller.hand);
+                    obj_hand_controller.draw_cards(_v);
+                    var link_owner_n = card_get_owner(obj_hand_controller.combo_previous_card_id);
+                    for (var dn = before_n; dn < array_length(obj_hand_controller.hand); dn++)
+                    {
+                        var dc = obj_hand_controller.hand[dn];
+                        if (instance_exists(dc) && link_owner_n > 0 && card_get_owner(dc.card_id) == link_owner_n)
+                            add_starlight(dust, 1);
+                    }
+                }
+                break;
+
+                case "wish_star_draw":
+                    obj_hand_controller.draw_cards(_v);
                     break;
             }
         }
@@ -3311,6 +3430,13 @@ function card_play_effects(_card, _target, _enemy)
     }
     var effects = card_current_effects(_card);
 
+    // 为一万个心愿摘下星星：先记下本牌，之后使用本回合抽到的牌时把本牌置回手牌。
+    if (_card.card_id == 162)
+    {
+        obj_hand_controller.wish_return_armed = true;
+        obj_hand_controller.wish_return_entry = card_entry_from_instance(_card);
+    }
+
     // 苏灵兮前五张重点卡牌的代码绘制特效；不参与实际伤害结算。
     switch (_card.card_id)
     {
@@ -3335,7 +3461,7 @@ function card_play_effects(_card, _target, _enemy)
                     case 41: obj_hand_controller.card_vfx_add("feast_of_magic", extra_owner); break;
                     case 40: obj_hand_controller.card_vfx_add("element_affinity", extra_owner); break;
                     case 50: obj_hand_controller.card_vfx_add("element_command", extra_owner); break;
-                    case 39: case 43: obj_hand_controller.card_vfx_add("countdown_magic", extra_owner); break;
+                    case 39: obj_hand_controller.card_vfx_add("countdown_magic", extra_owner); break;
                     case 44: obj_hand_controller.card_vfx_add("wind_garden", extra_owner); break;
                     case 47: obj_hand_controller.card_vfx_add("homeward_flame", extra_owner); break;
                     case 48: obj_hand_controller.card_vfx_add("candle_flame", extra_owner); break;
@@ -3506,16 +3632,272 @@ function card_play_effects(_card, _target, _enemy)
             obj_hand_controller.card_vfx_add("frost_chain", _enemy);
             break;
 
-        case 34:
+        case 45:
+            obj_hand_controller.card_vfx_add("super_fireball", _enemy);
+            break;
+
+        // ---- 尘（星星的孩子）的演出 ----
+        case 101:
+            obj_hand_controller.card_vfx_add("chen_comet", _enemy);
+            break;
+
+        case 102:
         {
-            for (var rock_vfx_i = 0; rock_vfx_i < array_length(obj_hand_controller.enemies); rock_vfx_i++)
-                if (instance_exists(obj_hand_controller.enemies[rock_vfx_i]))
-                    obj_hand_controller.card_vfx_add("rock_bind", obj_hand_controller.enemies[rock_vfx_i]);
+            // 星屑散弹：每个敌人都吃一发星屑
+            var scatter_targets = copy_array(obj_hand_controller.enemies);
+            for (var scatter_i = 0; scatter_i < array_length(scatter_targets); scatter_i++)
+                if (instance_exists(scatter_targets[scatter_i]))
+                    obj_hand_controller.card_vfx_add("chen_scatter", scatter_targets[scatter_i]);
         }
         break;
 
-        case 45:
-            obj_hand_controller.card_vfx_add("super_fireball", _enemy);
+        case 103:
+            obj_hand_controller.card_vfx_add("chen_star_sense", obj_hand_controller.char_2);
+            break;
+
+        case 104:
+            obj_hand_controller.card_vfx_add("chen_star_seal", _enemy);
+            break;
+
+        case 105:
+        {
+            // 客星：其他友方角色本回合用过攻击牌时，光轨更粗并带金色残影
+            var guest_boost = false;
+            for (var guest_i = 1; guest_i <= 4; guest_i++)
+                if (guest_i != 2 && obj_hand_controller.attack_used_this_turn[guest_i]) guest_boost = true;
+            obj_hand_controller.card_vfx_add("chen_guest_star", _enemy, noone, guest_boost);
+        }
+        break;
+
+        case 106:
+        {
+            obj_hand_controller.card_vfx_add("chen_polar_star", _enemy);
+            for (var polar_i = 0; polar_i < array_length(obj_hand_controller.back_chars); polar_i++)
+            {
+                var polar_friend = obj_hand_controller.back_chars[polar_i];
+                if (char_is_alive(polar_friend))
+                    obj_hand_controller.card_vfx_add("chen_star_shield", polar_friend);
+            }
+        }
+        break;
+
+        case 109:
+            obj_hand_controller.card_vfx_add("chen_star_beam", _enemy);
+            break;
+
+        case 110:
+        {
+            var same_path_ally = (instance_exists(_target) && _target != obj_hand_controller.char_2)
+                ? _target : noone;
+            if (instance_exists(same_path_ally))
+                obj_hand_controller.card_vfx_add("chen_same_path", same_path_ally);
+        }
+        break;
+
+        case 111:
+            obj_hand_controller.card_vfx_add("chen_star_pull", _enemy);
+            break;
+
+        case 112:
+            obj_hand_controller.card_vfx_add("chen_moon_pull", _enemy);
+            break;
+
+        case 114:
+        {
+            // 落星：星光越多，落下的星越多
+            var fall_count = instance_exists(obj_hand_controller.char_2)
+                ? obj_hand_controller.char_2.starlight : 1;
+            obj_hand_controller.card_vfx_add("chen_falling_star", _enemy, noone, false, clamp(fall_count, 1, 6));
+        }
+        break;
+
+        case 115:
+        {
+            // 盛大开场：本回合第一张牌时追加金色加冕
+            var grand_first = array_length(obj_hand_controller.turn_played_ids) <= 1;
+            obj_hand_controller.card_vfx_add("chen_grand_opening", _enemy, noone, grand_first);
+        }
+        break;
+
+        case 116:
+            obj_hand_controller.card_vfx_add("chen_walk_sky", obj_hand_controller.char_2);
+            break;
+
+        case 117:
+            obj_hand_controller.card_vfx_add("chen_divide", obj_hand_controller.char_2);
+            break;
+
+        case 118:
+            obj_hand_controller.card_vfx_add("chen_swift_star", obj_hand_controller.char_2);
+            break;
+
+        case 122:
+        {
+            // 星如雨：每个敌人身上都落下一片星雨
+            var rain_targets = copy_array(obj_hand_controller.enemies);
+            for (var rain_i = 0; rain_i < array_length(rain_targets); rain_i++)
+                if (instance_exists(rain_targets[rain_i]))
+                    obj_hand_controller.card_vfx_add("chen_star_rain", rain_targets[rain_i]);
+        }
+        break;
+
+        case 124:
+            obj_hand_controller.card_vfx_add("chen_longevity_star", _target);
+            break;
+
+        case 125:
+            obj_hand_controller.card_vfx_add("chen_shen_shang", _enemy);
+            break;
+
+        case 126:
+            obj_hand_controller.card_vfx_add("chen_dipper_strike", _enemy);
+            break;
+
+        case 127:
+            obj_hand_controller.card_vfx_add("chen_star_chain", _enemy);
+            break;
+
+        case 129:
+        {
+            // 天辐：施法者身后展开光轮，其余友方各得一枚符文
+            obj_hand_controller.card_vfx_add("chen_celestial_wheel", obj_hand_controller.char_2);
+            for (var wheel_i = 0; wheel_i < array_length(obj_hand_controller.party_insts); wheel_i++)
+            {
+                var wheel_ally = obj_hand_controller.party_insts[wheel_i];
+                if (char_is_alive(wheel_ally) && wheel_ally != obj_hand_controller.char_2)
+                    obj_hand_controller.card_vfx_add("chen_power_glyph", wheel_ally);
+            }
+        }
+        break;
+
+        case 130:
+            obj_hand_controller.card_vfx_add("chen_bow", _enemy);
+            break;
+
+        case 131:
+            obj_hand_controller.card_vfx_add("chen_pleiades", obj_hand_controller.char_2);
+            break;
+
+        case 132:
+            obj_hand_controller.card_vfx_add("chen_white_tiger", _enemy);
+            break;
+
+        case 133:
+            obj_hand_controller.card_vfx_add("chen_showmanship", obj_hand_controller.char_2);
+            break;
+
+        case 134:
+        {
+            // 星灭：每个敌人头顶的星都被掐灭
+            var extinguish_targets = copy_array(obj_hand_controller.enemies);
+            for (var extinguish_i = 0; extinguish_i < array_length(extinguish_targets); extinguish_i++)
+                if (instance_exists(extinguish_targets[extinguish_i]))
+                    obj_hand_controller.card_vfx_add("chen_star_extinguish", extinguish_targets[extinguish_i]);
+        }
+        break;
+
+        case 135:
+            if (instance_exists(_target)) obj_hand_controller.card_vfx_add("chen_sparse_star", _target);
+            break;
+
+        case 136:
+            obj_hand_controller.card_vfx_add("chen_self_mark", obj_hand_controller.char_2);
+            break;
+
+        case 137:
+            obj_hand_controller.card_vfx_add("chen_judge_eye", _enemy);
+            break;
+
+        case 138:
+            obj_hand_controller.card_vfx_add("chen_pretty", obj_hand_controller.char_2);
+            break;
+
+        case 139:
+            if (instance_exists(_target)) obj_hand_controller.card_vfx_add("chen_milky_way", _target);
+            break;
+
+        case 140:
+            obj_hand_controller.card_vfx_add("chen_assist_star", obj_hand_controller.char_2);
+            break;
+
+        case 141:
+            obj_hand_controller.card_vfx_add("chen_night_river", obj_hand_controller.char_2);
+            break;
+
+        case 142:
+            obj_hand_controller.card_vfx_add("chen_wish_star", obj_hand_controller.char_2);
+            break;
+
+        case 143:
+            obj_hand_controller.card_vfx_add("chen_supernova", _enemy);
+            break;
+
+        case 145:
+            obj_hand_controller.card_vfx_add("chen_dawn", obj_hand_controller.char_2);
+            break;
+
+        case 146:
+            obj_hand_controller.card_vfx_add("chen_first_page", obj_hand_controller.char_2);
+            break;
+
+        case 148:
+            obj_hand_controller.card_vfx_add("chen_voyage", obj_hand_controller.char_2);
+            break;
+
+        case 150:
+        {
+            // 群星！欢呼！喝彩！：礼花数量随星光增加
+            var cheer_count = instance_exists(obj_hand_controller.char_2)
+                ? obj_hand_controller.char_2.starlight : 2;
+            obj_hand_controller.card_vfx_add("chen_cheer", obj_hand_controller.char_2,
+                noone, false, clamp(cheer_count, 2, 7));
+        }
+        break;
+
+        case 151:
+            obj_hand_controller.card_vfx_add("chen_galaxy", obj_hand_controller.char_2);
+            break;
+
+        case 157:
+            obj_hand_controller.card_vfx_add("chen_star_bath", obj_hand_controller.char_2);
+            break;
+
+        case 158:
+        {
+            // 星垂人间：连携时星垂向连携的角色
+            var descend_to = obj_hand_controller.char_2;
+            if (card_combo_condition_met(_card, -1))
+            {
+                var descend_link = card_get_owner_instance(obj_hand_controller.combo_previous_card_id);
+                if (instance_exists(descend_link)) descend_to = descend_link;
+            }
+            obj_hand_controller.card_vfx_add("chen_star_descend", descend_to);
+        }
+        break;
+
+        case 159:
+            obj_hand_controller.card_vfx_add("chen_pluck_star", obj_hand_controller.char_2);
+            break;
+
+        case 160:
+        {
+            // 星笺：连携时信笺飞向连携的角色
+            var letter_to = obj_hand_controller.char_2;
+            if (card_combo_condition_met(_card, -1))
+            {
+                var letter_link = card_get_owner_instance(obj_hand_controller.combo_previous_card_id);
+                if (instance_exists(letter_link)) letter_to = letter_link;
+            }
+            obj_hand_controller.card_vfx_add("chen_star_letter", letter_to);
+        }
+        break;
+
+        case 161:
+            obj_hand_controller.card_vfx_add("chen_tomorrow", obj_hand_controller.char_2);
+            break;
+
+        case 162:
+            obj_hand_controller.card_vfx_add("chen_million_wishes", obj_hand_controller.char_2);
             break;
 
         case 20:
@@ -3543,10 +3925,13 @@ function card_play_effects(_card, _target, _enemy)
     {
         var e = effects[i];
 
-        // 连携效果只有在上一张牌满足指定角色条件时才结算。
-        if (variable_struct_exists(e, "combo_owner")
-        && !card_combo_condition_met(_card, e.combo_owner))
-            continue;
+        // 连携效果只有在上一张牌满足指定角色条件时才结算；combo_invert 表示"未连携时才结算"。
+        if (variable_struct_exists(e, "combo_owner"))
+        {
+            var e_met = card_combo_condition_met(_card, e.combo_owner);
+            var e_invert = variable_struct_exists(e, "combo_invert") && e.combo_invert;
+            if (e_met == e_invert) continue;
+        }
 
         // 尘的下一张攻击牌获得一次性伤害加成
         if (i == 0 && card_get_owner(_card.card_id) == 2
@@ -3573,6 +3958,15 @@ function card_play_effects(_card, _target, _enemy)
             for (var qi = i + 1; qi < array_length(effects); qi++)
             {
                 var qe = effects[qi];
+
+                // 占卜之后的效果同样要满足连携条件才会结算
+                if (variable_struct_exists(qe, "combo_owner"))
+                {
+                    var q_met = card_combo_condition_met(_card, qe.combo_owner);
+                    var q_invert = variable_struct_exists(qe, "combo_invert") && qe.combo_invert;
+                    if (q_met == q_invert) continue;
+                }
+
                 var qv = card_effect_final(qe, _card, effect_target_char(qe, _target));
                 followups[array_length(followups)] = { effect: qe, value: qv, target: _target, enemy: _enemy };
             }
@@ -3760,6 +4154,12 @@ function card_get_object(_n)
         case 154: return obj_card_0154;
         case 155: return obj_card_0155;
         case 156: return obj_card_0156;
+        case 157: return obj_card_0157;
+        case 158: return obj_card_0158;
+        case 159: return obj_card_0159;
+        case 160: return obj_card_0160;
+        case 161: return obj_card_0161;
+        case 162: return obj_card_0162;
 
         // 心羽
         case 201: return obj_card_0201;
@@ -4192,6 +4592,10 @@ function card_spawn_from_entry(_entry, _x, _y)
 function card_on_draw(_inst)
 {
     if (!instance_exists(_inst)) return;
+
+    // 记录这张牌是哪一回合抽到的（"为一万个心愿摘下星星"的置回判定用）
+    if (instance_exists(obj_hand_controller)) _inst.drawn_turn = obj_hand_controller.turn_serial;
+
     if (_inst.card_id == 403)
     {
         // 脱力：先完成抽牌展示，再触发抽到时消耗与失去费用。
@@ -4253,7 +4657,9 @@ function card_on_draw(_inst)
     {
         case 121:
             obj_hand_controller.next_turn_energy_bonus += 2;
+            obj_hand_controller.card_vfx_add("chen_star_orbit", dust);
             break;
+
         case 128:
         {
             var physical_armor = card_effect_final(
@@ -4262,6 +4668,7 @@ function card_on_draw(_inst)
                 { type: EffectType.ARMOR, armor: ArmorType.MAGIC, amount: 10 }, _inst, dust);
             add_armor(dust, ArmorType.PHYSICAL, physical_armor);
             add_armor(dust, ArmorType.MAGIC, magic_armor);
+            obj_hand_controller.card_vfx_add("chen_star_wall", dust);
         }
         break;
 
@@ -4270,6 +4677,7 @@ function card_on_draw(_inst)
             var general_armor = card_effect_final(
                 { type: EffectType.ARMOR, armor: ArmorType.GENERAL, amount: 8 }, _inst, dust);
             add_armor(dust, ArmorType.GENERAL, general_armor);
+            obj_hand_controller.card_vfx_add("chen_constellation", dust);
         }
         break;
         case 131:

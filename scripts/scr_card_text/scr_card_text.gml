@@ -336,15 +336,15 @@ function card_get_description(_inst)
         case 101: return "造成" + string(card_current_damage(_inst)) + "点法术伤害";
         case 102: return "对前场敌人造成" + string(card_current_damage(_inst)) + "点法术伤害，\n对其他敌人造成" + string(card_current_others(_inst)) + "点法术伤害";
         case 103: return "获得" + string(card_current_xingguang(_inst)) + "点星光";
-        case 104: return "令一名敌方角色下回合的力量和魔力各降低6点";
+        case 104: return "令一名敌方角色下回合的力量和魔力各降低" + string(card_current_value(_inst, EffectType.CUSTOM)) + "点";
         case 105: return "造成" + string(card_current_damage(_inst)) + "点法术伤害；若本回合其他角色使用过攻击牌，此伤害额外+6";
         case 106: return "造成" + string(card_current_damage(_inst)) + "点物理伤害，令所有后场友方角色获得5点护甲（实际护甲还会受到各角色敏捷影响）";
         case 107: return "占卜" + string(card_current_value(_inst, EffectType.SCRY)) + "，然后抽" + string(card_current_draw(_inst)) + "张牌";
         case 108: return "占卜" + string(card_current_value(_inst, EffectType.SCRY)) + "，然后投射星星：每置入牌堆底1张牌，造成2点伤害";
-        case 109: return "造成" + string(card_current_damage(_inst)) + "点物理伤害";
+        case 109: return "造成" + string(card_current_damage(_inst)) + "点魔法伤害";
         case 110: return "令一名其他友方角色和尘各获得" + string(card_current_value(_inst, EffectType.CUSTOM)) + "点护甲";
         case 111: return "造成" + string(card_current_damage(_inst)) + "点物理伤害，获得" + string(card_current_xingguang(_inst)) + "点星光";
-        case 112: return "令一名敌方角色进入前场，然后造成" + string(card_current_value(_inst, EffectType.CUSTOM)) + "点伤害";
+        case 112: return "令一名敌方角色进入前场，然后造成" + string(card_current_value(_inst, EffectType.CUSTOM)) + "点魔法伤害";
         case 113: return "观看弃牌堆中随机5张牌，选择至多" + string(card_current_value(_inst, EffectType.CUSTOM)) + "张置入手牌";
         case 114: return "造成" + string(card_current_damage(_inst)) + "点法术伤害（每有1点星光，此伤害额外提高1点）";
         case 115: return "固有。造成" + string(card_current_damage(_inst)) + "点物理伤害；若此牌是本回合使用的第一张牌，获得" + string(card_current_xingguang(_inst)) + "点星光";
@@ -352,13 +352,13 @@ function card_get_description(_inst)
         case 117: return "抽" + string(card_current_draw(_inst)) + "张牌，然后弃置2张牌。被弃置的牌获得【繁星】";
         case 118: return "获得" + string(card_current_status(_inst, StatusType.DEXTERITY)) + "点敏捷";
         case 119: return "选择一张其他角色的手牌，本回合此牌可以将星光当作费用使用";
-        case 120: return "在本场战斗剩余时间内，每回合开始时，尘占卜" +
+        case 120: return "在本局对战剩余时间内，每回合开始时，尘占卜" +
             string(2 + (instance_exists(obj_hand_controller.char_2) ? obj_hand_controller.char_2.scry_bonus : 0));
         case 121: return "虚无。抽到此牌时，下回合获得2费";
         case 122: return "对所有敌人造成" + string(card_current_damage(_inst)) + "点伤害，每击杀一个敌人，获得1点星光";
         case 123: return "本场战斗中，你队伍造成的所有伤害+" + string(card_current_value(_inst, EffectType.CUSTOM));
         case 124: return "消耗。令一名友方角色获得【长明】";
-        case 125: return "消耗。选择一名敌方角色，令其退至后场；当尘使用攻击牌时，再次令其退至后场";
+        case 125: return "消耗。选择一名敌方角色，令其退至后场；当尘使用攻击牌时，再次令其退至后场，持续两回合";
         case 126: return "追猎。造成" + string(card_current_damage(_inst)) + "点伤害";
         case 127: return "令一名敌方角色移动。当此牌被占卜置入牌堆底时，改为置入手牌";
         case 128: return "虚无。抽到此牌时，获得10点物理护甲和10点法术护甲";
@@ -366,12 +366,12 @@ function card_get_description(_inst)
         case 130: return "追猎。移除目标" + string(card_current_value(_inst, EffectType.CUSTOM)) + "点任意护甲";
         case 131: return "对随机敌人造成7点法术伤害，重复" + string(max(card_current_times(_inst) - 1, 1)) + "次。每当抽到此牌时，额外重复1次（最多7次）";
         case 132: return "造成" + string(card_current_damage(_inst)) + "点物理伤害。尘每使用过一张攻击牌，此牌费用降低1点";
-        case 133: return "进入前场，获得" + string(card_current_value(_inst, EffectType.CUSTOM)) + "点护甲。若下回合开始前未受到伤害，额外获得3点护甲";
+        case 133: return "进入前场，获得" + string(card_current_value(_inst, EffectType.CUSTOM)) + "点护甲。若在下回合开始之前本角色未受到伤害，本场战斗本牌获得的护甲提高3点";
         case 134: return "令所有敌方角色失去" + string(card_current_value(_inst, EffectType.CUSTOM)) + "点力量和" + string(card_current_value(_inst, EffectType.CUSTOM)) + "点魔力，然后此牌费用+1";
         case 135: return "令一名其他友方角色移动，并获得" + string(card_current_value(_inst, EffectType.CUSTOM)) + "点临时魔力";
         case 136: return "令自己移动，然后为抽牌堆中的一张牌施加【繁星】";
         case 137: return "造成" + string(card_current_damage(_inst)) + "点法术伤害。当本牌被占卜置入牌堆底时，此伤害额外提高3点";
-        case 138: return "固有。你的下一张攻击牌造成的伤害额外+" + string(card_current_value(_inst, EffectType.CUSTOM));
+        case 138: return "固有。获得" + string(card_current_status(_inst, StatusType.TEMP_MAGIC)) + "点临时魔力，抽一张牌";
         case 139: return "令一名其他友方角色获得" + string(card_current_value(_inst, EffectType.CUSTOM)) + "点护甲；直到下回合开始前，其受到的溢出伤害由尘承担";
         case 140: return "消耗。每场战斗限一次：获得" + string(card_current_value(_inst, EffectType.CUSTOM)) + "费，并随机获得两张尘的牌，本回合变为0费";
         case 141: return "下个倒计时阶段开始时，额外抽" + string(card_current_countdown_value(_inst, EffectType.DRAW)) + "张牌并获得" + string(card_current_countdown_value(_inst, EffectType.STARLIGHT)) + "点星光";
@@ -385,11 +385,17 @@ function card_get_description(_inst)
         case 149: return "在本场战斗中，当一名友方角色受到攻击时，令其获得" + string(card_current_value(_inst, EffectType.CUSTOM)) + "点护甲";
         case 150: return "获得" + string(card_current_xingguang(_inst)) + "点星光，然后获得等同于当前星光数量的魔力和护甲";
         case 151: return "获得" + string(card_current_armor_of(_inst, ArmorType.GENERAL)) + "点护甲。令其他友方角色获得等同于尘当前护甲总和的护甲";
-        case 152: return "每回合结束时，为抽牌堆中的一张牌施加【繁星】；本场战斗中，星光补费不再限次";
-        case 153: return "在本场战斗剩余时间内，你的所有占卜数量额外+1";
+        case 152: return "每回合结束时，为抽牌堆中的一张牌施加【繁星】；在本局对战剩余时间内，将天赋的'每回合限一次'移除";
+        case 153: return "在本局对战剩余时间内，本角色的所有占卜数量额外+1";
         case 154: return "虚无。抽到此牌时，获得8点护甲";
-        case 155: return "在本场战斗剩余时间内，每回合结束时，你可以将一张手牌洗入抽牌堆";
-        case 156: return "选择一张手牌置入牌堆顶，然后抽3张牌";
+        case 155: return "回合结束时，你可以将一张手牌洗入抽牌堆";
+        case 156: return "将一张手牌置入你的牌堆底。抽三张牌";
+        case 157: return "获得" + string(card_current_armor_of(_inst, ArmorType.GENERAL)) + "点护甲和" + string(card_current_xingguang(_inst)) + "点星光，下回合开始时重复一次";
+        case 158: return "获得" + string(card_current_armor_of(_inst, ArmorType.GENERAL)) + "点护甲";
+        case 159: return "占卜" + string(card_current_value(_inst, EffectType.SCRY));
+        case 160: return "当此牌被置入牌堆底时，改为将其置入手牌。获得" + string(card_current_armor_of(_inst, ArmorType.MAGIC)) + "点魔法护甲";
+        case 161: return "当此牌被置入牌堆底时减少1费。令手牌中所有本角色的牌获得【繁星】，占卜" + string(card_current_value(_inst, EffectType.SCRY));
+        case 162: return "当本牌被置入牌堆底时，改为将其置入手牌。占卜" + string(card_current_value(_inst, EffectType.SCRY)) + "。若你使用本回合抽到的牌，将本牌置入手牌";
 
         // 1号牌：对前场敌人造成 6 点法术伤害，对其他敌人造成 3 点法术伤害
         case 1:
@@ -560,6 +566,8 @@ function card_get_combo_description(_inst)
     {
         var e = effects[i];
         if (!variable_struct_exists(e, "combo_owner")) continue;
+        // combo_invert 表示"未连携时才结算"的基础效果，不属于连携附加说明
+        if (variable_struct_exists(e, "combo_invert") && e.combo_invert) continue;
 
         var condition_text;
         if (e.combo_owner == -1)
@@ -613,17 +621,25 @@ function card_draw_text(_inst, _spr, _x, _y, _xs, _ys, _a)
     draw_set_font(global.chinese_font);
     draw_set_halign(fa_center);
 
-    // 费用：右上角
+    // 费用：右上角（胶囊底 + 数字）；胶囊右缘贴着卡牌右上角，费用被抬高时描红
     draw_set_valign(fa_middle);
-    var p_cost = card_local_to_world(_spr, _x, _y, _xs, _ys, _a, 0.87, 0.09);
     var shown_cost = card_display_cost(_inst);
     var base_cost = card_current_cost(_inst);
     var star_cost = card_star_cost(_inst.card_id);
-    var cost_col = (shown_cost > base_cost) ? make_color_rgb(255, 90, 90) : c_white;
+    var cost_raised = (shown_cost > base_cost);
+    var cost_col = cost_raised ? make_color_rgb(255, 120, 120) : UI_TEXT;
     var cost_text = string(shown_cost);
     if (star_cost > 0) cost_text += " ★" + string(star_cost);
 
-    card_text_shadow(p_cost[0], p_cost[1], cost_text, ts * 1.4, _a, cost_col);
+    var cost_ts = ts * 1.4;
+    var cost_hh = font_get_size(global.chinese_font) * cost_ts * 0.75;
+    var cost_hw = string_width(cost_text) * cost_ts * 0.5 + cost_hh * 0.6;
+    var cost_fx = 0.97 - (cost_hw + 2) / sprite_get_width(_spr);
+    var p_cost = card_local_to_world(_spr, _x, _y, _xs, _ys, _a, cost_fx, 0.10);
+
+    ui_capsule_rotated(p_cost[0], p_cost[1], cost_hw, cost_hh, _a,
+        UI_BG_DEEP, cost_raised ? UI_HP : UI_GOLD);
+    card_text_shadow(p_cost[0], p_cost[1], cost_text, cost_ts, _a, cost_col);
 
     // 描述：从卡牌 62% 的高度开始往下，每 10 个字符换行
     draw_set_valign(fa_top);

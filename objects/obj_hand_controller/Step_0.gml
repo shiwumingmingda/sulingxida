@@ -4,7 +4,88 @@
 var mx = device_mouse_x_to_gui(0);
 var my = device_mouse_y_to_gui(0);
 
+// ---------------------------------
+// 木桩调试面板：开关按钮 + 面板内按钮。
+// 鼠标在面板上时屏蔽其它点击（dbg_ui_hover），避免误触收起手牌、选牌等操作。
+// ---------------------------------
+var dbg_ui_hover = false;
+
+// ---------------------------------
+// 木桩调试：角色全卡选择界面。打开时暂停其它操作，只处理点牌和关闭。
+// ---------------------------------
+if (dbg_picker_active)
+{
+    if (dbg_picker_tip_timer > 0) dbg_picker_tip_timer--;
+
+    if (mouse_check_button_pressed(mb_left))
+    {
+        if (point_in_rectangle(mx, my, dbg_picker_close_x1, dbg_picker_close_y1, dbg_picker_close_x2, dbg_picker_close_y2))
+        {
+            dbg_close_picker();
+        }
+        else
+        {
+            for (var pk_i = 0; pk_i < array_length(dbg_picker_cards); pk_i++)
+            {
+                var pk_card = dbg_picker_cards[pk_i];
+                if (!instance_exists(pk_card)) continue;
+
+                var pk_pos = dbg_picker_pos(pk_i);
+                var pk_hw = sprite_get_width(pk_card.sprite_index) * dbg_picker_scale * 0.5;
+                var pk_hh = sprite_get_height(pk_card.sprite_index) * dbg_picker_scale * 0.5;
+
+                if (abs(mx - pk_pos[0]) <= pk_hw && abs(my - pk_pos[1]) <= pk_hh)
+                {
+                    dbg_pick_card(pk_i);
+                    break;
+                }
+            }
+        }
+    }
+
+    exit;
+}
+
+if (dbg_tip_timer > 0) dbg_tip_timer--;
+
+if (point_in_rectangle(mx, my, dbg_btn_x1, dbg_btn_y1, dbg_btn_x2, dbg_btn_y2))
+{
+    dbg_ui_hover = true;
+
+    if (mouse_check_button_pressed(mb_left))
+    {
+        dbg_panel_open = !dbg_panel_open;
+        dbg_tip_text = "";
+    }
+}
+else if (dbg_panel_open
+&& point_in_rectangle(mx, my, dbg_panel_x1, dbg_panel_y1, dbg_panel_x2, dbg_panel_y2))
+{
+    dbg_ui_hover = true;
+
+    if (mouse_check_button_pressed(mb_left))
+    {
+        for (var dbg_i = 0; dbg_i < array_length(dbg_buttons); dbg_i++)
+        {
+            var dbg_b = dbg_buttons[dbg_i];
+
+            if (point_in_rectangle(mx, my, dbg_b.x1, dbg_b.y1, dbg_b.x2, dbg_b.y2))
+            {
+                dbg_click(dbg_b);
+                break;
+            }
+        }
+    }
+}
+
 if (shuffle_fx_timer > 0) shuffle_fx_timer = max(0, shuffle_fx_timer - 1);
+
+// 禁咒风暴的常驻环境时钟：每帧推进，保证风柱、狂风和落叶一直在动。
+if (forbidden_storm_active)
+{
+    forbidden_storm_fx_time += 1;
+    if (forbidden_storm_pulse > 0) forbidden_storm_pulse -= 1;
+}
 
 // ============================================================
 // 屏幕震动更新
@@ -153,6 +234,131 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
         }
     }
     
+    // scr_fx 里的演出：在各自的高潮帧补一层发光粒子（都是无伤害的技能，不震屏）
+    if (active_vfx.kind == "focus_aura" || active_vfx.kind == "spell_echo"
+    || active_vfx.kind == "card_retain" || active_vfx.kind == "starter_rush"
+    || active_vfx.kind == "countdown_magic" || active_vfx.kind == "feast_of_magic"
+    || active_vfx.kind == "homeward_flame" || active_vfx.kind == "candle_flame"
+    || active_vfx.kind == "element_ember" || active_vfx.kind == "star_spark"
+    || active_vfx.kind == "star_orbit" || active_vfx.kind == "leisure_discard"
+    || active_vfx.kind == "friendship_oath")
+    {
+        var peak_ratio = 0.6;
+        var peak_col = make_color_rgb(170, 210, 255);
+        var peak_count = 14;
+        var peak_x = active_vfx.tx;
+        var peak_y = active_vfx.ty - 30;
+
+        switch (active_vfx.kind)
+        {
+            case "focus_aura":      peak_ratio = 0.45; peak_col = make_color_rgb(150, 210, 255); peak_count = 16; break;
+            case "spell_echo":      peak_ratio = 0.62; peak_col = make_color_rgb(190, 150, 255); peak_count = 18; break;
+            case "card_retain":     peak_ratio = 0.58; peak_col = make_color_rgb(255, 220, 140); peak_count = 16; break;
+            case "starter_rush":    peak_ratio = 0.62; peak_col = make_color_rgb(255, 200, 120); peak_count = 24; break;
+            case "countdown_magic": peak_ratio = 0.72; peak_col = make_color_rgb(190, 150, 255); peak_count = 16; break;
+            case "feast_of_magic":  peak_ratio = 0.50; peak_col = make_color_rgb(140, 240, 170); peak_count = 20; break;
+            case "homeward_flame":  peak_ratio = 0.72; peak_col = make_color_rgb(255, 170, 80); peak_count = 16;
+                                    peak_x = room_width * 0.5; peak_y = room_height - 150; break;
+            case "candle_flame":    peak_ratio = 0.35; peak_col = make_color_rgb(140, 200, 255); peak_count = 16; break;
+            case "element_ember":   peak_ratio = 0.25; peak_col = make_color_rgb(255, 160, 80); peak_count = 18; break;
+            case "star_spark":      peak_ratio = 0.50; peak_col = make_color_rgb(255, 210, 120); peak_count = 16; break;
+            case "star_orbit":      peak_ratio = 0.55; peak_col = make_color_rgb(140, 225, 255); peak_count = 16; break;
+            case "leisure_discard": peak_ratio = 0.78; peak_col = make_color_rgb(130, 235, 220); peak_count = 16; break;
+            case "friendship_oath": peak_ratio = 0.55; peak_col = make_color_rgb(255, 160, 190); peak_count = 20; break;
+        }
+
+        if (active_vfx.timer == floor(active_vfx.duration * peak_ratio))
+        {
+            vfx_burst_glow(peak_x, peak_y, peak_count, peak_col);
+        }
+    }
+
+    // 尘的演出：命中帧补一层发光粒子。震屏统一交给按伤害结算的通用逻辑，这里不再单独震。
+    if (string_pos("chen_", active_vfx.kind) > 0)
+    {
+        var chen_hit_ratio = -1;
+        var chen_col = make_color_rgb(150, 210, 255);
+        var chen_count = 16;
+
+        switch (active_vfx.kind)
+        {
+            case "chen_comet":       chen_hit_ratio = 0.55; chen_count = 18; break;
+            case "chen_scatter":     chen_hit_ratio = 0.50; chen_count = 14; break;
+            case "chen_star_sense":  chen_hit_ratio = 0.70; chen_count = 16; break;
+            case "chen_star_seal":   chen_hit_ratio = 0.66; chen_count = 16;
+                                     chen_col = make_color_rgb(170, 150, 255); break;
+            case "chen_guest_star":  chen_hit_ratio = 0.42; chen_count = 14; break;
+            case "chen_polar_star":  chen_hit_ratio = 0.24; chen_count = 18; break;
+            case "chen_star_shield": chen_hit_ratio = 0.22; chen_count = 10; break;
+            case "chen_star_dots":   chen_hit_ratio = 0.76; chen_count = 14; break;
+            case "chen_star_beam":   chen_hit_ratio = 0.44; chen_count = 26; break;
+            case "chen_same_path":   chen_hit_ratio = 0.40; chen_count = 12; break;
+            case "chen_star_pull":     chen_hit_ratio = 0.42; chen_count = 16; break;
+            case "chen_moon_pull":     chen_hit_ratio = 0.58; chen_count = 16; break;
+            case "chen_falling_star":  chen_hit_ratio = 0.46; chen_count = 18; break;
+            case "chen_grand_opening": chen_hit_ratio = 0.44; chen_count = 20; break;
+            case "chen_walk_sky":      chen_hit_ratio = 0.45; chen_count = 14; break;
+            case "chen_divide":        chen_hit_ratio = 0.50; chen_count = 14; break;
+            case "chen_swift_star":    chen_hit_ratio = 0.40; chen_count = 14; break;
+            case "chen_share_dust":    chen_hit_ratio = 0.45; chen_count = 12; break;
+            case "chen_star_orbit":      chen_hit_ratio = 0.45; chen_count = 14; break;
+            case "chen_star_rain":       chen_hit_ratio = 0.50; chen_count = 20; break;
+            case "chen_longevity_star":  chen_hit_ratio = 0.55; chen_count = 16;
+                                        chen_col = make_color_rgb(255, 214, 130); break;
+            case "chen_shen_shang":      chen_hit_ratio = 0.45; chen_count = 14; break;
+            case "chen_dipper_strike":   chen_hit_ratio = 0.52; chen_count = 18; break;
+            case "chen_star_chain":      chen_hit_ratio = 0.55; chen_count = 14; break;
+            case "chen_star_wall":       chen_hit_ratio = 0.62; chen_count = 16; break;
+            case "chen_celestial_wheel": chen_hit_ratio = 0.40; chen_count = 16; break;
+            case "chen_power_glyph":     chen_hit_ratio = 0.40; chen_count = 10; break;
+            case "chen_bow":             chen_hit_ratio = 0.62; chen_count = 16; break;
+            case "chen_pleiades":        chen_hit_ratio = 0.45; chen_count = 14; break;
+            case "chen_star_needle":     chen_hit_ratio = 0.42; chen_count = 10; break;
+            case "chen_white_tiger":     chen_hit_ratio = 0.45; chen_count = 24; break;
+            case "chen_showmanship":     chen_hit_ratio = 0.45; chen_count = 14; break;
+            case "chen_star_extinguish": chen_hit_ratio = 0.55; chen_count = 12;
+                                        chen_col = make_color_rgb(150, 140, 255); break;
+            case "chen_sparse_star":     chen_hit_ratio = 0.55; chen_count = 12; break;
+            case "chen_self_mark":       chen_hit_ratio = 0.78; chen_count = 12; break;
+            case "chen_judge_eye":       chen_hit_ratio = 0.72; chen_count = 16; break;
+            case "chen_pretty":          chen_hit_ratio = 0.50; chen_count = 14; break;
+            case "chen_milky_way":       chen_hit_ratio = 0.50; chen_count = 16; break;
+            case "chen_assist_star":     chen_hit_ratio = 0.45; chen_count = 18; break;
+            case "chen_night_river":     chen_hit_ratio = 0.50; chen_count = 14; break;
+            case "chen_wish_star":       chen_hit_ratio = 0.45; chen_count = 14; break;
+            case "chen_supernova":       chen_hit_ratio = 0.32; chen_count = 28; break;
+            case "chen_dawn":            chen_hit_ratio = 0.50; chen_count = 18;
+                                        chen_col = make_color_rgb(255, 220, 140); break;
+            case "chen_first_page":      chen_hit_ratio = 0.55; chen_count = 14; break;
+            case "chen_voyage":          chen_hit_ratio = 0.50; chen_count = 16; break;
+            case "chen_cheer":           chen_hit_ratio = 0.40; chen_count = 24;
+                                        chen_col = make_color_rgb(255, 180, 210); break;
+            case "chen_galaxy":          chen_hit_ratio = 0.45; chen_count = 20; break;
+            case "chen_constellation":   chen_hit_ratio = 0.45; chen_count = 12; break;
+            case "chen_swap_deck":       chen_hit_ratio = 0.60; chen_count = 14; break;
+            case "chen_star_bath":       chen_hit_ratio = 0.50; chen_count = 16; break;
+            case "chen_star_descend":    chen_hit_ratio = 0.50; chen_count = 14; break;
+            case "chen_pluck_star":      chen_hit_ratio = 0.55; chen_count = 14; break;
+            case "chen_star_gift":       chen_hit_ratio = 0.62; chen_count = 10; break;
+            case "chen_star_letter":     chen_hit_ratio = 0.50; chen_count = 14; break;
+            case "chen_tomorrow":        chen_hit_ratio = 0.50; chen_count = 16; break;
+            case "chen_million_wishes":  chen_hit_ratio = 0.60; chen_count = 18; break;
+        }
+
+        if (chen_hit_ratio >= 0 && active_vfx.timer == floor(active_vfx.duration * chen_hit_ratio))
+        {
+            vfx_burst_glow(active_vfx.tx, active_vfx.ty - 20, chen_count * 2, chen_col);
+        }
+
+        // 演出过程中沿途持续撒发光粒子
+        if (active_vfx.timer mod 4 == 0)
+        {
+            var chen_prog = clamp(active_vfx.timer / active_vfx.duration, 0, 1);
+            vfx_burst_glow(lerp(active_vfx.sx, active_vfx.tx, chen_prog),
+                lerp(active_vfx.sy, active_vfx.ty, chen_prog) - 40, 3, chen_col);
+        }
+    }
+
     // 风刃特效：沿路径发射风粒子
     if (active_vfx.kind == "wind_blade")
     {
@@ -215,7 +421,175 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
             vfx_burst_explosion(active_vfx.tx, active_vfx.ty, 10, "fire");
         }
     }
+
+    // 火球·扩散：熔核爆开时地面火星四散
+    if (active_vfx.kind == "fireball_aoe")
+    {
+        var aoe_hit_frame = floor(active_vfx.duration * 0.28);
+        if (active_vfx.timer == aoe_hit_frame)
+        {
+            vfx_burst_explosion(active_vfx.tx, active_vfx.ty, 30, "fire");
+            vfx_burst_glow(active_vfx.tx, active_vfx.ty, 16, c_orange);
+            vfx_burst_fire(active_vfx.tx, active_vfx.ty + 26, 10, 1.2);
+            vfx_do_screen_shake(9, 12);
+        }
+        if (active_vfx.timer == aoe_hit_frame + 6)
+        {
+            vfx_burst_explosion(active_vfx.tx, active_vfx.ty, 14, "fire");
+        }
+    }
+
+    // 地岳·镇垒：石脊拔起扬尘（无伤害技能，不震屏）
+    if (active_vfx.kind == "rock_bastion")
+    {
+        var bastion_dust_frame = floor(active_vfx.duration * 0.22);
+        var bastion_land_frame = floor(active_vfx.duration * 0.45);
+        if (active_vfx.timer == bastion_dust_frame)
+        {
+            for (var bastion_pi = 0; bastion_pi < 3; bastion_pi++)
+            {
+                var bastion_px = active_vfx.tx + (bastion_pi - 1) * 44;
+                vfx_burst_explosion(bastion_px, active_vfx.ty + 34, 8, "rock");
+                vfx_burst_glow(bastion_px, active_vfx.ty + 30, 4, make_color_rgb(220, 190, 130));
+            }
+        }
+        if (active_vfx.timer == bastion_land_frame)
+        {
+            vfx_burst_glow(active_vfx.tx, active_vfx.ty + 30, 12, make_color_rgb(240, 205, 130));
+        }
+    }
+
+    // 炎息：飞行拖尾、命中核爆与蘑菇云升腾的火星
+    if (active_vfx.kind == "forbidden_solar_breath")
+    {
+        var solar_duration = max(1, active_vfx.duration);
+        var solar_charge_end = floor(solar_duration * 0.12);
+        var solar_hit_frame = floor(solar_duration * 0.56);
+        var solar_cloud_start = floor(solar_duration * 0.60);
+
+        // 蓄力：旋涡不断吸聚火星
+        if (active_vfx.timer < solar_charge_end && active_vfx.timer mod 3 == 0)
+        {
+            vfx_burst_glow(active_vfx.sx, active_vfx.sy, 2, make_color_rgb(255, 158, 56));
+        }
+
+        // 飞行：日核一路拖出火焰
+        if (active_vfx.timer >= solar_charge_end && active_vfx.timer < solar_hit_frame)
+        {
+            var solar_u = (active_vfx.timer - solar_charge_end) / max(1, solar_hit_frame - solar_charge_end);
+            var solar_ease = 1 - power(1 - solar_u, 2);
+            var solar_x = lerp(active_vfx.sx, active_vfx.tx, solar_ease);
+            var solar_y = lerp(active_vfx.sy, active_vfx.ty, solar_ease);
+            vfx_burst_fire(solar_x, solar_y, 5, 1.6 + solar_u);
+            if (active_vfx.timer mod 3 == 0)
+                vfx_burst_glow(solar_x, solar_y, 2, make_color_rgb(255, 168, 70));
+        }
+
+        // 命中：整屏震动 + 核爆火星
+        if (active_vfx.timer == solar_hit_frame)
+        {
+            vfx_burst_explosion(active_vfx.tx, active_vfx.ty, 110, "fire");
+            vfx_burst_glow(active_vfx.tx, active_vfx.ty, 55, c_yellow);
+            vfx_do_screen_shake(34, 26);
+        }
+        if (active_vfx.timer == solar_hit_frame + 4)
+        {
+            vfx_burst_explosion(active_vfx.tx, active_vfx.ty, 60, "fire");
+            vfx_do_screen_shake(20, 20);
+        }
+        if (active_vfx.timer == solar_hit_frame + 9)
+        {
+            vfx_burst_explosion(active_vfx.tx, active_vfx.ty, 34, "fire");
+            vfx_do_screen_shake(11, 14);
+        }
+
+        // 蘑菇云升腾：火星与余辉从云体向上飘，并向画面两侧扩散
+        if (active_vfx.timer >= solar_cloud_start && active_vfx.timer < solar_duration)
+        {
+            var solar_cloud_p = (active_vfx.timer - solar_cloud_start) / max(1, solar_duration - solar_cloud_start);
+            if (active_vfx.timer mod 2 == 0)
+            {
+                vfx_burst_fire(active_vfx.tx + random_range(-360, 360),
+                    active_vfx.ty + random_range(-160, 60), 3, 1.2 + solar_cloud_p * 1.8);
+            }
+            if (active_vfx.timer mod 4 == 0)
+            {
+                vfx_burst_glow(active_vfx.tx + random_range(-320, 320),
+                    active_vfx.ty + random_range(-120, 50), 2, make_color_rgb(255, 146, 48));
+            }
+        }
+    }
+
+    // 寒灾：三段阵风扫场、冰脊扎地的震动与冰屑
+    if (active_vfx.kind == "forbidden_blizzard")
+    {
+        var blizzard_duration = max(1, active_vfx.duration);
+        var blizzard_gust_1 = floor(blizzard_duration * 0.30);
+        var blizzard_gust_2 = floor(blizzard_duration * 0.53);
+        var blizzard_gust_3 = floor(blizzard_duration * 0.74);
+        var blizzard_ice_frame = floor(blizzard_duration * 0.34);
+
+        // 阵风前沿扑过来时，屏幕跟着抖一下
+        if (active_vfx.timer == blizzard_gust_1) vfx_do_screen_shake(7, 10);
+        if (active_vfx.timer == blizzard_gust_2) vfx_do_screen_shake(9, 12);
+        if (active_vfx.timer == blizzard_gust_3) vfx_do_screen_shake(12, 16);
+
+        // 冰脊拔起：重震 + 沿地面炸开冰屑
+        if (active_vfx.timer == blizzard_ice_frame)
+        {
+            vfx_do_screen_shake(14, 18);
+            for (var blizzard_ice_i = 0; blizzard_ice_i < 11; blizzard_ice_i++)
+            {
+                vfx_burst_ice(room_width * (blizzard_ice_i + 0.5) / 11, room_height * 0.94, 8);
+            }
+        }
+
+        // 三次阵风期间持续扫出风刃雪流
+        var blizzard_blowing = false;
+        if (active_vfx.timer >= blizzard_gust_1 - 6 && active_vfx.timer < blizzard_gust_1 + 26) blizzard_blowing = true;
+        if (active_vfx.timer >= blizzard_gust_2 - 6 && active_vfx.timer < blizzard_gust_2 + 26) blizzard_blowing = true;
+        if (active_vfx.timer >= blizzard_gust_3 - 6 && active_vfx.timer < blizzard_gust_3 + 30) blizzard_blowing = true;
+
+        if (blizzard_blowing && active_vfx.timer mod 2 == 0)
+        {
+            vfx_burst_wind(random_range(0, room_width * 0.55),
+                random_range(room_height * 0.18, room_height * 0.86), 4, 16, 5);
+        }
+
+        // 白雾已经铺到接近全白时才切换背景，硬切被白雾盖住
+        if (!active_vfx.bg_switched && active_vfx.timer >= floor(blizzard_duration * 0.92))
+        {
+            apply_blizzard_background();
+            active_vfx.bg_switched = true;
+        }
+    }
     
+    // 明日视界：星点汇聚的微光
+    if (active_vfx.kind == "tomorrow_vision")
+    {
+        if (active_vfx.timer mod 6 == 0)
+        {
+            vfx_burst_glow(active_vfx.tx + random_range(-90, 90),
+                active_vfx.ty - 30 + random_range(-60, 30), 3, make_color_rgb(170, 205, 255));
+        }
+    }
+
+    // 风刃抽取：风羽飞入时的风丝
+    if (active_vfx.kind == "wind_draw")
+    {
+        if (fx_t < 0.8 && active_vfx.timer mod 3 == 0)
+        {
+            var wind_draw_x = lerp(room_width * 0.12, active_vfx.tx, fx_t);
+            var wind_draw_y = lerp(room_height * 0.88, active_vfx.ty - 18, fx_t);
+            var wind_draw_dir = point_direction(wind_draw_x, wind_draw_y, active_vfx.tx, active_vfx.ty - 18);
+            vfx_burst_wind(wind_draw_x, wind_draw_y, 3, wind_draw_dir, 4);
+        }
+        if (active_vfx.timer == floor(active_vfx.duration * 0.86))
+        {
+            vfx_burst_wind(active_vfx.tx, active_vfx.ty - 18, 18, 0, 6);
+        }
+    }
+
     // 超级火球（终极加强！+ 合成火球分步演出）
     if (active_vfx.kind == "super_fireball")
     {
@@ -423,7 +797,7 @@ if (pile_view_active)
         pile_view_scroll = min(max(0, total_rows - visible_rows), pile_view_scroll + 1);
     }
 
-    if (mouse_check_button_pressed(mb_left))
+    if (mouse_check_button_pressed(mb_left) && !dbg_ui_hover)
     {
         if (mx >= room_width * 0.42 && mx <= room_width * 0.58
         && my >= room_height * 0.88 && my <= room_height * 0.96)
@@ -452,7 +826,7 @@ if (discard_choice_active)
         }
     }
 
-    if (mouse_check_button_pressed(mb_left))
+    if (mouse_check_button_pressed(mb_left) && !dbg_ui_hover)
     {
         if (mx >= discard_choice_x1 && mx <= discard_choice_x2
         && my >= discard_choice_y1 && my <= discard_choice_y2)
@@ -516,7 +890,7 @@ if (scry_active)
         }
     }
 
-    if (mouse_check_button_pressed(mb_left))
+    if (mouse_check_button_pressed(mb_left) && !dbg_ui_hover)
     {
         if (mx >= scry_confirm_x1 && mx <= scry_confirm_x2
         && my >= scry_confirm_y1 && my <= scry_confirm_y2)
@@ -601,7 +975,7 @@ if (scry_active)
 // ---------------------------------
 if (turn_state == "reward")
 {
-    if (mouse_check_button_pressed(mb_left))
+    if (mouse_check_button_pressed(mb_left) && !dbg_ui_hover)
     {
         for (var wi = 0; wi < array_length(reward_options); wi++)
         {
@@ -628,7 +1002,7 @@ if (turn_state == "reward")
 // ---------------------------------
 if (discover_active)
 {
-    if (mouse_check_button_pressed(mb_left))
+    if (mouse_check_button_pressed(mb_left) && !dbg_ui_hover)
     {
         for (var di = 0; di < array_length(discover_options); di++)
         {
@@ -668,7 +1042,7 @@ if (selection_active)
         }
     }
 }
-if (selection_active && mouse_check_button_pressed(mb_left))
+if (selection_active && mouse_check_button_pressed(mb_left) && !dbg_ui_hover)
 {
     if (mx >= end_button_x1 && mx <= end_button_x2
     &&  my >= end_button_y1 && my <= end_button_y2)
@@ -793,9 +1167,23 @@ for (var ri = 0; ri < array_length(global.encounter.reinf); ri++)
     }
 }
 
-// 禁咒风暴：每个新玩家回合开始时，伤害提高10点并再次轰击所有敌人。
+// 禁咒风暴：每个新玩家回合开始时提升一级并再次轰击所有敌人。
 if (forbidden_storm_active)
 {
+    var forbidden_storm_prev_level = forbidden_storm_level;
+    forbidden_storm_level = min(3, forbidden_storm_level + 1);
+
+    // 每个回合开始都在敌方场地中央掀起一次风柱演出
+    forbidden_storm_pulse = 72;
+    vfx_do_screen_shake(4 + forbidden_storm_level * 4, 15 + forbidden_storm_level * 4);
+    vfx_burst_wind(room_width * 0.70, room_height * 0.66,
+        10 * forbidden_storm_level, 0, 6);
+    if (forbidden_storm_level > forbidden_storm_prev_level)
+    {
+        vfx_burst_glow(room_width * 0.70, room_height * 0.60,
+            16 * forbidden_storm_level, make_color_rgb(180, 225, 235));
+    }
+
     forbidden_storm_damage += 10;
     var forbidden_storm_round_targets = copy_array(enemies);
     for (var fsr = 0; fsr < array_length(forbidden_storm_round_targets); fsr++)
@@ -862,17 +1250,26 @@ if (instance_exists(char_4)) clear_status(char_4, StatusType.ROCK_WALL);
 rock_wall_ready = false;
 
 // 新回合：星光可以再次使用；星印持续两个敌方回合。
+turn_serial++;
+next_card_discount = 0;
 if (instance_exists(char_2))
 {
     char_2.starlight_used = false;
     if (char_2.enemy_debuff_turns > 0) char_2.enemy_debuff_turns--;
 
-    // 炫技：若上一个敌方回合没有受到伤害，额外获得3点护甲。
+    // 炫技：若上一个敌方回合没有受到伤害，本场战斗中本牌获得的护甲提高3点。
     if (char_2.showmanship_active)
     {
-        if (!char_2.showmanship_hit) add_armor(char_2, ArmorType.GENERAL, 3);
+        if (!char_2.showmanship_hit) char_2.showmanship_bonus += 3;
         char_2.showmanship_active = false;
         char_2.showmanship_hit = false;
+    }
+
+    // 参商：标记只持续两回合
+    if (char_2.retreat_mark_turns > 0)
+    {
+        char_2.retreat_mark_turns--;
+        if (char_2.retreat_mark_turns <= 0) char_2.retreat_mark_target = noone;
     }
 }
 
@@ -1058,7 +1455,7 @@ if (turn_state == "player" && !selection_active && !hand_collapsed && drag_card 
 // 牌堆图标可在玩家回合外查看；打开后本帧不再处理其他点击。
 if (!pile_view_active && !selection_active && !discover_active
 && !scry_active && !discard_choice_active
-&& mouse_check_button_pressed(mb_left))
+&& mouse_check_button_pressed(mb_left) && !dbg_ui_hover)
 {
     if (mx >= deck_pile_x - 48 && mx <= deck_pile_x + 48
     && my >= deck_pile_y - 62 && my <= deck_pile_y + 62)
@@ -1079,7 +1476,7 @@ if (!pile_view_active && !selection_active && !discover_active
 // ---------------------------------
 
 
-    if (turn_state == "player" && !selection_was_active && !selection_active && mouse_check_button_pressed(mb_left))
+    if (turn_state == "player" && !selection_was_active && !selection_active && mouse_check_button_pressed(mb_left) && !dbg_ui_hover)
 {
     // 点击两叠牌，查看其中的内容。
 if (mx >= deck_pile_x - 48 && mx <= deck_pile_x + 48
@@ -1138,6 +1535,13 @@ else if (mx >= button_x1 && mx <= button_x2
     }
 }
 }
+    // 右下角按钮：收起手牌（手牌已收起时，点右下角任意位置都能展开）
+    else if (!hand_collapsed
+    && mx >= hand_toggle_x1 && mx <= hand_toggle_x2
+    && my >= hand_toggle_y1 && my <= hand_toggle_y2)
+    {
+        hand_collapsed = true;
+    }
     // 收起或展开手牌
     else if (hand_collapsed)
     {
@@ -1322,7 +1726,7 @@ if (can_play && released_card.card_id == 46)
 if (can_play)
 {
         var released_id = released_card.card_id;
-        var cost = card_current_cost(released_card) + first_cost_up;
+        var cost = max(card_current_cost(released_card) + first_cost_up - next_card_discount, 0);
         var printed_star_cost = card_star_cost(released_id);
         var shortage = max(cost - energy, 0);
         var can_convert_star = card_uses_starlight(released_id)
@@ -1360,6 +1764,7 @@ if (!can_play)
 else
 {
     energy -= min(energy, cost);
+    next_card_discount = 0;
     if (total_star_pay > 0) char_2.starlight -= total_star_pay;
     if (star_conversion > 0 && !char_2.starlight_unlimited) char_2.starlight_used = true;
 	first_cost_up = 0;   // 本回合使用的第一张牌已经用掉了这个费用加成
@@ -1493,6 +1898,9 @@ if (ctype == CardType.SKILL && char_is_alive(card_owner) && get_status(card_owne
     repeat_n = 2;
 }
 
+// 冰寒·霜索：稍后选择霜落时，以拖拽指向的敌人作为冻结目标
+if (released_id == 33) frost_chain_hit = hit_enemy;
+
 repeat (repeat_n)
 {
     card_play_effects(released_card, effect_target, hit_enemy);
@@ -1591,11 +1999,29 @@ if (ctype == CardType.ATTACK && char_is_alive(char_2) && char_2.star_bond_active
     bond_shot.damage_type = DamageType.MAGIC;
 }
 
-// 参商：尘使用攻击牌后，令标记目标退至后场。
+// 参商：尘使用攻击牌后，令标记目标退至后场（标记持续两回合）。
 if (ctype == CardType.ATTACK && released_id >= 101 && released_id <= 200
-&& instance_exists(char_2.retreat_mark_target))
+&& instance_exists(char_2.retreat_mark_target) && char_2.retreat_mark_turns > 0)
 {
     send_enemy_to_back(char_2.retreat_mark_target);
+}
+
+// 为一万个心愿摘下星星：使用本回合抽到的牌后，把那张牌置入手牌。
+if (wish_return_armed && released_id != 162
+&& variable_instance_exists(released_card, "drawn_turn")
+&& released_card.drawn_turn == turn_serial)
+{
+    wish_return_armed = false;
+    if (array_length(hand) < max_hand_size)
+    {
+        var wish_card = card_spawn_from_entry(wish_return_entry, room_width * 0.5, room_height - 115);
+        wish_card.is_dealing = true;
+        hand[array_length(hand)] = wish_card;
+    }
+    else
+    {
+        discard_pile[array_length(discard_pile)] = wish_return_entry;
+    }
 }
 
 // 星灭：使用后自身费用提高1点，并保存在弃牌堆记录中。

@@ -4,7 +4,7 @@ hp = 40;
 
 // 血条尺寸
 hp_bar_width = 150;
-hp_bar_height = 16;
+hp_bar_height = 20;
 
 // 血条位于角色下方的距离
 hp_bar_offset_y = 50;

@@ -1,8 +1,8 @@
 /// obj_character_2 - Create
 event_inherited();
 
-max_hp = 50;   // 想要不同血量就改这里
-hp = 50;
+max_hp = 45;   // 想要不同血量就改这里
+hp = 45;
 
 
 
@@ -18,6 +18,8 @@ enemy_damage_reduction = 3;
 enemy_damage_taken_bonus = 4;
 showmanship_active = false;
 showmanship_hit = false;
+showmanship_bonus = 0;      // 炫技：本场战斗中每次成功额外提高的护甲
+retreat_mark_turns = 0;     // 参商：标记剩余回合
 next_attack_bonus = 0;
 purple_star = false;
 star_damage_bonus_active = false;

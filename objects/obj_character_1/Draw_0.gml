@@ -28,44 +28,85 @@ var _friendship_draw_half = function(_front, _active, _clock, _origin_x, _origin
         make_color_rgb(126,190,232),make_color_rgb(151,207,164)];
     var _lights = [make_color_rgb(255,226,237),make_color_rgb(255,241,211),
         make_color_rgb(226,246,255),make_color_rgb(232,251,230)];
+    var _tilts = [16, -22, 9];
 
-    // 三道横向椭圆光带，各自反向/错速旋转；按深度拆分前后半圈。
+    // 三道倾角各不相同的椭圆光带，像陀螺仪一样套在躯干上；按深度拆分前后半圈，近处粗而亮。
     for (var _layer = 0; _layer < 3; _layer++)
     {
         var _rot = _clock * (58 + _layer * 9) * (_layer == 1 ? -1 : 1) + _layer * 47;
-        var _valid = false;
+        var _ct = dcos(_tilts[_layer]);
+        var _st = dsin(_tilts[_layer]);
+        var _rx_l = _rx + _layer * 8;
+        var _ry_l = _ry + _layer * 4;
         var _px = 0, _py = 0;
+        var _pfront = false;
+
         for (var _n = 0; _n <= 120; _n++)
         {
             var _a = _rot + _n * 3;
-            var _is_front = sin(degtorad(_a)) < 0;
-            var _nx = _cx + lengthdir_x(_rx + _layer * 8, _a);
-            var _ny = _cy + lengthdir_y(_ry + _layer * 4, _a);
-            if (_is_front == _front)
+            var _bx = lengthdir_x(_rx_l, _a);
+            var _by = lengthdir_y(_ry_l, _a);
+            var _nx = _cx + _bx * _ct - _by * _st;
+            var _ny = _cy + _bx * _st + _by * _ct;
+
+            if (_n > 0)
             {
-                if (_valid)
+                var _cfront = (_ny >= _cy);
+
+                if (_pfront == _cfront)
                 {
-                    draw_set_alpha(_front ? 0.82 : 0.38);
-                    draw_set_color(_colors[_layer]);
-                    draw_line_width(_px,_py,_nx,_ny,3.4 + _layer * 1.15);
-                    draw_set_alpha(_front ? 0.9 : 0.5);
-                    draw_set_color(_lights[_layer]);
-                    draw_line_width(_px,_py,_nx,_ny,0.75);
+                    if (_cfront == _front)
+                    {
+                        // 用线段两端的平均高度算远近，避免逐段跳变导致边缘闪烁
+                        var _near = clamp((((_py + _ny) * 0.5) - _cy) / _ry_l * 0.5 + 0.5, 0, 1);
+                        var _lw = (3.2 + _layer * 1.05) * (0.62 + 0.55 * _near);
+
+                        // 宽而淡的外发光，柔化线边
+                        draw_set_alpha(_front ? (0.08 + 0.08 * _near) : (0.06 + 0.06 * _near));
+                        draw_set_color(_colors[_layer]);
+                        draw_line_width(_px, _py, _nx, _ny, _lw * 2.4);
+
+                        // 前后两半只拉开少量明暗，避免交界处像换了一种颜色
+                        draw_set_alpha(_front ? (0.40 + 0.34 * _near) : (0.30 + 0.24 * _near));
+                        draw_set_color(_colors[_layer]);
+                        draw_line_width(_px, _py, _nx, _ny, _lw);
+
+                        draw_set_alpha(_front ? (0.34 + 0.26 * _near) : (0.24 + 0.18 * _near));
+                        draw_set_color(_lights[_layer]);
+                        draw_line_width(_px, _py, _nx, _ny, max(0.9, _lw * 0.24));
+                    }
                 }
-                _px = _nx; _py = _ny; _valid = true;
+                else
+                {
+                    // 跨过中心线的线段在前后两层各补一笔，保证环是连续的，不再出现断层
+                    draw_set_alpha(_front ? 0.55 : 0.40);
+                    draw_set_color(_colors[_layer]);
+                    draw_line_width(_px, _py, _nx, _ny, (3.2 + _layer * 1.05) * 0.85);
+                    draw_set_alpha(_front ? 0.42 : 0.30);
+                    draw_set_color(_lights[_layer]);
+                    draw_line_width(_px, _py, _nx, _ny, 0.9);
+                }
             }
-            else _valid = false;
+
+            _px = _nx;
+            _py = _ny;
+            _pfront = (_ny >= _cy);
         }
     }
 
-    // 四枚不同元素印记持续绕行，轨迹与光带保持同一前后遮挡规则。
+    // 四枚不同元素印记持续绕行（走第一道光带的倾斜轨道），近大远小。
+    var _m_ct = dcos(_tilts[0]);
+    var _m_st = dsin(_tilts[0]);
     for (var _i = 0; _i < 4; _i++)
     {
         var _a2 = _clock * (72 + _i * 7) * (_i mod 2 == 0 ? 1 : -1) + _i * 90;
-        if ((sin(degtorad(_a2)) < 0) != _front) continue;
-        var _sx = _cx + lengthdir_x(_rx, _a2);
-        var _sy = _cy + lengthdir_y(_ry, _a2);
-        var _size = 7.2 + sin(_clock * 2.1 + _i * 1.4) * 1.2;
+        var _mx = lengthdir_x(_rx, _a2);
+        var _my = lengthdir_y(_ry, _a2);
+        var _sx = _cx + _mx * _m_ct - _my * _m_st;
+        var _sy = _cy + _mx * _m_st + _my * _m_ct;
+        var _d2 = clamp((_sy - _cy) / _ry, -1, 1);
+        if ((_d2 > 0) != _front) continue;
+        var _size = (7.2 + sin(_clock * 2.1 + _i * 1.4) * 1.2) * (0.7 + 0.6 * (0.5 + 0.5 * _d2));
         draw_set_alpha(_front ? 0.96 : 0.58);
         draw_set_color(_colors[_i]);
         draw_circle(_sx,_sy,_size * 2.1,false);
@@ -100,150 +141,91 @@ var _friendship_draw_half = function(_front, _active, _clock, _origin_x, _origin
     draw_set_color(c_white);
 };
 
+// 元素共鸣的常驻灵体：和友谊的球、环一样分前后两层，转到身后的会被苏灵兮遮挡。
+var _res_entry = noone;
+if (instance_exists(obj_hand_controller) && is_array(obj_hand_controller.state_card_vfx))
+{
+    for (var _r = 0; _r < array_length(obj_hand_controller.state_card_vfx); _r++)
+    {
+        var _r_item = obj_hand_controller.state_card_vfx[_r];
+        if (_r_item.owner == id && _r_item.card_id == 7) { _res_entry = _r_item; break; }
+    }
+}
+var _res_pulse = 0;
+if (_res_entry != noone)
+{
+    _res_pulse = (_res_entry.pulse > 0) ? (_res_entry.pulse / 18) * _res_entry.pulse_strength : 0;
+    fx_resonance_spirits(x, y, _res_entry.timer * 0.4, _res_pulse, 1, false);
+}
+
+// 风息庭的贴身风环：和友谊一样分前后两层，绕到身后的部分会被苏灵兮挡住。
+var _garden_entry = noone;
+if (instance_exists(obj_hand_controller) && is_array(obj_hand_controller.state_card_vfx))
+{
+    for (var _g = 0; _g < array_length(obj_hand_controller.state_card_vfx); _g++)
+    {
+        var _g_item = obj_hand_controller.state_card_vfx[_g];
+        if (_g_item.owner == id && _g_item.card_id == 44) { _garden_entry = _g_item; break; }
+    }
+}
+var _garden_y = min(y + 150, room_height - 330);
+var _garden_pulse = 0;
+if (_garden_entry != noone)
+{
+    _garden_pulse = (_garden_entry.pulse > 0) ? (_garden_entry.pulse / 18) * _garden_entry.pulse_strength : 0;
+}
+
+// 狂风·流羽：飘荡的风刃羽毛同样分前后两层，主要铺在身体周围的空气和地面上。
+var _feather_on = instance_exists(obj_hand_controller)
+    && variable_instance_exists(obj_hand_controller, "wind_feather_active")
+    && obj_hand_controller.wind_feather_active;
+var _feather_clock = current_time * 0.0009;
+
 // 背半圈在人物之前绘制，角色精灵会自然遮挡它。
+if (_garden_entry != noone)
+    fx_wind_garden(x, _garden_y, _garden_entry.timer / 60, 1, _garden_pulse, 0.7, 1);
+if (_feather_on)
+    fx_wind_feathers(x, y, _feather_clock, false, 0.95);
+
+// 友谊的背半圈
 _friendship_draw_half(false, _friendship_on, _friendship_clock, x, y);
 // 绘制角色本身
 draw_self();
 // 前半圈最后绘制，呈现在衣服前方。
 _friendship_draw_half(true, _friendship_on, _friendship_clock, x, y);
+if (_res_entry != noone)
+{
+    fx_resonance_spirits(x, y, _res_entry.timer * 0.4, _res_pulse, 1, true);
+}
+if (_garden_entry != noone)
+    fx_wind_garden(x, _garden_y, _garden_entry.timer / 60, 1, _garden_pulse, 0.7, 2);
+if (_feather_on)
+    fx_wind_feathers(x, y, _feather_clock, true, 1);
 
 // 血条的位置
-var bar_x = x - hp_bar_width * 0.5;
-var bar_y = y + hp_bar_offset_y+60;
+var bar_w = hp_bar_width;
+var bar_h = hp_bar_height;
+var bar_x = x - bar_w * 0.5;
+var bar_y = y + hp_bar_offset_y + 60;
 
-// 血条背景（深灰色）
-draw_set_color(make_color_rgb(55, 55, 55));
-draw_rectangle(
-    bar_x,
-    bar_y,
-    bar_x + hp_bar_width,
-    bar_y + hp_bar_height,
-    false
-);
+// 掉血残影：平滑跟随当前生命
+if (!variable_instance_exists(id, "hp_shown")) hp_shown = hp;
+hp_shown = lerp(hp_shown, hp, 0.14);
+if (abs(hp_shown - hp) < 0.5) hp_shown = hp;
 
-// 计算剩余生命值比例，避免出现负数或超过上限
-var hp_ratio = clamp(hp / max_hp, 0, 1);
+// 血条与数字
+ui_hp_bar(bar_x, bar_y, bar_w, bar_h, clamp(hp / max_hp, 0, 1), clamp(hp_shown / max_hp, 0, 1));
+ui_hp_text(x, bar_y + bar_h * 0.5, hp, max_hp);
 
-// 绘制当前生命值（红色）
-draw_set_color(make_color_rgb(220, 45, 45));
+// 护甲：血条下方的一排徽章（通用 / 物理 / 魔法）
+var chip_h = hp_bar_height;
+var chip_y = bar_y + bar_h + 8;
+var permanent_armor = variable_instance_exists(id, "armor_general_permanent") ? armor_general_permanent : 0;
+var has_armor = ui_armor_row(bar_x, chip_y, chip_h, armor_general + permanent_armor, armor_physical, armor_magic);
 
-if (hp_ratio > 0)
-{
-    draw_rectangle(
-        bar_x,
-        bar_y,
-        bar_x + hp_bar_width * hp_ratio,
-        bar_y + hp_bar_height,
-        false
-    );
-}
-
-// 绘制血条边框（白色）
-draw_set_color(c_white);
-draw_rectangle(
-    bar_x,
-    bar_y,
-    bar_x + hp_bar_width,
-    bar_y + hp_bar_height,
-    true
-);
-
-// 在血条中央绘制生命值数字
-draw_set_halign(fa_center);
-draw_set_valign(fa_middle);
-
-draw_text(
-    x,
-    bar_y + hp_bar_height * 0.5,
-    string(hp) + "/" + string(max_hp)
-);
-
-// 恢复文字对齐设置
-draw_set_halign(fa_left);
-draw_set_valign(fa_top);
-
-// ----------------// ---------------------------------
-// 护甲条：血条下方，三种护甲共用一条
-// ---------------------------------
-var total_armor = armor_general + armor_physical + armor_magic;
-
-// 没有任何护甲就不显示
-if (total_armor > 0)
-{
-    var ab_y = bar_y + hp_bar_height + 4;   // 血条下方留 4 像素
-    var ab_h = hp_bar_height;               // 和血条一样粗
-
-    // 背景
-    draw_set_color(make_color_rgb(55, 55, 55));
-    draw_rectangle(
-        bar_x, ab_y,
-        bar_x + hp_bar_width, ab_y + ab_h,
-        false
-    );
-
-    // 从左到右：通用（白）→ 物理（黄）→ 魔法（紫）
-    var armor_values = [armor_general, armor_physical, armor_magic];
-    var armor_colors = [
-        c_white,
-        make_color_rgb(240, 200, 60),
-        make_color_rgb(160, 90, 220)
-    ];
-
-    // 数字颜色：白、黄底用黑字，紫底用白字
-    var armor_text_colors = [c_black, c_black, c_white];
-
-    var seg_x = bar_x;
-
-    draw_set_halign(fa_center);
-    draw_set_valign(fa_middle);
-
-    for (var n = 0; n < 3; n++)
-    {
-        // 没有这种护甲就不画对应颜色，也不写数字
-        if (armor_values[n] <= 0) continue;
-
-        // 按占总护甲的比例分配宽度
-        var seg_w = hp_bar_width * armor_values[n] / total_armor;
-
-        draw_set_color(armor_colors[n]);
-        draw_rectangle(
-            round(seg_x), ab_y,
-            round(seg_x + seg_w), ab_y + ab_h,
-            false
-        );
-
-        // 这一段正中间显示这种护甲的数值
-        draw_set_color(armor_text_colors[n]);
-        draw_text(
-            seg_x + seg_w * 0.5,
-            ab_y + ab_h * 0.5,
-            string(armor_values[n])
-        );
-
-        seg_x += seg_w;
-    }
-
-    // 边框
-    draw_set_color(c_dkgray);
-    draw_rectangle(
-        bar_x, ab_y,
-        bar_x + hp_bar_width, ab_y + ab_h,
-        true
-    );
-
-    // 恢复默认设置
-    draw_set_halign(fa_left);
-    draw_set_valign(fa_top);
-    draw_set_color(c_white);
-}
-// 状态图标：放在血条下方；护甲条显示时放在护甲条下方
-var status_y = bar_y + hp_bar_height + 4;
-
-if (total_armor > 0)
-{
-    status_y += hp_bar_height + 4;
-}
+// 状态图标：护甲徽章显示时放在它下面
+var status_y = has_armor ? chip_y + chip_h + 7 : chip_y;
 
 draw_status_icons(id, bar_x, status_y);
 // 倒计时图标显示在状态图标的下一行
-draw_countdown_icons(id == obj_hand_controller.char_1 ? 1 : (id == obj_hand_controller.char_2 ? 2 : (id == obj_hand_controller.char_3 ? 3 : 4)), bar_x, status_y + 30);
+draw_countdown_icons(id == obj_hand_controller.char_1 ? 1 : (id == obj_hand_controller.char_2 ? 2 : (id == obj_hand_controller.char_3 ? 3 : 4)), bar_x, status_y + 34);

@@ -11,7 +11,8 @@ enum MonsterId
     INK_PIG,    // 墨灵·猪
     INK_FISH,   // 墨灵·鱼
     INK_WOLF,   // 墨灵·狼
-    INK_FROG    // 墨灵·蛙
+    INK_FROG,   // 墨灵·蛙
+    DUMMY       // 木桩Boss（测试用，不会行动）
 }
 
 // 意图图标类型
@@ -68,6 +69,7 @@ function monster_name(_id)
         case MonsterId.INK_FISH: return "墨灵·鱼";
         case MonsterId.INK_WOLF: return "墨灵·狼";
         case MonsterId.INK_FROG: return "墨灵·蛙";
+        case MonsterId.DUMMY:    return "木桩Boss";
     }
 
     return "";
@@ -86,6 +88,8 @@ function monster_sprite(_id)
         case MonsterId.INK_FISH: return spr_ink_fish;
         case MonsterId.INK_WOLF: return spr_ink_wolf;
         case MonsterId.INK_FROG: return spr_ink_frog;
+        // 木桩的外观在 Draw 里用代码画，这里只借一个精灵提供碰撞范围
+        case MonsterId.DUMMY:    return spr_monster_stone;
     }
 
     return -1;
@@ -104,6 +108,7 @@ function monster_max_hp(_id)
         case MonsterId.INK_FISH: return 30;
         case MonsterId.INK_WOLF: return 28;
         case MonsterId.INK_FROG: return 32;
+        case MonsterId.DUMMY:    return 9999;
     }
 
     return 20;
@@ -249,6 +254,10 @@ function monster_cycle(_id)
                     parts: [ { kind: ActKind.COST_UP, amount: 1 } ]
                 }
             ];
+
+        // 木桩Boss：永远什么也不做
+        case MonsterId.DUMMY:
+            return [ act_idle() ];
     }
 
     return [ act_idle() ];
@@ -557,7 +566,23 @@ function monster_intent_detail(_e, _act)
     return s;
 }
 
-// 在怪物头顶画意图：图标 + 数字
+// 意图外环的颜色：按行动类型区分
+function intent_ring_color(_icon)
+{
+    switch (_icon)
+    {
+        case IntentIcon.PHYS:      return make_color_rgb(226, 72, 92);
+        case IntentIcon.MAGIC:     return make_color_rgb(64, 170, 246);
+        case IntentIcon.PHYS_AOE:  return make_color_rgb(244, 150, 60);
+        case IntentIcon.MAGIC_AOE: return make_color_rgb(172, 128, 236);
+        case IntentIcon.DEBUFF:    return make_color_rgb(150, 92, 204);
+        case IntentIcon.BUFF:      return make_color_rgb(88, 198, 134);
+    }
+
+    return UI_LINE;
+}
+
+// 在怪物头顶画意图：浅色圆章 + 图标 + 数字
 function draw_monster_intent(_e)
 {
     if (!variable_instance_exists(_e, "cycle")) return;
@@ -568,10 +593,24 @@ function draw_monster_intent(_e)
     var act = _e.cycle[_e.cycle_i];
     var r = monster_intent_rect(_e);
     var spr = intent_sprite(act.icon);
+    var rad = r[2] * 0.60;
+
+    // 圆章：投影 + 彩色外环 + 浅色底（意图图标是深色剪影，需要浅底才看得清）
+    draw_set_alpha(0.30);
+    draw_set_color(c_black);
+    draw_circle(r[0] + 1, r[1] + 3, rad + 3, false);
+    draw_set_alpha(1);
+
+    draw_set_color(intent_ring_color(act.icon));
+    draw_circle(r[0], r[1], rad + 3, false);
+    draw_set_color(make_color_rgb(240, 232, 212));
+    draw_circle(r[0], r[1], rad, false);
+    draw_set_color(make_color_rgb(255, 251, 240));
+    draw_circle(r[0], r[1], rad - 3, true);
 
     if (spr != -1)
     {
-        draw_node_sprite(spr, r[0], r[1], r[2], 1);
+        draw_node_sprite(spr, r[0], r[1], r[2] * 0.86, 1);
     }
 
     var num = monster_intent_number_text(_e, act);
@@ -581,17 +620,14 @@ function draw_monster_intent(_e)
 
     if (num != "")
     {
-        draw_set_color(c_black);
-        draw_text_transformed(r[0] + r[2] * 0.5 + 6, r[1] + 1, num, 1, 1, 0);
-
-        draw_set_color(c_white);
-        draw_text_transformed(r[0] + r[2] * 0.5 + 5, r[1], num, 1, 1, 0);
+        ui_text(r[0] + rad + 10, r[1], num, 0.9, UI_TEXT, UI_BG_DEEP, 1.8);
     }
     else if (spr == -1)
     {
-        // 空过：没有图标，显示省略号
-        draw_set_color(c_white);
-        draw_text(r[0] - 6, r[1], "…");
+        // 空过：没有图标，圆章里显示省略号
+        draw_set_halign(fa_center);
+        ui_text(r[0], r[1], "…", 1.0, make_color_rgb(120, 110, 96), c_white, 0);
+        draw_set_halign(fa_left);
     }
 
     draw_set_halign(fa_left);
@@ -626,16 +662,16 @@ function draw_monster_tooltip(_e, _mx, _my)
     var by2 = r[1] - r[2] * 0.5 - 10;
     var by1 = by2 - th - pad * 2;
 
-    draw_set_color(make_color_rgb(20, 24, 38));
-    draw_rectangle(bx1, by1, bx2, by2, false);
-
-    draw_set_color(make_color_rgb(150, 160, 195));
-    draw_rectangle(bx1, by1, bx2, by2, true);
+    ui_tooltip_box(bx1, by1, bx2, by2);
 
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
-    draw_set_color(c_white);
+    draw_set_color(UI_TEXT);
     draw_text_transformed(bx1 + pad, by1 + pad, txt, sc, sc, 0);
+
+    draw_set_color(c_white);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
 }
 
 // ---------- 遭遇（点普通战斗时随机触发其中一种）----------

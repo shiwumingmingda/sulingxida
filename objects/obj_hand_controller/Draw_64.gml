@@ -35,186 +35,65 @@ if (_shake_x != 0 || _shake_y != 0)
     matrix_set(matrix_world, matrix_multiply(_gui_matrix_before_shake, _gui_shake_matrix));
 }
 
-// 按钮颜色
-draw_set_color(make_color_rgb(45, 75, 110));
-draw_rectangle(
-    button_x1,
-    button_y1,
-    button_x2,
-    button_y2,
-    false
-);
+// ---------------------------------
+// 抽牌 / 结束回合按钮
+// ---------------------------------
+var hud_mx = device_mouse_x_to_gui(0);
+var hud_my = device_mouse_y_to_gui(0);
 
-// 按钮边框
-draw_set_color(make_color_rgb(130, 190, 240));
-draw_rectangle(
-    button_x1,
-    button_y1,
-    button_x2,
-    button_y2,
-    true
-);
+ui_button(button_x1, button_y1, button_x2, button_y2, "抽牌",
+    0, point_in_rectangle(hud_mx, hud_my, button_x1, button_y1, button_x2, button_y2), 1.15);
 
-// 按钮文字
-draw_set_color(c_white);
-draw_set_halign(fa_center);
-draw_set_valign(fa_middle);
+ui_button(end_button_x1, end_button_y1, end_button_x2, end_button_y2, "结束回合",
+    1, point_in_rectangle(hud_mx, hud_my, end_button_x1, end_button_y1, end_button_x2, end_button_y2), 1.15);
 
-draw_text(
-    (button_x1 + button_x2) * 0.5,
-    (button_y1 + button_y2) * 0.5,
-    "DRAW CARD"
-);
+// 右下角：收起 / 展开手牌
+ui_button(hand_toggle_x1, hand_toggle_y1, hand_toggle_x2, hand_toggle_y2,
+    hand_collapsed ? "展开手牌" : "收起手牌", hand_collapsed ? 4 : 3,
+    point_in_rectangle(hud_mx, hud_my, hand_toggle_x1, hand_toggle_y1, hand_toggle_x2, hand_toggle_y2), 0.85);
 
-// 恢复文字对齐方式
-draw_set_halign(fa_left);
-draw_set_valign(fa_top);
-draw_set_color(c_white);
-
-/// obj_hand_controller - Draw GUI
-
-// 左侧：抽牌按钮
-draw_set_color(make_color_rgb(45, 105, 170));
-draw_rectangle(
-    button_x1, button_y1,
-    button_x2, button_y2,
-    false
-);
-
-draw_set_color(c_white);
-draw_rectangle(
-    button_x1, button_y1,
-    button_x2, button_y2,
-    true
-);
-
-draw_set_halign(fa_center);
-draw_set_valign(fa_middle);
-
-draw_text(
-    (button_x1 + button_x2) * 0.5,
-    (button_y1 + button_y2) * 0.5,
-    "DRAW CARD"
-);
-
-// 右侧：回合结束按钮
-draw_set_color(make_color_rgb(170, 75, 55));
-draw_rectangle(
-    end_button_x1, end_button_y1,
-    end_button_x2, end_button_y2,
-    false
-);
-
-draw_set_color(c_white);
-draw_rectangle(
-    end_button_x1, end_button_y1,
-    end_button_x2, end_button_y2,
-    true
-);
-
-draw_text(
-    (end_button_x1 + end_button_x2) * 0.5,
-    (end_button_y1 + end_button_y2) * 0.5,
-    "END TURN"
-);
-
-// 恢复默认文字对齐
-draw_set_halign(fa_left);
-draw_set_valign(fa_top);
-
-// 保留原来的收起手牌提示
-if (hand_collapsed)
-{
-    draw_set_color(make_color_rgb(50, 75, 100));
-    draw_rectangle(
-        room_width - 155,
-        room_height - 155,
-        room_width - 20,
-        room_height - 20,
-        false
-    );
-
-    draw_set_color(c_white);
-    draw_text(
-        room_width - 145,
-        room_height - 145,
-        "CLICK TO OPEN"
-    );
-}
-else
-{
-    draw_set_color(c_white);
-    draw_text(
-        room_width - 155,
-        room_height - 145,
-        "COLLAPSE HAND"
-    );
-}
-
-// 左下方两叠可点击的牌。
-draw_set_halign(fa_center);
-draw_set_valign(fa_middle);
+// 左下方两叠可点击的牌：抽牌堆 / 弃牌堆
 var deck_count = array_length(deck) - deck_index;
 var discard_count = array_length(discard_pile);
 
-draw_set_color(make_color_rgb(35, 65, 105));
-draw_rectangle(deck_pile_x - 38, deck_pile_y - 54, deck_pile_x + 38, deck_pile_y + 54, false);
-draw_set_color(make_color_rgb(130, 190, 235));
-draw_rectangle(deck_pile_x - 38, deck_pile_y - 54, deck_pile_x + 38, deck_pile_y + 54, true);
-draw_set_color(c_white);
-draw_text(deck_pile_x, deck_pile_y - 7, "抽牌");
-draw_text(deck_pile_x, deck_pile_y + 17, string(deck_count));
+ui_pile(deck_pile_x, deck_pile_y, deck_count, 0,
+    point_in_rectangle(hud_mx, hud_my, deck_pile_x - 48, deck_pile_y - 62, deck_pile_x + 48, deck_pile_y + 62),
+    "抽牌堆");
 
-draw_set_color(make_color_rgb(90, 65, 65));
-draw_rectangle(discard_pile_x - 38, discard_pile_y - 54, discard_pile_x + 38, discard_pile_y + 54, false);
-draw_set_color(make_color_rgb(210, 155, 135));
-draw_rectangle(discard_pile_x - 38, discard_pile_y - 54, discard_pile_x + 38, discard_pile_y + 54, true);
-draw_set_color(c_white);
-draw_text(discard_pile_x, discard_pile_y - 7, "弃牌");
-draw_text(discard_pile_x, discard_pile_y + 17, string(discard_count));
-
-draw_set_halign(fa_left);
-draw_set_valign(fa_top);
+ui_pile(discard_pile_x, discard_pile_y, discard_count, 1,
+    point_in_rectangle(hud_mx, hud_my, discard_pile_x - 48, discard_pile_y - 62, discard_pile_x + 48, discard_pile_y + 62),
+    "弃牌堆");
 // ---------------------------------
-// 费用显示
+// 费用球
 // ---------------------------------
-draw_set_halign(fa_center);
-draw_set_valign(fa_middle);
-
-draw_set_color(make_color_rgb(40, 60, 110));
-draw_circle(energy_x, energy_y, 42, false);
-
-draw_set_color(make_color_rgb(120, 190, 255));
-draw_circle(energy_x, energy_y, 42, true);
-
-draw_set_color(c_white);
-draw_text_transformed(
-    energy_x, energy_y,
-    string(energy) + "/" + string(max_energy),
-    1.5, 1.5, 0
-);
-draw_text(energy_x, energy_y - 60, "费用");
+ui_energy_orb(energy_x, energy_y, energy, max_energy);
 
 // ---------------------------------
-// "费用不足"提示（最后 30 帧渐隐）
+// "费用不足"等提示（最后 30 帧渐隐）
 // ---------------------------------
 if (warning_timer > 0)
 {
-    draw_set_alpha(clamp(warning_timer / 30, 0, 1));
+    var warn_a = clamp(warning_timer / 30, 0, 1);
+    var warn_cx = room_width * 0.5;
+    var warn_cy = room_height * 0.55;
 
-    draw_set_color(c_black);
-    draw_text_transformed(
-        room_width * 0.5 + 2, room_height * 0.55 + 2,
-        warning_text, 2, 2, 0
-    );
+    draw_set_font(global.chinese_font);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
 
-    draw_set_color(make_color_rgb(255, 70, 70));
-    draw_text_transformed(
-        room_width * 0.5, room_height * 0.55,
-        warning_text, 2, 2, 0
-    );
+    var warn_w = string_width(warning_text) * 1.3 + 64;
 
+    draw_set_alpha(warn_a * 0.92);
+    ui_round_fill(warn_cx - warn_w * 0.5, warn_cy - 32, warn_cx + warn_w * 0.5, warn_cy + 32, 10,
+        make_color_rgb(78, 26, 34), UI_BG_DEEP);
+    draw_set_alpha(warn_a);
+    ui_round_line(warn_cx - warn_w * 0.5, warn_cy - 32, warn_cx + warn_w * 0.5, warn_cy + 32, 10, UI_HP);
     draw_set_alpha(1);
+
+    ui_text(warn_cx, warn_cy, warning_text, 1.3, make_color_rgb(255, 170, 170), UI_BG_DEEP, 2.2);
+
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
 }
 
 // 恢复默认设置
@@ -239,8 +118,11 @@ if (hover_card != noone && instance_exists(hover_card))
     var ph = preview_height;
 
     // 预览中心：在这张牌正上方，左右不超出屏幕
-    var cx = clamp(hc.rest_x, pw * 0.5, room_width - pw * 0.5);
-    var cy = max(hc.bbox_top - 15 - ph * 0.5, ph * 0.5 + 10);
+    var cx = clamp(hc.rest_x, pw * 0.5 + 16, room_width - pw * 0.5 - 16);
+    var cy = max(hc.bbox_top - 15 - ph * 0.5, ph * 0.5 + 24);
+
+    // 预览底板
+    ui_panel(cx - pw * 0.5 - 14, cy - ph * 0.5 - 14, cx + pw * 0.5 + 14, cy + ph * 0.5 + 14, 0.95);
 
     // 按精灵原点换算绘制位置
     var dx = cx - (sprite_get_width(spr)  * 0.5 - sprite_get_xoffset(spr)) * s;
@@ -250,7 +132,7 @@ if (hover_card != noone && instance_exists(hover_card))
 
     // 在大卡上画文字
     card_draw_text(hc, spr, dx, dy, s, s, 0);
-	card_draw_merge_frame(hc, spr, dx, dy, s, s, 0);
+    card_draw_merge_frame(hc, spr, dx, dy, s, s, 0);
 }
 
 // ---------------------------------
@@ -265,28 +147,23 @@ if (drag_card != noone && instance_exists(drag_card))
 
         // 鼠标下面有没有友方角色
         // 指向我方的牌高亮我方角色，指向敌方的牌高亮敌人
-		var tobj = (card_target_kind(drag_card.card_id) == TargetKind.ENEMY) ? obj_enemy_1 : obj_character_1;
-		var tgt = instance_position(amx, amy, tobj);
+        var tobj = (card_target_kind(drag_card.card_id) == TargetKind.ENEMY) ? obj_enemy_1 : obj_character_1;
+        var tgt = instance_position(amx, amy, tobj);
         if (card_requires_other_friend(drag_card.card_id)
         && tgt == obj_hand_controller.char_2)
             tgt = noone;
 
-        var arrow_col = c_white;
+        var arrow_col = UI_GOLD_HI;
 
         if (tgt != noone)
         {
-            arrow_col = make_color_rgb(90, 230, 120);
+            arrow_col = make_color_rgb(130, 240, 160);
 
-            // 给目标角色画一个绿色高亮框
+            // 给目标角色画一圈圆角高亮框
             draw_set_color(arrow_col);
-            for (var o = 0; o < 3; o++)
-            {
-                draw_rectangle(
-                    tgt.bbox_left - o, tgt.bbox_top - o,
-                    tgt.bbox_right + o, tgt.bbox_bottom + o,
-                    true
-                );
-            }
+            draw_roundrect_ext(tgt.bbox_left - 6, tgt.bbox_top - 6, tgt.bbox_right + 6, tgt.bbox_bottom + 6, 14, 14, true);
+            draw_roundrect_ext(tgt.bbox_left - 5, tgt.bbox_top - 5, tgt.bbox_right + 5, tgt.bbox_bottom + 5, 13, 13, true);
+            draw_roundrect_ext(tgt.bbox_left - 4, tgt.bbox_top - 4, tgt.bbox_right + 4, tgt.bbox_bottom + 4, 12, 12, true);
         }
 
         // 箭头从这张牌在手牌里的位置出发，指向鼠标
@@ -303,19 +180,8 @@ if (drag_card != noone && instance_exists(drag_card))
 
 
 // 测试按钮（临时）
-draw_set_font(global.chinese_font);
-draw_set_halign(fa_center);
-draw_set_valign(fa_middle);
-
-draw_set_color(make_color_rgb(90, 60, 130));
-draw_rectangle(test_x1, test_y1, test_x2, test_y2, false);
-
-draw_set_color(c_white);
-draw_rectangle(test_x1, test_y1, test_x2, test_y2, true);
-draw_text((test_x1 + test_x2) * 0.5, (test_y1 + test_y2) * 0.5, "测试：发现");
-
-draw_set_halign(fa_left);
-draw_set_valign(fa_top);
+ui_button(test_x1, test_y1, test_x2, test_y2, "测试：发现", 3,
+    point_in_rectangle(hud_mx, hud_my, test_x1, test_y1, test_x2, test_y2), 0.85);
 
 // 怪物意图的详细说明：鼠标放在意图图标上时显示
 var tmx = device_mouse_x_to_gui(0);
@@ -333,31 +199,35 @@ for (var ti = 0; ti < array_length(enemies); ti++)
 if (first_cost_up > 0)
 {
     draw_set_font(global.chinese_font);
+
+    var cup_text = "首张牌费用 +" + string(first_cost_up);
+    var cup_w = string_width(cup_text) * 0.75 + 30;
+    var cup_x = energy_x;
+    var cup_y = energy_y - 92;
+
+    draw_set_alpha(0.92);
+    ui_round_fill(cup_x - cup_w * 0.5, cup_y - 15, cup_x + cup_w * 0.5, cup_y + 15, 8,
+        make_color_rgb(112, 34, 44), make_color_rgb(60, 18, 26));
+    draw_set_alpha(1);
+    ui_round_line(cup_x - cup_w * 0.5, cup_y - 15, cup_x + cup_w * 0.5, cup_y + 15, 8, UI_HP);
+
     draw_set_halign(fa_center);
-    draw_set_color(make_color_rgb(255, 110, 110));
-    draw_text(energy_x, energy_y - 90, "第一张牌费用+" + string(first_cost_up));
+    draw_set_valign(fa_middle);
+    ui_text(cup_x, cup_y + 1, cup_text, 0.75, make_color_rgb(255, 196, 196), UI_BG_DEEP, 1.2);
+
     draw_set_halign(fa_left);
-    draw_set_color(c_white);
+    draw_set_valign(fa_top);
 }
 // ---------------------------------
 // 发现界面：暗色遮罩 + 三张备选牌
 // ---------------------------------
 if (discover_active)
 {
-    // 暗色遮罩
-    draw_set_alpha(0.7);
-    draw_set_color(c_black);
-    draw_rectangle(0, 0, room_width, room_height, false);
-    draw_set_alpha(1);
+    ui_dim(0.74);
 
-    // 标题
-    draw_set_font(global.chinese_font);
-    draw_set_halign(fa_center);
-    draw_set_valign(fa_middle);
-    draw_set_color(c_white);
-    draw_text_transformed(room_width * 0.5, room_height * 0.14, "发现：选择一张牌", 1.6, 1.6, 0);
+    ui_title(room_width * 0.5, room_height * 0.14, "发现：选择一张牌", 1.5);
 
-    // 三张备选牌（鼠标悬停时略微放大）
+    // 三张备选牌（鼠标悬停时略微放大并描金边）
     var dmx = device_mouse_x_to_gui(0);
     var dmy = device_mouse_y_to_gui(0);
 
@@ -374,6 +244,8 @@ if (discover_active)
 
         draw_sprite_ext(dspr, 0, dopt.x, dopt.y, dxs, dys, 0, c_white, 1);
         card_draw_text(dopt, dspr, dopt.x, dopt.y, dxs, dys, 0);
+
+        if (dk > 1) draw_rotated_card_outline(dopt, dk, UI_GOLD_HI);
     }
 
     // 恢复默认设置
@@ -386,28 +258,24 @@ if (discover_active)
 // ---------------------------------
 if (selection_active)
 {
-    draw_set_alpha(0.72);
-    draw_set_color(c_black);
-    draw_rectangle(0, 0, room_width, room_height, false);
-    draw_set_alpha(1);
-
-    draw_set_font(global.chinese_font);
-    draw_set_halign(fa_center);
-    draw_set_valign(fa_middle);
-    draw_set_color(c_white);
+    ui_dim(0.74);
 
     var select_title = "请选择手牌";
     switch (selection_action.kind)
     {
         case "fireball_aoe": select_title = "选择一张【火球】消耗"; break;
         case "wind_shield": select_title = "选择一张【风刃】消耗"; break;
-                case "wind_feather": select_title = "选择一张【风刃】消耗"; break;
+        case "wind_feather": select_title = "选择一张【风刃】消耗"; break;
         case "convert_rockshield": select_title = "选择一张手牌，将其变为【岩盾】"; break;
         case "compress": select_title = "选择一张初始牌消耗"; break;
+        case "rock_bind": select_title = "选择一张【岩盾】消耗"; break;
+        case "frost_chain": select_title = "选择一张【霜落】消耗"; break;
         case "topdeck_draw_three": select_title = "选择一张手牌置入牌堆顶"; break;
+        case "bottomdeck_draw_three": select_title = "选择一张手牌置入牌堆底"; break;
         case "mingche_end_turn": select_title = "明澈：选择一张手牌洗入抽牌堆（可以跳过）"; break;
     }
-    draw_text_transformed(room_width * 0.5, room_height * 0.14, select_title, 1.5, 1.5, 0);
+
+    ui_title(room_width * 0.5, room_height * 0.14, select_title, 1.3);
 
     for (var qi = 0; qi < array_length(hand); qi++)
     {
@@ -437,22 +305,17 @@ if (selection_active)
             var old_y = qcard.y;
             qcard.y = qy;
             draw_rotated_card_outline(qcard, qscale,
-                selected ? make_color_rgb(255, 220, 90) : c_white);
+                selected ? UI_GOLD_HI : c_white);
             qcard.y = old_y;
         }
     }
 
     draw_set_alpha(1);
-    draw_set_halign(fa_center);
-    draw_set_valign(fa_middle);
-    draw_set_color(make_color_rgb(65, 125, 85));
-    draw_rectangle(end_button_x1, end_button_y1, end_button_x2, end_button_y2, false);
-    draw_set_color(c_white);
-    draw_rectangle(end_button_x1, end_button_y1, end_button_x2, end_button_y2, true);
-    draw_text((end_button_x1 + end_button_x2) * 0.5,
-        (end_button_y1 + end_button_y2) * 0.5, "确定 (" +
-        string(array_length(selection_cards)) + "/" +
-        ((selection_max >= 999) ? "任意" : string(selection_max)) + ")");
+
+    ui_button(end_button_x1, end_button_y1, end_button_x2, end_button_y2,
+        "确定 (" + string(array_length(selection_cards)) + "/" +
+        ((selection_max >= 999) ? "任意" : string(selection_max)) + ")",
+        2, point_in_rectangle(hud_mx, hud_my, end_button_x1, end_button_y1, end_button_x2, end_button_y2), 0.9);
 
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
@@ -460,13 +323,16 @@ if (selection_active)
 }
 if (turn_state == "won" || turn_state == "lost")
 {
+    var banner_won = (turn_state == "won");
+
+    ui_panel(room_width * 0.5 - 340, room_height * 0.3 - 76,
+        room_width * 0.5 + 340, room_height * 0.3 + 76, 0.94);
+
     draw_set_font(global.chinese_font);
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
-    draw_set_color(c_white);
-
-    draw_text_transformed(room_width * 0.5, room_height * 0.3,
-        (turn_state == "won") ? "战斗胜利" : "战斗失败", 3, 3, 0);
+    ui_text(room_width * 0.5, room_height * 0.3, banner_won ? "战斗胜利" : "战斗失败", 2.6,
+        banner_won ? UI_GOLD_HI : make_color_rgb(240, 128, 128), UI_BG_DEEP, 4);
 
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
@@ -477,23 +343,29 @@ if (turn_state == "won" || turn_state == "lost")
 // ---------------------------------
 if (turn_state == "reward")
 {
-    draw_set_alpha(0.85);
-    draw_set_color(c_black);
-    draw_rectangle(0, 0, room_width, room_height, false);
-    draw_set_alpha(1);
+    ui_dim(0.86);
+
+    ui_title(room_width * 0.5, room_height * 0.10, "战斗胜利", 2.0);
 
     draw_set_font(global.chinese_font);
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
 
-    draw_set_color(c_white);
-    draw_text_transformed(room_width * 0.5, room_height * 0.10, "战斗胜利", 2, 2, 0);
+    // 金币：文字左侧画一枚金币
+    var gold_text = "获得金币 +" + string(reward_gold);
+    var gold_w = string_width(gold_text) * 1.3;
+    var coin_x = room_width * 0.5 - gold_w * 0.5 - 24;
+    var coin_y = room_height * 0.20;
 
-    draw_set_color(make_color_rgb(255, 215, 90));
-    draw_text_transformed(room_width * 0.5, room_height * 0.20, "获得金币 +" + string(reward_gold), 1.4, 1.4, 0);
+    draw_set_color(UI_GOLD_LO);
+    draw_circle(coin_x, coin_y, 15, false);
+    draw_set_color(UI_GOLD);
+    draw_circle(coin_x, coin_y, 13, false);
+    draw_set_color(UI_GOLD_HI);
+    draw_circle(coin_x, coin_y, 7, true);
 
-    draw_set_color(c_white);
-    draw_text(room_width * 0.5, room_height * 0.27, "选择一张卡牌加入牌组，或者跳过");
+    ui_text(room_width * 0.5, coin_y, gold_text, 1.3, UI_GOLD_HI, UI_BG_DEEP, 2);
+    ui_text(room_width * 0.5, room_height * 0.27, "选择一张卡牌加入牌组，或者跳过", 1.0, UI_TEXT_DIM, UI_BG_DEEP, 1.6);
 
     var rmx = device_mouse_x_to_gui(0);
     var rmy = device_mouse_y_to_gui(0);
@@ -511,14 +383,13 @@ if (turn_state == "reward")
 
         draw_sprite_ext(wspr, 0, wopt.x, wopt.y, wxs, wys, 0, c_white, 1);
         card_draw_text(wopt, wspr, wopt.x, wopt.y, wxs, wys, 0);
+
+        if (wk > 1) draw_rotated_card_outline(wopt, wk, UI_GOLD_HI);
     }
 
     // 跳过按钮
-    draw_set_color(make_color_rgb(80, 80, 100));
-    draw_rectangle(skip_x1, skip_y1, skip_x2, skip_y2, false);
-    draw_set_color(c_white);
-    draw_rectangle(skip_x1, skip_y1, skip_x2, skip_y2, true);
-    draw_text((skip_x1 + skip_x2) * 0.5, (skip_y1 + skip_y2) * 0.5, "跳过");
+    ui_button(skip_x1, skip_y1, skip_x2, skip_y2, "跳过", 3,
+        point_in_rectangle(hud_mx, hud_my, skip_x1, skip_y1, skip_x2, skip_y2), 0.95);
 
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
@@ -530,25 +401,24 @@ if (turn_state == "reward")
 // ---------------------------------
 if (scry_active)
 {
-    draw_set_alpha(0.94);
-    draw_set_color(c_black);
-    draw_rectangle(0, 0, room_width, room_height, false);
-    draw_set_alpha(1);
+    ui_dim(0.94);
 
-    draw_set_color(make_color_rgb(32, 42, 65));
-    draw_rectangle(room_width * 0.06, room_height * 0.12,
-        room_width * 0.94, room_height * 0.53, false);
-    draw_set_color(make_color_rgb(65, 45, 55));
-    draw_rectangle(room_width * 0.06, room_height * 0.56,
-        room_width * 0.94, room_height * 0.82, false);
+    // 牌堆顶 / 牌堆底两块面板
+    ui_panel(room_width * 0.06, room_height * 0.12, room_width * 0.94, room_height * 0.53, 0.96);
+    ui_panel(room_width * 0.06, room_height * 0.56, room_width * 0.94, room_height * 0.82, 0.96);
+
+    // 占星：面板背后缓慢转动的星盘
+    fx_chen_astrolabe(room_width * 0.5, room_height * 0.47, current_time / 1000, 0.55);
+
+    ui_title(room_width * 0.5, room_height * 0.075, "占卜", 1.8);
 
     draw_set_font(global.chinese_font);
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
-    draw_set_color(c_white);
-    draw_text_transformed(room_width * 0.5, room_height * 0.075, "占卜", 1.8, 1.8, 0);
-    draw_text(room_width * 0.5, room_height * 0.16, "牌堆顶  ·  从左往右依次抽取");
-    draw_text(room_width * 0.5, room_height * 0.59, "牌堆底");
+    ui_text(room_width * 0.5, room_height * 0.16, "牌堆顶  ·  从左往右依次抽取", 1.0, UI_TEXT_DIM, UI_BG_DEEP, 1.6);
+    ui_text(room_width * 0.5, room_height * 0.59, "牌堆底", 1.0, UI_TEXT_DIM, UI_BG_DEEP, 1.6);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
 
     // 牌堆顶区域
     for (var i = 0; i < array_length(scry_top); i++)
@@ -576,6 +446,9 @@ if (scry_active)
         card_draw_text(card, bottom_spr, card.x, card.y, card_scale, card_scale, card.image_angle);
         card_draw_merge_frame(card, bottom_spr, card.x, card.y,
             card_scale, card_scale, card.image_angle);
+
+        // 星星点点：被放到牌堆底的牌上方亮起一颗星
+        fx_chen_bottom_star(card.x, card.y - 92, current_time / 1000, 0.9);
     }
 
     // 正在拖动的牌绘制在最上层。
@@ -603,22 +476,14 @@ if (scry_active)
         var preview_w = sprite_get_width(preview_spr) * preview_s;
         var preview_cx = (preview_card.x < room_width * 0.5)
             ? room_width * 0.78 : room_width * 0.22;
-        preview_cx = clamp(preview_cx, preview_w * 0.5 + 12,
-            room_width - preview_w * 0.5 - 12);
+        preview_cx = clamp(preview_cx, preview_w * 0.5 + 16,
+            room_width - preview_w * 0.5 - 16);
         var preview_cy = room_height * 0.50;
 
-        draw_set_alpha(0.90);
-        draw_set_color(c_black);
-        draw_rectangle(preview_cx - preview_w * 0.5 - 10,
-            preview_cy - preview_h * 0.5 - 10,
-            preview_cx + preview_w * 0.5 + 10,
-            preview_cy + preview_h * 0.5 + 10, false);
-        draw_set_alpha(1);
-        draw_set_color(make_color_rgb(170, 185, 220));
-        draw_rectangle(preview_cx - preview_w * 0.5 - 10,
-            preview_cy - preview_h * 0.5 - 10,
-            preview_cx + preview_w * 0.5 + 10,
-            preview_cy + preview_h * 0.5 + 10, true);
+        ui_panel(preview_cx - preview_w * 0.5 - 14,
+            preview_cy - preview_h * 0.5 - 14,
+            preview_cx + preview_w * 0.5 + 14,
+            preview_cy + preview_h * 0.5 + 14, 0.97);
 
         var preview_x = preview_cx
             - (sprite_get_width(preview_spr) * 0.5 - sprite_get_xoffset(preview_spr)) * preview_s;
@@ -633,12 +498,8 @@ if (scry_active)
     }
 
     // 确认按钮
-    draw_set_color(make_color_rgb(45, 105, 145));
-    draw_rectangle(scry_confirm_x1, scry_confirm_y1, scry_confirm_x2, scry_confirm_y2, false);
-    draw_set_color(c_white);
-    draw_rectangle(scry_confirm_x1, scry_confirm_y1, scry_confirm_x2, scry_confirm_y2, true);
-    draw_text((scry_confirm_x1 + scry_confirm_x2) * 0.5,
-        (scry_confirm_y1 + scry_confirm_y2) * 0.5, "确认");
+    ui_button(scry_confirm_x1, scry_confirm_y1, scry_confirm_x2, scry_confirm_y2, "确认", 2,
+        point_in_rectangle(hud_mx, hud_my, scry_confirm_x1, scry_confirm_y1, scry_confirm_x2, scry_confirm_y2), 1.0);
 
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
@@ -651,17 +512,19 @@ if (scry_active)
 // ---------------------------------
 if (discard_choice_active)
 {
-    draw_set_alpha(0.94);
-    draw_set_color(c_black);
-    draw_rectangle(0, 0, room_width, room_height, false);
-    draw_set_alpha(1);
+    ui_dim(0.94);
+
+    // 拾愿：界面背后浮起的星雾与愿望星点
+    fx_chen_wish_mist(room_width * 0.5, room_height * 0.52, current_time / 1000, 0.6);
+
+    ui_title(room_width * 0.5, room_height * 0.16, "拾愿", 1.8);
 
     draw_set_font(global.chinese_font);
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
-    draw_set_color(c_white);
-    draw_text_transformed(room_width * 0.5, room_height * 0.16, "拾愿", 1.8, 1.8, 0);
-    draw_text(room_width * 0.5, room_height * 0.25, "选择至多两张置入手牌");
+    ui_text(room_width * 0.5, room_height * 0.25, "选择至多两张置入手牌", 1.0, UI_TEXT_DIM, UI_BG_DEEP, 1.6);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
 
     for (var i = 0; i < array_length(discard_choice_options); i++)
     {
@@ -683,22 +546,29 @@ if (discard_choice_active)
             var old_y = card.y;
             card.y = draw_y;
             draw_rotated_card_outline(card, draw_scale,
-                opt.selected ? make_color_rgb(255, 220, 100) : c_white);
+                opt.selected ? UI_GOLD_HI : c_white);
             card.y = old_y;
         }
         if (opt.selected)
         {
             var h = sprite_get_height(card.sprite_index) * abs(ys) * 0.5;
-            draw_text(card.x, draw_y - h - 24, "已选择");
+
+            draw_set_halign(fa_center);
+            draw_set_valign(fa_middle);
+            ui_text(card.x, draw_y - h - 24, "已选择", 0.9, UI_GOLD_HI, UI_BG_DEEP, 1.6);
+            draw_set_halign(fa_left);
+            draw_set_valign(fa_top);
         }
+
+        // 每张候选牌上方都亮着一颗愿望星
+        fx_chen_bottom_star(card.x,
+            draw_y - sprite_get_height(card.sprite_index) * abs(ys) * 0.5 - (opt.selected ? 50 : 16),
+            current_time / 1000, opt.selected ? 1 : 0.55);
     }
 
-    draw_set_color(make_color_rgb(45, 105, 145));
-    draw_rectangle(discard_choice_x1, discard_choice_y1, discard_choice_x2, discard_choice_y2, false);
-    draw_set_color(c_white);
-    draw_rectangle(discard_choice_x1, discard_choice_y1, discard_choice_x2, discard_choice_y2, true);
-    draw_text((discard_choice_x1 + discard_choice_x2) * 0.5,
-        (discard_choice_y1 + discard_choice_y2) * 0.5, "确认");
+    ui_button(discard_choice_x1, discard_choice_y1, discard_choice_x2, discard_choice_y2, "确认", 2,
+        point_in_rectangle(hud_mx, hud_my, discard_choice_x1, discard_choice_y1, discard_choice_x2, discard_choice_y2), 1.0);
+
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
     draw_set_color(c_white);
@@ -708,20 +578,18 @@ if (discard_choice_active)
 // 抽牌堆 / 弃牌堆内容浏览
 if (pile_view_active)
 {
-    draw_set_alpha(0.94);
-    draw_set_color(c_black);
-    draw_rectangle(0, 0, room_width, room_height, false);
-    draw_set_alpha(1);
+    ui_dim(0.94);
+
+    var pile_title = (pile_view_type == "deck") ? "抽牌堆" : "弃牌堆";
+    ui_title(room_width * 0.5, 48, pile_title, 1.8);
 
     draw_set_font(global.chinese_font);
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
-    draw_set_color(c_white);
-
-    var pile_title = (pile_view_type == "deck") ? "抽牌堆" : "弃牌堆";
-    draw_text_transformed(room_width * 0.5, 48, pile_title, 1.8, 1.8, 0);
-    draw_text(room_width * 0.5, 88,
-        "共 " + string(array_length(pile_view_cards)) + " 张 · 使用鼠标滚轮浏览");
+    ui_text(room_width * 0.5, 92,
+        "共 " + string(array_length(pile_view_cards)) + " 张 · 使用鼠标滚轮浏览", 0.9, UI_TEXT_DIM, UI_BG_DEEP, 1.5);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
 
     var cols = pile_view_columns;
     var sample_w = 150;
@@ -759,13 +627,8 @@ if (pile_view_active)
             pile_view_card_scale, pile_view_card_scale, 0);
     }
 
-    draw_set_color(make_color_rgb(45, 105, 145));
-    draw_rectangle(room_width * 0.42, room_height * 0.88,
-        room_width * 0.58, room_height * 0.96, false);
-    draw_set_color(c_white);
-    draw_rectangle(room_width * 0.42, room_height * 0.88,
-        room_width * 0.58, room_height * 0.96, true);
-    draw_text(room_width * 0.5, room_height * 0.92, "关闭");
+    ui_button(room_width * 0.42, room_height * 0.88, room_width * 0.58, room_height * 0.96, "关闭", 3,
+        point_in_rectangle(hud_mx, hud_my, room_width * 0.42, room_height * 0.88, room_width * 0.58, room_height * 0.96), 1.0);
 
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
@@ -783,9 +646,8 @@ if (shuffle_fx_timer > 0)
 
     // 中央提示随动画淡入淡出。
     draw_set_alpha(fade);
-    draw_set_color(c_white);
-    draw_text((deck_pile_x + discard_pile_x) * 0.5,
-        room_height - 210, "洗牌中…");
+    ui_text((deck_pile_x + discard_pile_x) * 0.5,
+        room_height - 210, "洗牌中…", 1.0, UI_TEXT, UI_BG_DEEP, 1.8);
 
     for (var si = 0; si < shuffle_fx_cards; si++)
     {
@@ -794,50 +656,36 @@ if (shuffle_fx_timer > 0)
         var sx = lerp(discard_pile_x, deck_pile_x, phase);
         var sy = lerp(discard_pile_y - 25, deck_pile_y - 25, phase)
             - wave * (55 + (si mod 3) * 18);
-        var card_angle = sin(phase * 3.14159265 * 2 + si) * 24;
 
-        // 放大卡背并加入内框，避免小碎片般的视觉效果。
-        draw_set_alpha(fade * 0.28);
+        // 卡背：投影 + 渐变底 + 金边 + 纹章，和牌堆的卡背同一套画法
+        draw_set_alpha(fade * 0.30);
         draw_set_color(c_black);
-        draw_rectangle(sx - 27 + 5, sy - 39 + 6, sx + 27 + 5, sy + 39 + 6, false);
+        draw_roundrect_ext(sx - 27 + 5, sy - 39 + 6, sx + 27 + 5, sy + 39 + 6, 6, 6, false);
         draw_set_alpha(fade);
-        draw_set_color(make_color_rgb(35, 58, 105));
-        draw_rectangle(sx - 27, sy - 39, sx + 27, sy + 39, false);
-        draw_set_color(make_color_rgb(150, 195, 245));
-        draw_rectangle(sx - 27, sy - 39, sx + 27, sy + 39, true);
-        draw_set_color(make_color_rgb(105, 155, 220));
-        draw_rectangle(sx - 20, sy - 32, sx + 20, sy + 32, true);
-        draw_set_color(c_white);
-        draw_text_transformed(sx, sy, "✦", 1.15, 1.15, card_angle);
+        ui_round_fill(sx - 27, sy - 39, sx + 27, sy + 39, 6,
+            make_color_rgb(92, 140, 214), make_color_rgb(16, 28, 56));
+        ui_round_line(sx - 27, sy - 39, sx + 27, sy + 39, 6, UI_GOLD);
+        ui_text(sx, sy, "✦", 1.15, make_color_rgb(150, 190, 240), UI_BG_DEEP, 1.4);
     }
     draw_set_alpha(1);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
+    draw_set_color(c_white);
 }
  
 // ---------------------------------
 // 苏灵兮卡牌动态特效（纯 GML 绘制，无新增 Sprite）
 // ---------------------------------
-if (wind_feather_active && instance_exists(char_1))
-{
-    var aura_t = current_time / 180;
-    for (var aura_i = 0; aura_i < 7; aura_i++)
-    {
-        var aura_a = aura_i * (360 / 7) + aura_t * 42;
-        var aura_r = 62 + sin(aura_t * 2 + aura_i) * 9;
-        var aura_x = char_1.x + lengthdir_x(aura_r, aura_a);
-        var aura_y = char_1.y - 18 + lengthdir_y(aura_r * 0.72, aura_a);
-        draw_set_alpha(0.78);
-        draw_set_color(make_color_rgb(100, 230, 245));
-        draw_line_width(aura_x, aura_y, aura_x + lengthdir_x(22, aura_a + 38), aura_y + lengthdir_y(22, aura_a + 38), 5);
-        draw_set_color(c_white);
-        draw_line_width(aura_x, aura_y, aura_x + lengthdir_x(15, aura_a + 38), aura_y + lengthdir_y(15, aura_a + 38), 2);
-    }
-    draw_set_alpha(1);
-}
+// 有全屏界面（发现、占卜、拾愿、牌堆浏览、奖励）打开时，特效层整体不画，避免盖在界面上面。
+var vfx_hidden = discover_active || scry_active || discard_choice_active || pile_view_active
+    || turn_state == "reward";
+
+// 狂风·流羽的常驻羽毛由角色 Draw 事件分前后层绘制，避免全糊在裙子上。
 
 for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_index++)
 {
+    if (vfx_hidden) break;
+
     var fx = card_vfx[vfx_draw_index];
     var t = clamp(fx.timer / fx.duration, 0, 1);
     var fade_in = clamp(t * 7, 0, 1);
@@ -850,6 +698,79 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
     switch (fx.kind)
     {
+        // 以下演出统一放在 scr_fx 脚本里
+        case "focus_aura":      fx_focus_aura(fx.tx, fx.ty, t, alpha); break;
+        case "spell_echo":      fx_spell_echo(fx.tx, fx.ty, t, alpha); break;
+        case "card_retain":     fx_card_retain(fx.tx, fx.ty, t, alpha); break;
+        case "starter_rush":    fx_starter_rush(fx.tx, fx.ty, t, alpha); break;
+        case "countdown_magic": fx_countdown_magic(fx.tx, fx.ty, t, alpha); break;
+        case "feast_of_magic":  fx_feast_of_magic(fx.tx, fx.ty, t, alpha); break;
+        case "homeward_flame":  fx_homeward_flame(fx.tx, fx.ty, t, alpha); break;
+        case "candle_flame":    fx_candle_flame(fx.tx, fx.ty, t, alpha); break;
+        case "element_ember":   fx_element_ember(fx.tx, fx.ty, t, alpha); break;
+        case "star_spark":      fx_star_spark(fx.tx, fx.ty, t, alpha); break;
+        case "star_orbit":      fx_star_orbit(fx.tx, fx.ty, t, alpha); break;
+        case "leisure_discard": fx_leisure_discard(fx.tx, fx.ty, t, alpha); break;
+        case "friendship_oath": fx_friendship_oath(fx.tx, fx.ty, t, alpha); break;
+
+        // 尘（星星的孩子）的卡牌演出
+        case "chen_comet":       fx_chen_comet(fx.sx, fx.sy, fx.tx, fx.ty, t, alpha); break;
+        case "chen_scatter":     fx_chen_scatter(fx.sx, fx.sy, fx.tx, fx.ty, t, alpha); break;
+        case "chen_star_sense":  fx_chen_star_sense(fx.tx, fx.ty, t, alpha); break;
+        case "chen_star_seal":   fx_chen_star_seal(fx.tx, fx.ty, t, alpha); break;
+        case "chen_guest_star":  fx_chen_guest_star(fx.sx, fx.sy, fx.tx, fx.ty, t, alpha, fx.complex); break;
+        case "chen_polar_star":  fx_chen_polar_star(fx.tx, fx.ty, t, alpha); break;
+        case "chen_star_shield": fx_chen_star_shield(fx.tx, fx.ty, t, alpha); break;
+        case "chen_star_dots":   fx_chen_star_dots(fx.sx, fx.sy, fx.tx, fx.ty, t, alpha, max(1, fx.merge_level)); break;
+        case "chen_star_beam":   fx_chen_star_beam(fx.sx, fx.sy, fx.tx, fx.ty, t, alpha); break;
+        case "chen_same_path":   fx_chen_same_path(fx.sx, fx.sy, fx.tx, fx.ty, t, alpha); break;
+        case "chen_star_pull":     fx_chen_star_pull(fx.sx, fx.sy, fx.tx, fx.ty, t, alpha); break;
+        case "chen_moon_pull":     fx_chen_moon_pull(fx.tx, fx.ty, t, alpha); break;
+        case "chen_falling_star":  fx_chen_falling_star(fx.tx, fx.ty, t, alpha, max(1, fx.merge_level)); break;
+        case "chen_grand_opening": fx_chen_grand_opening(fx.sx, fx.sy, fx.tx, fx.ty, t, alpha, fx.complex); break;
+        case "chen_walk_sky":      fx_chen_walk_sky(fx.tx, fx.ty, t, alpha); break;
+        case "chen_divide":        fx_chen_divide(fx.tx, fx.ty, t, alpha); break;
+        case "chen_swift_star":    fx_chen_swift_star(fx.tx, fx.ty, t, alpha); break;
+        case "chen_share_dust":    fx_chen_share_dust(fx.sx, fx.sy, fx.tx, fx.ty, t, alpha); break;
+        case "chen_star_orbit":      fx_chen_star_orbit(fx.tx, fx.ty, t, alpha); break;
+        case "chen_star_rain":       fx_chen_star_rain(fx.tx, fx.ty, t, alpha, !instance_exists(fx.target)); break;
+        case "chen_longevity_star":  fx_chen_longevity_star(fx.tx, fx.ty, t, alpha); break;
+        case "chen_shen_shang":      fx_chen_shen_shang(fx.tx, fx.ty, t, alpha); break;
+        case "chen_dipper_strike":   fx_chen_dipper_strike(fx.sx, fx.sy, fx.tx, fx.ty, t, alpha); break;
+        case "chen_star_chain":      fx_chen_star_chain(fx.tx, fx.ty, t, alpha); break;
+        case "chen_star_wall":       fx_chen_star_wall(fx.tx, fx.ty, t, alpha); break;
+        case "chen_celestial_wheel": fx_chen_celestial_wheel(fx.tx, fx.ty, t, alpha); break;
+        case "chen_power_glyph":     fx_chen_power_glyph(fx.tx, fx.ty, t, alpha); break;
+        case "chen_bow":             fx_chen_bow(fx.sx, fx.sy, fx.tx, fx.ty, t, alpha); break;
+        case "chen_pleiades":        fx_chen_pleiades(fx.tx, fx.ty, t, alpha); break;
+        case "chen_star_needle":     fx_chen_star_needle(fx.tx, fx.ty, t, alpha); break;
+        case "chen_white_tiger":     fx_chen_white_tiger(fx.sx, fx.sy, fx.tx, fx.ty, t, alpha); break;
+        case "chen_showmanship":     fx_chen_showmanship(fx.tx, fx.ty, t, alpha); break;
+        case "chen_star_extinguish": fx_chen_star_extinguish(fx.tx, fx.ty, t, alpha); break;
+        case "chen_sparse_star":     fx_chen_sparse_star(fx.sx, fx.sy, fx.tx, fx.ty, t, alpha); break;
+        case "chen_self_mark":       fx_chen_self_mark(fx.tx, fx.ty, t, alpha); break;
+        case "chen_judge_eye":       fx_chen_judge_eye(fx.tx, fx.ty, t, alpha); break;
+        case "chen_pretty":          fx_chen_pretty(fx.tx, fx.ty, t, alpha); break;
+        case "chen_milky_way":       fx_chen_milky_way(fx.sx, fx.sy, fx.tx, fx.ty, t, alpha); break;
+        case "chen_assist_star":     fx_chen_assist_star(fx.tx, fx.ty, t, alpha); break;
+        case "chen_night_river":     fx_chen_night_river(fx.tx, fx.ty, t, alpha); break;
+        case "chen_wish_star":       fx_chen_wish_star(fx.tx, fx.ty, t, alpha); break;
+        case "chen_supernova":       fx_chen_supernova(fx.sx, fx.sy, fx.tx, fx.ty, t, alpha); break;
+        case "chen_dawn":            fx_chen_dawn(fx.tx, fx.ty, t, alpha); break;
+        case "chen_first_page":      fx_chen_first_page(fx.tx, fx.ty, t, alpha); break;
+        case "chen_voyage":          fx_chen_voyage(fx.tx, fx.ty, t, alpha); break;
+        case "chen_cheer":           fx_chen_cheer(fx.tx, fx.ty, t, alpha, max(2, fx.merge_level)); break;
+        case "chen_galaxy":          fx_chen_galaxy(fx.tx, fx.ty, t, alpha); break;
+        case "chen_constellation":   fx_chen_constellation(fx.tx, fx.ty, t, alpha); break;
+        case "chen_swap_deck":       fx_chen_swap_deck(fx.tx, fx.ty, t, alpha); break;
+        case "chen_star_bath":       fx_chen_star_bath(fx.tx, fx.ty, t, alpha); break;
+        case "chen_star_descend":    fx_chen_star_descend(fx.tx, fx.ty, t, alpha); break;
+        case "chen_pluck_star":      fx_chen_pluck_star(fx.tx, fx.ty, t, alpha); break;
+        case "chen_star_gift":       fx_chen_star_gift(fx.tx, fx.ty, t, alpha); break;
+        case "chen_star_letter":     fx_chen_star_letter(fx.sx, fx.sy, fx.tx, fx.ty, t, alpha); break;
+        case "chen_tomorrow":        fx_chen_tomorrow(fx.tx, fx.ty, t, alpha); break;
+        case "chen_million_wishes":  fx_chen_million_wishes(fx.tx, fx.ty, t, alpha); break;
+
         // 构筑禁咒：封印结构从脚下逐层刻入空间，像一座正在完成的禁忌仪式。
         case "forbidden_construct":
         {
@@ -1051,617 +972,525 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         }
         break;
 
-        // 炎息：日核沿战场纵深飞向敌人；以实体焰层、偏心熔核和撕裂尾焰表现高速聚能。
+        // 炎息：40 帧精灵图演出（蓄力→飞行→命中→蘑菇云→消散），叠加黑白闪、震动与发光。
         case "forbidden_solar_breath":
         {
             var fs_p = clamp(t, 0, 1);
             var fs_w = display_get_gui_width();
             var fs_h = display_get_gui_height();
-            var fs_sx = clamp(fx.sx / max(1, room_width), 0, 1) * fs_w + 34;
-            var fs_sy = clamp(fx.sy / max(1, room_height), 0, 1) * fs_h - 36;
+            var fs_sx = clamp(fx.sx / max(1, room_width), 0, 1) * fs_w + 40;
+            var fs_sy = clamp(fx.sy / max(1, room_height), 0, 1) * fs_h - 40;
             var fs_tx = clamp(fx.tx / max(1, room_width), 0, 1) * fs_w;
             var fs_ty = clamp(fx.ty / max(1, room_height), 0, 1) * fs_h - 22;
-            var fs_flight = clamp(fs_p / 0.48, 0, 1);
-            var fs_flight_ease = 1 - power(1 - fs_flight, 3);
-            var fs_flash = clamp((fs_p - 0.48) / 0.10, 0, 1);
-            var fs_cloud_p = clamp((fs_p - 0.58) / 0.42, 0, 1);
-            var fs_cloud_ease = fs_cloud_p * fs_cloud_p * (3 - 2 * fs_cloud_p);
-            var fs_x = lerp(fs_sx, fs_tx, fs_flight_ease);
-            var fs_y = lerp(fs_sy, fs_ty, fs_flight_ease);
-            var fs_dir = point_direction(fs_sx, fs_sy, fs_tx, fs_ty);
-            var fs_perp = fs_dir + 90;
-            var fs_core = lerp(15, 34, fs_flight);
+            var fs_ground_y = fs_ty + 46;
+            var fs_cw = sprite_get_width(spr_solar_breath);
+            var fs_ch = sprite_get_height(spr_solar_breath);
+            var fs_face = (fx.tx >= fx.sx) ? 1 : -1;
+            var fs_flight = clamp(fs_p / 0.56, 0, 1);
 
-            draw_set_alpha(alpha * (0.20 + 0.24 * fs_flight));
+            // 全屏压暗：日核越接近命中，战场越暗，火焰反差越强
+            draw_set_alpha(alpha * (0.30 + 0.34 * fs_flight));
             draw_set_color(c_black);
             draw_rectangle(0, 0, fs_w, fs_h, false);
 
-            // 飛行段：以不規則熔融團塊構成火球與尾部焰流，刻意避免線束、長條和放射線。
-            if (fs_p < 0.50)
+            // 蓄力：旋涡在施法者身前扩大成核，四周有向内收束的光环
+            if (fs_p < 0.12)
             {
-                var fs_tail = lerp(74, fs_w * 0.17, fs_flight);
-                var fs_tail_w = lerp(13, 29, fs_flight);
-                for (var fs_plume = 0; fs_plume < 13; fs_plume++)
+                var fs_u = fs_p / 0.12;
+                var fs_f = clamp(floor(fs_u * 6), 0, 5);
+                var fs_s = lerp(1.60, 3.10, fs_u);
+
+                draw_sprite_ext(spr_solar_breath, fs_f,
+                    fs_sx - fs_cw * fs_s * 0.5, fs_sy - fs_ch * fs_s * 0.5,
+                    fs_s, fs_s, 0, c_white, alpha);
+
+                gpu_set_blendmode(1);
+                for (var fs_suck = 0; fs_suck < 3; fs_suck++)
                 {
-                    var fs_u = fs_plume / 12;
-                    var fs_side = sin(fs_plume * 2.17 + fs_p * 13) * fs_tail_w * (0.25 + fs_u * 0.55);
-                    var fs_dist = fs_tail * fs_u;
-                    var fs_pr = fs_tail_w * (0.20 + 0.52 * sin((1 - fs_u) * pi));
-                    var fs_px = fs_x - lengthdir_x(fs_dist, fs_dir) + lengthdir_x(fs_side, fs_perp);
-                    var fs_py = fs_y - lengthdir_y(fs_dist, fs_dir) + lengthdir_y(fs_side, fs_perp);
-                    draw_set_alpha(alpha * (0.30 + 0.32 * (1 - fs_u)));
-                    draw_set_color(fs_plume mod 3 == 0 ? make_color_rgb(130,28,15) : make_color_rgb(220,58,17));
-                    draw_circle(fs_px + 2, fs_py + 3, fs_pr * 1.35, true);
-                    draw_set_alpha(alpha * (0.55 + 0.30 * (1 - fs_u)));
-                    draw_set_color(fs_plume mod 3 == 0 ? make_color_rgb(255,105,24) : make_color_rgb(255,157,43));
-                    draw_circle(fs_px, fs_py, fs_pr, true);
-                    if (fs_plume mod 2 == 0)
+                    var fs_suck_p = frac(fs_u * 1.6 + fs_suck / 3);
+                    draw_set_alpha(alpha * 0.34 * (1 - fs_suck_p));
+                    draw_set_color(make_color_rgb(255, 178, 72));
+                    draw_circle(fs_sx, fs_sy, lerp(330, 30, fs_suck_p), true);
+                }
+                draw_set_alpha(alpha * 0.26);
+                draw_set_color(make_color_rgb(255, 132, 36));
+                draw_circle(fs_sx, fs_sy, 60 + 120 * fs_u, false);
+                gpu_set_blendmode(0);
+            }
+            // 飞行：巨大日核拖着燃烧尾焰撞向敌人
+            else if (fs_p < 0.56)
+            {
+                var fs_u = (fs_p - 0.12) / 0.44;
+                var fs_ease = 1 - power(1 - fs_u, 2);
+                var fs_x = lerp(fs_sx, fs_tx, fs_ease);
+                var fs_y = lerp(fs_sy, fs_ty, fs_ease);
+                var fs_f = 6 + clamp(floor(fs_u * 7), 0, 6);
+                var fs_s = lerp(2.30, 3.20, fs_u);
+                var fs_half = fs_cw * fs_s * 0.5;
+
+                gpu_set_blendmode(1);
+                draw_set_alpha(alpha * 0.30);
+                draw_set_color(make_color_rgb(255, 112, 30));
+                draw_circle(fs_x, fs_y, 52 + 60 * fs_u, false);
+                draw_set_alpha(alpha * 0.28);
+                draw_set_color(make_color_rgb(255, 214, 132));
+                draw_circle(fs_x, fs_y, 26 + 34 * fs_u, false);
+                gpu_set_blendmode(0);
+
+                draw_sprite_ext(spr_solar_breath, fs_f,
+                    (fs_face > 0) ? fs_x - fs_half : fs_x + fs_half,
+                    fs_y - fs_ch * fs_s * 0.5,
+                    fs_s * fs_face, fs_s, 0, c_white, alpha);
+            }
+            // 命中：日核炸开
+            else if (fs_p < 0.60)
+            {
+                var fs_u = (fs_p - 0.56) / 0.04;
+                var fs_f = 13 + clamp(floor(fs_u * 2), 0, 1);
+                var fs_s = lerp(3.00, 3.40, fs_u);
+
+                draw_sprite_ext(spr_solar_breath, fs_f,
+                    fs_tx - fs_cw * fs_s * 0.5, fs_ty - fs_ch * fs_s * 0.5,
+                    fs_s, fs_s, 0, c_white, alpha);
+            }
+            // 核爆云：纯代码绘制（地面尘环、火柱、蘑菇帽、云内火光），放大到几乎铺满屏幕
+            else
+            {
+                var fs_ct = clamp((fs_p - 0.60) / 0.34, 0, 1);
+                var fs_grow = 1 - power(1 - fs_ct, 2.0);
+                var fs_end = clamp((fs_p - 0.87) / 0.13, 0, 1);
+                var fs_ca = alpha * (1 - fs_end);
+                var fs_smoke = clamp((fs_p - 0.84) / 0.16, 0, 1);
+
+                var fs_col_dark = merge_color(make_color_rgb(74, 26, 16), make_color_rgb(58, 52, 50), fs_smoke * 0.82);
+                var fs_col_mid = merge_color(make_color_rgb(176, 50, 18), make_color_rgb(96, 88, 84), fs_smoke * 0.82);
+                var fs_col_warm = merge_color(make_color_rgb(240, 98, 26), make_color_rgb(134, 122, 114), fs_smoke * 0.86);
+                var fs_col_light = merge_color(make_color_rgb(255, 176, 78), make_color_rgb(178, 166, 158), fs_smoke * 0.88);
+
+                var fs_cap_w = lerp(fs_w * 0.18, fs_w * 0.84, fs_grow);
+                var fs_cap_h = lerp(fs_h * 0.06, fs_h * 0.38, fs_grow);
+                var fs_stem_w = lerp(fs_w * 0.035, fs_w * 0.135, fs_grow);
+                var fs_cap_y = max(fs_ground_y - lerp(fs_h * 0.10, fs_h * 0.36, fs_grow), fs_h * 0.22);
+                var fs_ring_r = lerp(fs_w * 0.08, fs_w * 0.70, fs_grow);
+
+                // 整屏热浪
+                gpu_set_blendmode(1);
+                draw_set_alpha(fs_ca * 0.12 * (1 - fs_grow * 0.5) * (0.62 + 0.38 * sin(fs_p * 120)));
+                draw_set_color(make_color_rgb(255, 104, 30));
+                draw_rectangle(0, 0, fs_w, fs_h, false);
+
+                // 贴地火环：向屏幕两侧铺开
+                draw_set_alpha(fs_ca * 0.26);
+                draw_set_color(make_color_rgb(255, 126, 38));
+                draw_ellipse(fs_tx - fs_ring_r, fs_ground_y - fs_ring_r * 0.20,
+                    fs_tx + fs_ring_r, fs_ground_y + fs_ring_r * 0.22, false);
+                draw_set_alpha(fs_ca * 0.20);
+                draw_set_color(make_color_rgb(255, 210, 128));
+                draw_ellipse(fs_tx - fs_ring_r * 0.84, fs_ground_y - fs_ring_r * 0.13,
+                    fs_tx + fs_ring_r * 0.84, fs_ground_y + fs_ring_r * 0.15, true);
+                gpu_set_blendmode(0);
+
+                // 云内火心
+                gpu_set_blendmode(1);
+                draw_set_alpha(fs_ca * 0.34 * (1 - fs_smoke));
+                draw_set_color(make_color_rgb(255, 152, 52));
+                draw_circle(fs_tx, fs_ground_y - (fs_ground_y - fs_cap_y) * 0.30, fs_cap_w * 0.20, false);
+                gpu_set_blendmode(0);
+
+                // 地面尘焰：贴着地面向两侧压开
+                for (var fs_gp = 0; fs_gp < 21; fs_gp++)
+                {
+                    var fs_gp_a = (fs_gp / 20) * 2 - 1;
+                    var fs_gp_x = fs_tx + fs_gp_a * fs_cap_w * 0.84;
+                    var fs_gp_y = fs_ground_y + sin(fs_gp * 1.9) * 10;
+                    var fs_gp_r = fs_cap_w * (0.050 + 0.032 * (1 - abs(fs_gp_a)));
+
+                    draw_set_alpha(fs_ca * 0.44);
+                    draw_set_color(fs_col_dark);
+                    draw_ellipse(fs_gp_x - fs_gp_r * 1.50, fs_gp_y - fs_gp_r * 0.62,
+                        fs_gp_x + fs_gp_r * 1.50, fs_gp_y + fs_gp_r * 0.74, false);
+                    draw_set_alpha(fs_ca * 0.64);
+                    draw_set_color(fs_col_mid);
+                    draw_ellipse(fs_gp_x - fs_gp_r * 1.20, fs_gp_y - fs_gp_r * 0.50,
+                        fs_gp_x + fs_gp_r * 1.20, fs_gp_y + fs_gp_r * 0.50, false);
+                    draw_set_alpha(fs_ca * 0.46);
+                    draw_set_color(fs_col_light);
+                    draw_ellipse(fs_gp_x - fs_gp_r * 0.80, fs_gp_y - fs_gp_r * 0.44,
+                        fs_gp_x + fs_gp_r * 0.50, fs_gp_y - fs_gp_r * 0.06, false);
+                }
+
+                // 火柱：根部粗、腰部收、接近云帽时张开
+                for (var fs_sp = 0; fs_sp < 16; fs_sp++)
+                {
+                    var fs_sp_u = fs_sp / 15;
+                    var fs_sp_y = lerp(fs_ground_y, fs_cap_y, fs_sp_u);
+                    var fs_sp_w = fs_stem_w * (1 - 0.40 * sin(fs_sp_u * pi));
+                    var fs_sp_bulge = 1 + 0.55 * fs_sp_u * fs_sp_u;
+
+                    for (var fs_sp_side = -1; fs_sp_side <= 1; fs_sp_side++)
                     {
-                        draw_set_alpha(alpha * 0.72);
-                        draw_set_color(make_color_rgb(255,220,139));
-                        draw_circle(fs_px - fs_pr * 0.18, fs_py - fs_pr * 0.22, fs_pr * 0.40, true);
+                        if (fs_sp_side == 0 && (fs_sp mod 2 == 1)) continue;
+
+                        var fs_sp_x = fs_tx + fs_sp_side * fs_sp_w * 0.92 * fs_sp_bulge
+                            + sin(fs_p * 60 + fs_sp * 1.7) * fs_sp_w * 0.10;
+                        var fs_sp_r = fs_sp_w * (0.90 + 0.25 * sin(fs_sp * 2.1 + fs_p * 40));
+
+                        draw_set_alpha(fs_ca * 0.50);
+                        draw_set_color(fs_col_dark);
+                        draw_ellipse(fs_sp_x - fs_sp_r * 1.30, fs_sp_y - fs_sp_r * 1.00,
+                            fs_sp_x + fs_sp_r * 1.30, fs_sp_y + fs_sp_r * 1.10, false);
+                        draw_set_alpha(fs_ca * 0.90);
+                        draw_set_color(fs_col_mid);
+                        draw_ellipse(fs_sp_x - fs_sp_r, fs_sp_y - fs_sp_r * 0.90,
+                            fs_sp_x + fs_sp_r, fs_sp_y + fs_sp_r * 0.95, false);
+                        draw_set_alpha(fs_ca * 0.70);
+                        draw_set_color(fs_col_warm);
+                        draw_ellipse(fs_sp_x - fs_sp_r * 0.50, fs_sp_y - fs_sp_r * 0.62,
+                            fs_sp_x + fs_sp_r * 0.35, fs_sp_y + fs_sp_r * 0.22, false);
                     }
                 }
 
-                // 不对称火舌像熔岩瓣一样从球体边缘鼓出，而不是细长尖刺。
-                for (var fs_flame = 0; fs_flame < 12; fs_flame++)
+                // 蘑菇帽轮廓：沿椭圆环布置的花椰菜状团块
+                for (var fs_cp = 0; fs_cp < 40; fs_cp++)
                 {
-                    var fs_fa = fs_flame * 30 + sin(fs_p * 16 + fs_flame * 1.8) * 11;
-                    var fs_fr = fs_core * (0.72 + 0.18 * sin(fs_flame * 2.4 + fs_p * 8));
-                    var fs_fx = fs_x + lengthdir_x(fs_core * 0.72, fs_fa);
-                    var fs_fy = fs_y + lengthdir_y(fs_core * 0.72, fs_fa);
-                    draw_set_alpha(alpha * 0.72);
-                    draw_set_color(make_color_rgb(167,36,15));
-                    draw_circle(fs_fx + 2, fs_fy + 3, fs_fr * 0.72, true);
-                    draw_set_alpha(alpha * 0.88);
-                    draw_set_color(fs_flame mod 3 == 0 ? make_color_rgb(255,91,20) : make_color_rgb(255,143,35));
-                    draw_circle(fs_fx, fs_fy, fs_fr * 0.58, true);
-                    draw_set_alpha(alpha * 0.64);
-                    draw_set_color(make_color_rgb(255,213,126));
-                    draw_circle(fs_fx - fs_fr * 0.16, fs_fy - fs_fr * 0.20, fs_fr * 0.25, true);
-                }
+                    var fs_cp_ang = fs_cp * 9;
+                    var fs_cp_bump = 0.86 + 0.14 * sin(fs_cp * 2.7 + fs_p * 26);
+                    var fs_cp_x = fs_tx + lengthdir_x(fs_cap_w * 0.5 * fs_cp_bump, fs_cp_ang);
+                    var fs_cp_y = fs_cap_y + lengthdir_y(fs_cap_h * 0.5 * fs_cp_bump, fs_cp_ang);
+                    var fs_cp_r = fs_cap_h * (0.15 + 0.07 * ((fs_cp * 7) mod 5) / 4);
 
-                // 日核由多層偏心熔融體填滿，避免只有輪廓或空心環。
-                draw_set_alpha(alpha * 0.42);
-                draw_set_color(make_color_rgb(105,22,13));
-                draw_circle(fs_x + 4, fs_y + 6, fs_core * 1.42, true);
-                draw_set_alpha(alpha * 0.98);
-                draw_set_color(make_color_rgb(194,39,14));
-                draw_circle(fs_x, fs_y, fs_core * 1.20, true);
-                draw_set_color(make_color_rgb(255,91,18));
-                draw_circle(fs_x - fs_core * 0.08, fs_y - fs_core * 0.06, fs_core * 0.98, true);
-                draw_set_color(make_color_rgb(255,169,48));
-                draw_circle(fs_x - fs_core * 0.17, fs_y - fs_core * 0.19, fs_core * 0.72, true);
-                draw_set_color(make_color_rgb(255,226,137));
-                draw_circle(fs_x - fs_core * 0.20, fs_y - fs_core * 0.23, fs_core * 0.47, true);
-                draw_set_color(make_color_rgb(255,250,218));
-                draw_circle(fs_x - fs_core * 0.25, fs_y - fs_core * 0.28, fs_core * 0.25, true);
-                draw_set_color(c_white);
-                draw_circle(fs_x - fs_core * 0.28, fs_y - fs_core * 0.30, fs_core * 0.12, true);
-
-                // 熔壳不是描边：用不规则色块压在球面上，产生厚实的熔融褶皱。
-                for (var fs_melt = 0; fs_melt < 10; fs_melt++)
-                {
-                    var fs_ma = fs_melt * 36 + sin(fs_p * 12 + fs_melt) * 8;
-                    var fs_mr = fs_core * (0.42 + 0.20 * sin(fs_melt * 2.1));
-                    var fs_mx = fs_x + lengthdir_x(fs_mr, fs_ma);
-                    var fs_my = fs_y + lengthdir_y(fs_mr * 0.78, fs_ma);
-                    var fs_ms = fs_core * (0.15 + 0.045 * (fs_melt mod 4));
-                    draw_set_alpha(alpha * 0.58);
-                    draw_set_color(fs_melt mod 3 == 0 ? make_color_rgb(130,27,14) : make_color_rgb(255,111,24));
-                    draw_circle(fs_mx, fs_my, fs_ms, true);
-                    draw_set_alpha(alpha * 0.68);
-                    draw_set_color(make_color_rgb(255,204,104));
-                    draw_circle(fs_mx - fs_ms * 0.20, fs_my - fs_ms * 0.24, fs_ms * 0.43, true);
-                }
-
-                // 72层熔融球壳：以黄金角分布填充球体内部，每层是独立的厚实熔岩瓣。
-                // 暗部、主色面、偏心亮面叠绘，形成密集但不规则的球面起伏。
-                for (var fs_shell = 0; fs_shell < 72; fs_shell++)
-                {
-                    var fs_shell_u = (fs_shell + 0.5) / 72;
-                    var fs_shell_a = fs_shell * 137.507 + fs_p * 34;
-                    var fs_shell_r = fs_core * 0.88 * sqrt(fs_shell_u);
-                    var fs_shell_x = fs_x + lengthdir_x(fs_shell_r, fs_shell_a);
-                    var fs_shell_y = fs_y + lengthdir_y(fs_shell_r * 0.82, fs_shell_a);
-                    var fs_shell_size = fs_core * (0.12 + 0.10 * ((fs_shell * 11) mod 7) / 6);
-                    var fs_shell_w = fs_shell_size * (0.82 + 0.32 * sin(fs_shell * 2.3));
-                    var fs_shell_h = fs_shell_size * (0.62 + 0.34 * sin(fs_shell * 1.7 + 1));
-                    draw_set_alpha(alpha * 0.64);
-                    draw_set_color(make_color_rgb(105,24,13));
-                    draw_ellipse(fs_shell_x - fs_shell_w, fs_shell_y - fs_shell_h * 0.72,
-                        fs_shell_x + fs_shell_w * 1.12, fs_shell_y + fs_shell_h * 1.18, true);
-                    draw_set_alpha(alpha * 0.78);
-                    draw_set_color(fs_shell mod 4 == 0 ? make_color_rgb(190,42,14) :
-                        (fs_shell mod 3 == 0 ? make_color_rgb(255,103,21) : make_color_rgb(239,75,16)));
-                    draw_ellipse(fs_shell_x - fs_shell_w * 0.82, fs_shell_y - fs_shell_h,
-                        fs_shell_x + fs_shell_w, fs_shell_y + fs_shell_h, true);
-                    if (fs_shell mod 3 != 1)
+                    draw_set_alpha(fs_ca * 0.52);
+                    draw_set_color(fs_col_dark);
+                    draw_ellipse(fs_cp_x - fs_cp_r * 1.34, fs_cp_y - fs_cp_r * 0.86,
+                        fs_cp_x + fs_cp_r * 1.30, fs_cp_y + fs_cp_r * 1.00, false);
+                    draw_set_alpha(fs_ca * 0.86);
+                    draw_set_color(fs_col_mid);
+                    draw_ellipse(fs_cp_x - fs_cp_r, fs_cp_y - fs_cp_r * 0.92,
+                        fs_cp_x + fs_cp_r, fs_cp_y + fs_cp_r * 0.92, false);
+                    draw_set_alpha(fs_ca * 0.66);
+                    draw_set_color(fs_col_warm);
+                    draw_ellipse(fs_cp_x - fs_cp_r * 0.56, fs_cp_y - fs_cp_r * 0.70,
+                        fs_cp_x + fs_cp_r * 0.36, fs_cp_y + fs_cp_r * 0.06, false);
+                    if (fs_cp mod 3 == 0)
                     {
-                        draw_set_alpha(alpha * 0.72);
-                        draw_set_color(fs_shell mod 2 == 0 ? make_color_rgb(255,205,102) : make_color_rgb(255,151,45));
-                        draw_ellipse(fs_shell_x - fs_shell_w * 0.48, fs_shell_y - fs_shell_h * 0.72,
-                            fs_shell_x + fs_shell_w * 0.20, fs_shell_y - fs_shell_h * 0.04, true);
+                        draw_set_alpha(fs_ca * 0.52);
+                        draw_set_color(fs_col_light);
+                        draw_ellipse(fs_cp_x - fs_cp_r * 0.30, fs_cp_y - fs_cp_r * 0.52,
+                            fs_cp_x + fs_cp_r * 0.06, fs_cp_y - fs_cp_r * 0.14, false);
                     }
+                }
+
+                // 云帽内部填充：让轮廓变成实心翻卷的火云
+                for (var fs_fp = 0; fs_fp < 46; fs_fp++)
+                {
+                    var fs_fp_ang = fs_fp * 137.5 + fs_p * 30;
+                    var fs_fp_dist = sqrt((fs_fp + 0.5) / 46) * 0.90;
+                    var fs_fp_x = fs_tx + lengthdir_x(fs_cap_w * 0.5 * fs_fp_dist, fs_fp_ang);
+                    var fs_fp_y = fs_cap_y + lengthdir_y(fs_cap_h * 0.5 * fs_fp_dist, fs_fp_ang);
+                    var fs_fp_r = fs_cap_h * (0.13 + 0.06 * sin(fs_fp * 1.9 + fs_p * 30));
+
+                    draw_set_alpha(fs_ca * 0.50);
+                    draw_set_color(fs_col_dark);
+                    draw_ellipse(fs_fp_x - fs_fp_r * 1.26, fs_fp_y - fs_fp_r * 0.80,
+                        fs_fp_x + fs_fp_r * 1.24, fs_fp_y + fs_fp_r * 0.96, false);
+                    draw_set_alpha(fs_ca * 0.84);
+                    draw_set_color(fs_col_mid);
+                    draw_ellipse(fs_fp_x - fs_fp_r, fs_fp_y - fs_fp_r * 0.86,
+                        fs_fp_x + fs_fp_r, fs_fp_y + fs_fp_r * 0.88, false);
+                    draw_set_alpha(fs_ca * 0.60);
+                    draw_set_color(fs_col_warm);
+                    draw_ellipse(fs_fp_x - fs_fp_r * 0.52, fs_fp_y - fs_fp_r * 0.60,
+                        fs_fp_x + fs_fp_r * 0.30, fs_fp_y + fs_fp_r * 0.08, false);
+                }
+
+                // 帽子顶部受光面：强化体积感
+                for (var fs_tp = 0; fs_tp < 12; fs_tp++)
+                {
+                    var fs_tp_u = fs_tp / 11;
+                    var fs_tp_x = fs_tx + (fs_tp_u - 0.5) * fs_cap_w * 0.86;
+                    var fs_tp_y = fs_cap_y - fs_cap_h * (0.42 + 0.10 * sin(fs_tp_u * pi));
+                    var fs_tp_r = fs_cap_h * (0.13 + 0.05 * sin(fs_tp * 1.6));
+
+                    draw_set_alpha(fs_ca * 0.34);
+                    draw_set_color(fs_col_light);
+                    draw_ellipse(fs_tp_x - fs_tp_r * 1.10, fs_tp_y - fs_tp_r * 0.60,
+                        fs_tp_x + fs_tp_r * 1.10, fs_tp_y + fs_tp_r * 0.52, false);
+                }
+
+                // 飞散火星
+                for (var fs_em = 0; fs_em < 40; fs_em++)
+                {
+                    var fs_em_ang = fs_em * 137.5 + 17;
+                    var fs_em_dist = fs_ring_r * (0.24 + 0.70 * ((fs_em * 7) mod 13) / 12);
+                    var fs_em_x = fs_tx + lengthdir_x(fs_em_dist, fs_em_ang);
+                    var fs_em_y = fs_ground_y + lengthdir_y(fs_em_dist * 0.20, fs_em_ang)
+                        - fs_grow * fs_h * (0.05 + (fs_em mod 5) * 0.014);
+                    var fs_em_r = 2 + (fs_em mod 4) * 1.4;
+
+                    draw_set_alpha(fs_ca * 0.72);
+                    draw_set_color(fs_em mod 3 == 0 ? c_white : make_color_rgb(255, 128, 35));
+                    draw_circle(fs_em_x, fs_em_y, fs_em_r, true);
                 }
             }
 
-            // 命中前短促黑白断帧，闪光中心固定在敌方位置。
-            if (fs_p >= 0.48 && fs_p < 0.58)
+            // 命中瞬间的整屏黑白闪：白/黑交替数帧
+            if (fs_p >= 0.56 && fs_p < 0.625)
             {
-                var fs_flash_step = floor((fs_p - 0.48) * 260);
-                draw_set_alpha(alpha * 0.90);
+                var fs_flash_step = floor((fs_p - 0.56) * 900);
+                draw_set_alpha(alpha * 0.94);
                 draw_set_color((fs_flash_step mod 2 == 0) ? c_white : c_black);
                 draw_rectangle(0, 0, fs_w, fs_h, false);
-                draw_set_alpha(alpha);
-                draw_set_color(c_white);
-                draw_circle(fs_tx, fs_ty, 28 + fs_flash * 98, true);
             }
 
-            // 命中后：冲击云由密集、互相遮叠的实体焰团构成；不再使用长条火柱或线状裂纹。
-            if (fs_p >= 0.58)
+            // 冲击波：白环从爆心一路扩到屏幕边缘
+            if (fs_p >= 0.56 && fs_p < 0.80)
             {
-                var fs_ba = alpha * (1 - fs_cloud_p * 0.26);
-                var fs_grow = fs_cloud_ease;
-                var fs_cap_w = lerp(40, fs_w * 0.42, fs_grow);
-                var fs_cap_h = lerp(26, fs_h * 0.23, fs_grow);
-                var fs_ground_y = fs_ty + 14;
-                var fs_cap_y = fs_ground_y - lerp(34, fs_h * 0.63, fs_grow);
-                var fs_ring = lerp(26, max(fs_w,fs_h) * 0.62, fs_grow);
-
-                // 地面冲击不是细环，而是几层贴地扩张的宽厚尘焰团。
-                for (var fs_ground = 0; fs_ground < 15; fs_ground++)
-                {
-                    var fs_ga = fs_ground * 24;
-                    var fs_gr = fs_ring * (0.56 + 0.10 * sin(fs_ground * 1.7));
-                    var fs_gx = fs_tx + lengthdir_x(fs_gr, fs_ga);
-                    var fs_gy = fs_ground_y + lengthdir_y(fs_ring * 0.055, fs_ga);
-                    var fs_gs = lerp(8, 28, fs_grow) * (0.72 + 0.30 * sin(fs_ground * 2.3));
-                    draw_set_alpha(fs_ba * 0.52);
-                    draw_set_color(make_color_rgb(99,28,17));
-                    draw_ellipse(fs_gx - fs_gs * 1.55, fs_gy - fs_gs * 0.56,
-                        fs_gx + fs_gs * 1.55, fs_gy + fs_gs * 0.70, true);
-                    draw_set_alpha(fs_ba * 0.66);
-                    draw_set_color(make_color_rgb(232,76,21));
-                    draw_ellipse(fs_gx - fs_gs * 1.15, fs_gy - fs_gs * 0.48,
-                        fs_gx + fs_gs * 1.15, fs_gy + fs_gs * 0.42, true);
-                }
-
-                // 背景烟柱由不规则暗烟团向上堆叠，团块彼此遮盖而非排列成长条。
-                for (var fs_smoke = 0; fs_smoke < 22; fs_smoke++)
-                {
-                    var fs_sa = fs_smoke * 137.5;
-                    var fs_slevel = (fs_smoke mod 8) / 7;
-                    var fs_sx = fs_tx + lengthdir_x(fs_cap_w * (0.12 + 0.38 * (1 - fs_slevel)), fs_sa);
-                    var fs_sy = lerp(fs_ground_y - fs_cap_h * 0.18, fs_cap_y + fs_cap_h * 0.22, fs_slevel);
-                    var fs_sr = fs_cap_h * (0.16 + 0.11 * ((fs_smoke * 3) mod 5) / 4);
-                    draw_set_alpha(fs_ba * 0.38);
-                    draw_set_color(make_color_rgb(45,35,34));
-                    draw_circle(fs_sx + 4, fs_sy + 6, fs_sr * 1.18, true);
-                    draw_set_alpha(fs_ba * 0.42);
-                    draw_set_color(make_color_rgb(91,68,59));
-                    draw_circle(fs_sx, fs_sy, fs_sr, true);
-                    draw_set_alpha(fs_ba * 0.26);
-                    draw_set_color(make_color_rgb(151,105,76));
-                    draw_circle(fs_sx - fs_sr * 0.22, fs_sy - fs_sr * 0.28, fs_sr * 0.54, true);
-                }
-
-                // 火柱改为多层翻卷的宽焰团，从爆心向上鼓起；每层都有厚度和偏移。
-                for (var fs_rise = 0; fs_rise < 17; fs_rise++)
-                {
-                    var fs_ru = fs_rise / 16;
-                    var fs_rx = fs_tx + sin(fs_cloud_p * 5 + fs_rise * 0.83) * fs_cap_w * 0.12;
-                    var fs_ry = lerp(fs_ground_y - fs_cap_h * 0.08, fs_cap_y + fs_cap_h * 0.18, fs_ru);
-                    var fs_rr = fs_cap_w * (0.12 + 0.10 * sin(fs_ru * pi)) * (0.72 + 0.28 * sin(fs_rise * 1.9));
-                    draw_set_alpha(fs_ba * 0.70);
-                    draw_set_color(make_color_rgb(117,27,16));
-                    draw_ellipse(fs_rx - fs_rr * 1.20, fs_ry - fs_rr * 0.78,
-                        fs_rx + fs_rr * 1.20, fs_ry + fs_rr * 0.82, true);
-                    draw_set_alpha(fs_ba * 0.78);
-                    draw_set_color(make_color_rgb(225,61,17));
-                    draw_circle(fs_rx, fs_ry, fs_rr * 0.83, true);
-                    draw_set_alpha(fs_ba * 0.72);
-                    draw_set_color(make_color_rgb(255,135,32));
-                    draw_circle(fs_rx - fs_rr * 0.18, fs_ry - fs_rr * 0.20, fs_rr * 0.56, true);
-                }
-
-                // 蘑菇云帽：以错落的厚重焰团形成完整穹顶，不画放射状长线。
-                for (var fs_lobe = 0; fs_lobe < 29; fs_lobe++)
-                {
-                    var fs_la = 180 + fs_lobe * 6.35;
-                    var fs_lx = fs_tx + lengthdir_x(fs_cap_w * (0.68 + 0.12 * sin(fs_lobe * 1.73)), fs_la);
-                    var fs_ly = fs_cap_y + lengthdir_y(fs_cap_h * (0.32 + 0.12 * sin(fs_lobe * 2.11)), fs_la);
-                    var fs_lr = fs_cap_h * (0.18 + 0.075 * ((fs_lobe * 7) mod 5) / 4);
-                    draw_set_alpha(fs_ba * 0.78);
-                    draw_set_color(make_color_rgb(105,25,17));
-                    draw_ellipse(fs_lx - fs_lr * 1.38, fs_ly - fs_lr * 0.92,
-                        fs_lx + fs_lr * 1.38, fs_ly + fs_lr * 0.88, true);
-                    draw_set_alpha(fs_ba * 0.84);
-                    draw_set_color(fs_lobe mod 4 == 0 ? make_color_rgb(255,105,24) : make_color_rgb(211,55,18));
-                    draw_circle(fs_lx, fs_ly, fs_lr, true);
-                    draw_set_alpha(fs_ba * 0.72);
-                    draw_set_color(make_color_rgb(255,169,54));
-                    draw_circle(fs_lx - fs_lr * 0.20, fs_ly - fs_lr * 0.27, fs_lr * 0.62, true);
-                    draw_set_alpha(fs_ba * 0.54);
-                    draw_set_color(make_color_rgb(255,225,145));
-                    draw_circle(fs_lx - fs_lr * 0.32, fs_ly - fs_lr * 0.38, fs_lr * 0.27, true);
-                }
-
-                // 顶部中央也由实心焰团连续覆盖，避免出现两翼厚、顶部空的轮廓。
-                for (var fs_top = 0; fs_top < 13; fs_top++)
-                {
-                    var fs_tu = fs_top / 12;
-                    var fs_tx2 = fs_tx + (fs_tu - 0.5) * fs_cap_w * 1.02;
-                    var fs_ty2 = fs_cap_y - fs_cap_h * (0.35 + 0.18 * sin(fs_tu * pi) + 0.06 * sin(fs_top * 2.4));
-                    var fs_tr = fs_cap_h * (0.22 + 0.08 * sin(fs_top * 1.6 + 0.4));
-                    draw_set_alpha(fs_ba * 0.78);
-                    draw_set_color(make_color_rgb(127,30,18));
-                    draw_circle(fs_tx2 + 2, fs_ty2 + 4, fs_tr * 1.12, true);
-                    draw_set_alpha(fs_ba * 0.82);
-                    draw_set_color(make_color_rgb(231,76,21));
-                    draw_circle(fs_tx2, fs_ty2, fs_tr, true);
-                    draw_set_alpha(fs_ba * 0.70);
-                    draw_set_color(make_color_rgb(255,159,47));
-                    draw_circle(fs_tx2 - fs_tr * 0.18, fs_ty2 - fs_tr * 0.24, fs_tr * 0.66, true);
-                }
-
-                // 144层蘑菇云实体：分别填充火柱、云帽和顶部翻卷区。
-                // 每层都由暗部体积、主焰团与局部受光面构成，避免线条式拼装。
-                for (var fs_mass = 0; fs_mass < 144; fs_mass++)
-                {
-                    var fs_region = fs_mass mod 3;
-                    var fs_seed = fs_mass * 91.713;
-                    var fs_mx;
-                    var fs_my;
-                    var fs_mr;
-                    if (fs_region == 0)
-                    {
-                        var fs_mu = ((fs_mass * 7) mod 47) / 46;
-                        fs_mx = fs_tx + sin(fs_seed * 0.31 + fs_cloud_p * 3) * fs_cap_w * (0.08 + fs_mu * 0.12);
-                        fs_my = lerp(fs_ground_y - fs_cap_h * 0.10, fs_cap_y + fs_cap_h * 0.16, fs_mu);
-                        fs_mr = fs_cap_w * (0.045 + 0.035 * sin(fs_seed));
-                    }
-                    else if (fs_region == 1)
-                    {
-                        var fs_mu = ((fs_mass * 13) mod 53) / 52;
-                        var fs_side = (fs_mu * 2 - 1);
-                        fs_mx = fs_tx + fs_side * fs_cap_w * (0.48 + 0.12 * sin(fs_seed * 0.17));
-                        fs_my = fs_cap_y + fs_cap_h * (0.02 + 0.36 * abs(fs_side)) + sin(fs_seed * 0.27) * fs_cap_h * 0.07;
-                        fs_mr = fs_cap_h * (0.13 + 0.09 * ((fs_mass * 5) mod 9) / 8);
-                    }
-                    else
-                    {
-                        var fs_mu = ((fs_mass * 17) mod 43) / 42;
-                        var fs_side = (fs_mu * 2 - 1);
-                        fs_mx = fs_tx + fs_side * fs_cap_w * (0.36 + 0.20 * sin(fs_seed * 0.11));
-                        fs_my = fs_cap_y - fs_cap_h * (0.20 + 0.34 * sin(fs_mu * pi)) + sin(fs_seed * 0.19) * fs_cap_h * 0.06;
-                        fs_mr = fs_cap_h * (0.12 + 0.10 * ((fs_mass * 3) mod 7) / 6);
-                    }
-                    var fs_mw = fs_mr * (1.05 + 0.52 * sin(fs_seed * 0.13));
-                    var fs_mh = fs_mr * (0.72 + 0.42 * sin(fs_seed * 0.21 + 1));
-                    draw_set_alpha(fs_ba * 0.62);
-                    draw_set_color(make_color_rgb(66,22,17));
-                    draw_ellipse(fs_mx - fs_mw * 1.12 + 3, fs_my - fs_mh * 0.72 + 5,
-                        fs_mx + fs_mw * 1.12 + 3, fs_my + fs_mh * 1.18 + 5, true);
-                    draw_set_alpha(fs_ba * 0.78);
-                    draw_set_color(fs_region == 0 ? make_color_rgb(181,43,17) :
-                        (fs_region == 1 ? make_color_rgb(211,59,20) : make_color_rgb(151,54,36)));
-                    draw_ellipse(fs_mx - fs_mw, fs_my - fs_mh,
-                        fs_mx + fs_mw, fs_my + fs_mh, true);
-                    draw_set_alpha(fs_ba * 0.72);
-                    draw_set_color(fs_region == 2 ? make_color_rgb(199,103,58) : make_color_rgb(255,137,39));
-                    draw_ellipse(fs_mx - fs_mw * 0.62, fs_my - fs_mh * 0.74,
-                        fs_mx + fs_mw * 0.36, fs_my + fs_mh * 0.08, true);
-                    if (fs_mass mod 4 == 0)
-                    {
-                        draw_set_alpha(fs_ba * 0.56);
-                        draw_set_color(make_color_rgb(255,213,132));
-                        draw_ellipse(fs_mx - fs_mw * 0.40, fs_my - fs_mh * 0.56,
-                            fs_mx + fs_mw * 0.10, fs_my - fs_mh * 0.10, true);
-                    }
-                }
-
-                // 前景碎屑是短促的不规则火星团，不再出现长线、裂纹或条状光束。
-                for (var fs_ember = 0; fs_ember < 34; fs_ember++)
-                {
-                    var fs_ea = fs_ember * 137.5 + 17;
-                    var fs_ed = fs_ring * (0.22 + 0.68 * ((fs_ember * 7) mod 13) / 12);
-                    var fs_ex = fs_tx + lengthdir_x(fs_ed, fs_ea);
-                    var fs_ey = fs_ground_y + lengthdir_y(fs_ed * 0.18, fs_ea) - fs_cloud_p * fs_h * (0.04 + (fs_ember mod 5) * 0.012);
-                    var fs_er = 1.8 + (fs_ember mod 4) * 1.25;
-                    draw_set_alpha(fs_ba * 0.70);
-                    draw_set_color(fs_ember mod 3 == 0 ? c_white : make_color_rgb(255,128,35));
-                    draw_circle(fs_ex, fs_ey, fs_er, true);
-                }
+                var fs_shock = clamp((fs_p - 0.56) / 0.24, 0, 1);
+                var fs_shock_r = max(fs_w, fs_h) * 0.72 * (1 - power(1 - fs_shock, 2));
+                gpu_set_blendmode(1);
+                draw_set_alpha(alpha * (1 - fs_shock) * 0.55);
+                draw_set_color(make_color_rgb(255, 220, 170));
+                draw_ellipse(fs_tx - fs_shock_r, fs_ty - fs_shock_r * 0.42,
+                    fs_tx + fs_shock_r, fs_ty + fs_shock_r * 0.42, true);
+                draw_set_alpha(alpha * (1 - fs_shock) * 0.34);
+                draw_set_color(make_color_rgb(255, 130, 44));
+                draw_ellipse(fs_tx - fs_shock_r * 0.92, fs_ty - fs_shock_r * 0.36,
+                    fs_tx + fs_shock_r * 0.92, fs_ty + fs_shock_r * 0.36, true);
+                gpu_set_blendmode(0);
             }
+
+            // 爆炸中心的放射白光
+            if (fs_p >= 0.56 && fs_p < 0.72)
+            {
+                var fs_g = clamp((fs_p - 0.56) / 0.16, 0, 1);
+                gpu_set_blendmode(1);
+                draw_set_alpha(alpha * (1 - fs_g) * 0.98);
+                draw_set_color(c_white);
+                draw_circle(fs_tx, fs_ty, 90 + 420 * (1 - power(1 - fs_g, 2)), false);
+                draw_set_alpha(alpha * (1 - fs_g) * 0.60);
+                draw_set_color(make_color_rgb(255, 146, 56));
+                draw_circle(fs_tx, fs_ty, 180 + 760 * (1 - power(1 - fs_g, 2)), false);
+                gpu_set_blendmode(0);
+            }
+
+            draw_set_alpha(1);
+            draw_set_color(c_white);
         }
         break;
 
+        // 风暴：龙卷风从敌方场地中央成形，狂风层全程扫过画面。
         case "forbidden_storm":
         {
             var fst_p = clamp(t, 0, 1);
             var fst_w = display_get_gui_width();
             var fst_h = display_get_gui_height();
-            var fst_cx = fst_w * 0.52;
-            var fst_cy = fst_h * 0.42;
-            var fst_grow = clamp(fst_p / 0.60, 0, 1);
-            draw_set_alpha(alpha * 0.42);
+            // 锚定敌方场地中央，不跟随敌人移动
+            var fst_cx = fst_w * 0.70;
+            var fst_base = fst_h * 0.66;
+
+            var fst_build = clamp(fst_p / 0.22, 0, 1);
+            var fst_fade = 1 - clamp((fst_p - 0.90) / 0.10, 0, 1);
+            var fst_a = fst_fade * (0.35 + 0.80 * clamp(fst_p / 0.35, 0, 1));
+            var fst_prog = clamp((fst_p - 0.04) / 0.50, 0, 1);
+
+            draw_set_alpha(alpha * 0.26 * fst_build);
             draw_set_color(make_color_rgb(17, 31, 47));
             draw_rectangle(0, 0, fst_w, fst_h, false);
 
-            // 四層不同高度的雲牆，彼此反向移動，覆蓋整個視野。
-            for (var fst_cloud = 0; fst_cloud < 7; fst_cloud++)
-            {
-                var fst_y = -fst_h * 0.18 + fst_cloud * fst_h * 0.22;
-                var fst_shift = sin(fst_p * 9 + fst_cloud * 1.4) * fst_w * 0.12;
-                draw_set_alpha(alpha * (0.16 + (fst_cloud mod 3) * 0.07));
-                draw_set_color(fst_cloud mod 2 == 0 ? make_color_rgb(33, 53, 73) : make_color_rgb(77, 105, 128));
-                draw_rectangle(-fst_w * 0.15 + fst_shift, fst_y,
-                    fst_w * 1.15 + fst_shift, fst_y + fst_h * 0.18, false);
-                draw_set_alpha(alpha * 0.52);
-                draw_set_color(make_color_rgb(166, 196, 211));
-                draw_line_width(-fst_w * 0.12 + fst_shift, fst_y + fst_h * 0.16,
-                    fst_w * 1.12 + fst_shift, fst_y + fst_h * 0.10, 3.5);
-            }
+            draw_forbidden_storm_wind(fst_w, fst_h, alpha * 0.95 * fst_build, forbidden_storm_fx_time);
+            draw_forbidden_storm_layer(fst_w, fst_h, fst_cx, fst_base,
+                fst_a * alpha, forbidden_storm_level, forbidden_storm_fx_time, fst_prog);
 
-            // 巨大氣旋的多層螺旋臂，從中心延伸到四角。
-            for (var fst_arm = 0; fst_arm < 8; fst_arm++)
-            {
-                var fst_a = fst_arm * 45 + fst_p * 210;
-                var fst_r0 = max(fst_w, fst_h) * 0.08;
-                var fst_r1 = max(fst_w, fst_h) * (0.46 + 0.12 * sin(fst_p * 5 + fst_arm));
-                var fst_x0 = fst_cx + lengthdir_x(fst_r0, fst_a);
-                var fst_y0 = fst_cy + lengthdir_y(fst_r0 * 0.58, fst_a);
-                var fst_x1 = fst_cx + lengthdir_x(fst_r1, fst_a + 68);
-                var fst_y1 = fst_cy + lengthdir_y(fst_r1 * 0.58, fst_a + 68);
-                draw_set_alpha(alpha * 0.58);
-                draw_set_color(make_color_rgb(78, 124, 153));
-                draw_line_width(fst_x0, fst_y0, fst_x1, fst_y1, 18 + fst_grow * 22);
-                draw_set_alpha(alpha * 0.78);
-                draw_set_color(make_color_rgb(190, 219, 231));
-                draw_line_width(fst_x0, fst_y0, fst_x1, fst_y1, 2.6);
-            }
-
-            // 橫向風壓帶從一側掠過另一側，形成整屏尺度的速度感。
-            for (var fst_gust = 0; fst_gust < 9; fst_gust++)
-            {
-                var fst_gy = fst_h * (0.08 + fst_gust * 0.105);
-                var fst_offset = sin(fst_p * 11 + fst_gust) * 34;
-                draw_set_alpha(alpha * 0.54);
-                draw_set_color(make_color_rgb(128, 169, 190));
-                draw_line_width(-40, fst_gy + fst_offset, fst_w + 40, fst_gy - 46 + fst_offset, 5 + (fst_gust mod 3) * 3);
-            }
-            draw_set_alpha(alpha * 0.58);
-            draw_set_color(make_color_rgb(12, 24, 38));
-            draw_ellipse(fst_cx - 130, fst_cy - 60, fst_cx + 130, fst_cy + 70, false);
+            draw_set_alpha(1);
+            draw_set_color(c_white);
         }
         break;
 
-        // 寒灾：全屏风雪墙与冰雾吞没战场；主体由翻卷雪云、雪幕和冰脊构成，不使用长条线束。
+        // 寒灾：分层视差的实心风雪墙 + 涡旋雪脊 + 冰脊拔起；阵风只改变亮度与拖尾长度，避免相位跳变。
         case "forbidden_blizzard":
         {
             var fb_p = clamp(t, 0, 1);
             var fb_w = display_get_gui_width();
             var fb_h = display_get_gui_height();
-            var fb_sweep = fb_p * fb_w * 0.82;
-            var fb_gust = sin(fb_p * 18) * 12;
 
-            // 天空先被厚重的蓝灰风雪云层压暗，云团尺寸和高度不规则。
-            draw_set_alpha(alpha * 0.34);
-            draw_set_color(make_color_rgb(30, 53, 75));
+            // 三段阵风：0.30 / 0.53 / 0.74 依次推进，末段最强
+            var fb_gust_a = exp(-power((fb_p - 0.30) / 0.11, 2));
+            var fb_gust_b = exp(-power((fb_p - 0.53) / 0.09, 2));
+            var fb_gust_c = exp(-power((fb_p - 0.74) / 0.10, 2));
+            var fb_gust = clamp(fb_gust_a * 0.75 + fb_gust_b * 1.00 + fb_gust_c * 1.20, 0, 1.4);
+            var fb_wind = 0.55 + 0.85 * fb_gust;
+            var fb_cold = clamp(fb_p / 0.16, 0, 1);
+
+            // 冷色压场
+            draw_set_alpha(alpha * (0.16 + 0.20 * fb_cold));
+            draw_set_color(make_color_rgb(22, 42, 62));
             draw_rectangle(0, 0, fb_w, fb_h, false);
-            for (var fb_cloud = 0; fb_cloud < 18; fb_cloud++)
+
+            // ---- 远景雪云：最大最慢、低对比 ----
+            for (var fb_far = 0; fb_far < 22; fb_far++)
             {
-                var fb_cx = frac(fb_cloud * 0.173 + fb_p * 0.31) * (fb_w + 260) - 130;
-                var fb_cy = fb_h * (0.06 + (fb_cloud mod 6) * 0.105)
-                    + sin(fb_cloud * 2.4 + fb_p * 11) * 24;
-                var fb_rx = fb_w * (0.055 + (fb_cloud mod 4) * 0.018);
-                var fb_ry = fb_h * (0.045 + (fb_cloud mod 3) * 0.018);
-                draw_set_alpha(alpha * (0.24 + (fb_cloud mod 3) * 0.055));
-                draw_set_color(fb_cloud mod 2 == 0 ? make_color_rgb(54, 82, 108) : make_color_rgb(93, 124, 151));
-                draw_ellipse(fb_cx - fb_rx, fb_cy - fb_ry, fb_cx + fb_rx, fb_cy + fb_ry, true);
-                draw_set_alpha(alpha * 0.20);
-                draw_set_color(make_color_rgb(174, 202, 221));
-                draw_ellipse(fb_cx - fb_rx * 0.58, fb_cy - fb_ry * 0.58,
-                    fb_cx + fb_rx * 0.42, fb_cy + fb_ry * 0.32, true);
+                var fb_fx = frac(fb_far * 0.1637 + fb_p * 0.22) * (fb_w + 520) - 260;
+                var fb_fy = fb_h * (0.04 + ((fb_far * 7) mod 11) * 0.052)
+                    + sin(fb_far * 2.3 + fb_p * 7) * 26;
+                var fb_fw = fb_w * (0.10 + ((fb_far * 3) mod 5) * 0.022);
+                var fb_fh = fb_h * (0.055 + ((fb_far * 5) mod 4) * 0.022);
+                var fb_fa = alpha * (0.30 + 0.10 * ((fb_far * 3) mod 3));
+
+                draw_set_alpha(fb_fa * 0.85);
+                draw_set_color(make_color_rgb(38, 62, 84));
+                draw_ellipse(fb_fx - fb_fw, fb_fy - fb_fh * 0.86,
+                    fb_fx + fb_fw, fb_fy + fb_fh * 1.05, false);
+                draw_set_alpha(fb_fa);
+                draw_set_color(make_color_rgb(66, 96, 122));
+                draw_ellipse(fb_fx - fb_fw * 0.92, fb_fy - fb_fh,
+                    fb_fx + fb_fw * 0.92, fb_fy + fb_fh * 0.92, false);
+                draw_set_alpha(fb_fa * 0.55);
+                draw_set_color(make_color_rgb(124, 156, 180));
+                draw_ellipse(fb_fx - fb_fw * 0.60, fb_fy - fb_fh * 0.78,
+                    fb_fx + fb_fw * 0.24, fb_fy + fb_fh * 0.10, false);
             }
 
-            // 三道不同深度的暴雪前沿：由重叠的巨大不规则雪团组成，整体斜向横扫。
-            for (var fb_band = 0; fb_band < 3; fb_band++)
+            // ---- 中景风雪墙：主体雪团，阵风时更亮更蓬松 ----
+            for (var fb_mid = 0; fb_mid < 26; fb_mid++)
             {
-                var fb_band_shift = fb_sweep * (0.55 + fb_band * 0.22);
-                var fb_band_y = fb_h * (0.28 + fb_band * 0.22) + fb_gust * (fb_band + 1);
-                var fb_count = 9 + fb_band * 2;
-                for (var fb_mass = 0; fb_mass < fb_count; fb_mass++)
+                var fb_mx = frac(fb_mid * 0.1214 + fb_p * 0.42) * (fb_w + 420) - 210;
+                var fb_my = fb_h * (0.30 + ((fb_mid * 5) mod 9) * 0.075)
+                    + sin(fb_mid * 1.9 + fb_p * 13) * (16 + 26 * fb_gust);
+                var fb_mw = fb_w * (0.062 + ((fb_mid * 3) mod 4) * 0.020) * (1 + 0.10 * fb_gust);
+                var fb_mh = fb_h * (0.045 + ((fb_mid * 7) mod 3) * 0.020) * (1 + 0.10 * fb_gust);
+                var fb_ma = alpha * (0.30 + 0.20 * fb_gust);
+
+                draw_set_alpha(fb_ma * 0.90);
+                draw_set_color(make_color_rgb(58, 94, 122));
+                draw_ellipse(fb_mx - fb_mw, fb_my - fb_mh * 0.88,
+                    fb_mx + fb_mw, fb_my + fb_mh * 1.06, false);
+                draw_set_alpha(fb_ma);
+                draw_set_color(fb_mid mod 3 == 0 ? make_color_rgb(126, 168, 198) : make_color_rgb(152, 190, 216));
+                draw_ellipse(fb_mx - fb_mw * 0.90, fb_my - fb_mh,
+                    fb_mx + fb_mw * 0.90, fb_my + fb_mh * 0.92, false);
+                draw_set_alpha(fb_ma * 0.90);
+                draw_set_color(make_color_rgb(228, 243, 252));
+                draw_ellipse(fb_mx - fb_mw * 0.62, fb_my - fb_mh * 0.80,
+                    fb_mx + fb_mw * 0.20, fb_my + fb_mh * 0.08, false);
+            }
+
+            // ---- 近景雪帘：沿风向拉长的雪面，透出风的速度 ----
+            for (var fb_near = 0; fb_near < 34; fb_near++)
+            {
+                var fb_nx = frac(fb_near * 0.0971 + fb_p * 0.86) * (fb_w + 500) - 250;
+                var fb_ny = fb_h * (0.08 + ((fb_near * 7) mod 13) * 0.072)
+                    + sin(fb_near * 2.7 + fb_p * 17) * (12 + 34 * fb_gust);
+                var fb_nw = fb_w * (0.030 + ((fb_near * 3) mod 5) * 0.013) * (1 + 0.45 * fb_gust);
+                var fb_nh = fb_h * (0.010 + ((fb_near * 5) mod 3) * 0.006);
+
+                draw_set_alpha(alpha * (0.30 + 0.28 * fb_gust));
+                draw_set_color(fb_near mod 4 == 0 ? c_white : make_color_rgb(198, 228, 246));
+                draw_ellipse(fb_nx - fb_nw, fb_ny - fb_nh,
+                    fb_nx + fb_nw, fb_ny + fb_nh, false);
+            }
+
+            // ---- 雪粒拖尾：雪片被风拉成短拖尾，越近越长越亮 ----
+            for (var fb_snow = 0; fb_snow < 150; fb_snow++)
+            {
+                var fb_depth = 0.35 + 0.65 * (((fb_snow * 7) mod 10) / 9);
+                var fb_sx = frac(fb_snow * 0.1273 + fb_p * (0.55 + fb_depth * 0.75)) * (fb_w + 260) - 130;
+                var fb_sy = frac(fb_snow * 0.2317 + fb_p * (0.30 + fb_depth * 0.34)) * (fb_h + 80) - 40;
+                var fb_len = (6 + 26 * fb_depth) * (0.70 + 0.85 * fb_gust);
+                var fb_ang = 16 + sin(fb_snow + fb_p * 9) * 7;
+
+                draw_set_alpha(alpha * (0.20 + 0.55 * fb_depth) * (0.75 + 0.45 * fb_gust));
+                draw_set_color(fb_snow mod 5 == 0 ? c_white : make_color_rgb(196, 226, 245));
+                draw_line_width(fb_sx, fb_sy,
+                    fb_sx - lengthdir_x(fb_len, fb_ang), fb_sy - lengthdir_y(fb_len, fb_ang),
+                    1 + fb_depth * 2);
+            }
+
+            // ---- 云层涡旋：用卷曲的雪脊表现气流翻滚 ----
+            for (var fb_vor = 0; fb_vor < 5; fb_vor++)
+            {
+                var fb_vx = fb_w * (0.14 + fb_vor * 0.18) + sin(fb_p * 5 + fb_vor) * 44;
+                var fb_vy = fb_h * (0.14 + (fb_vor mod 3) * 0.15);
+                var fb_vr = fb_w * (0.052 + (fb_vor mod 2) * 0.020) * (1 + 0.25 * fb_gust);
+                var fb_vrot = fb_p * 420 + fb_vor * 70;
+
+                for (var fb_ring = 0; fb_ring < 3; fb_ring++)
                 {
-                    var fb_mx = frac(fb_mass / fb_count + fb_band * 0.19 + fb_p * (0.52 + fb_band * 0.16))
-                        * (fb_w + 360) - 180;
-                    var fb_my = fb_band_y + sin(fb_mass * 1.8 + fb_p * 15) * (24 + fb_band * 13);
-                    var fb_mw = fb_w * (0.075 + (fb_mass mod 4) * 0.018);
-                    var fb_mh = fb_h * (0.055 + (fb_mass mod 3) * 0.025);
-                    draw_set_alpha(alpha * (0.28 + fb_band * 0.08));
-                    draw_set_color(fb_mass mod 2 == 0 ? make_color_rgb(103, 145, 177) : make_color_rgb(174, 204, 225));
-                    draw_ellipse(fb_mx - fb_mw, fb_my - fb_mh,
-                        fb_mx + fb_mw, fb_my + fb_mh, true);
-                    draw_set_alpha(alpha * 0.34);
-                    draw_set_color(make_color_rgb(224, 239, 248));
-                    draw_ellipse(fb_mx - fb_mw * 0.62, fb_my - fb_mh * 0.48,
-                        fb_mx + fb_mw * 0.42, fb_my + fb_mh * 0.38, true);
+                    var fb_rr = fb_vr * (0.55 + fb_ring * 0.30);
+                    draw_set_alpha(alpha * (0.30 - fb_ring * 0.06));
+                    draw_set_color(fb_ring == 0 ? make_color_rgb(232, 246, 255) : make_color_rgb(152, 192, 218));
+                    _draw_vfx_ellipse_arc(fb_vx, fb_vy, fb_rr, fb_rr * 0.62,
+                        fb_vrot + fb_ring * 40, fb_vrot + fb_ring * 40 + 250, 3 - fb_ring);
                 }
             }
 
-            // 雪幕以大片倾斜的层叠雪面掠过，不再画成几根横贯屏幕的长条。
-            for (var fb_sheet = 0; fb_sheet < 7; fb_sheet++)
+            // ---- 冰脊：三层实心切面 + 棱线高光 + 结晶横纹 ----
+            var fb_ice_rise = clamp((fb_p - 0.34) / 0.36, 0, 1);
+            if (fb_ice_rise > 0)
             {
-                var fb_x = frac(fb_sheet * 0.213 + fb_p * (0.62 + fb_sheet * 0.025)) * (fb_w + 420) - 210;
-                var fb_y = fb_h * (0.18 + fb_sheet * 0.105) + sin(fb_p * 14 + fb_sheet) * 20;
-                var fb_span = fb_w * (0.18 + (fb_sheet mod 3) * 0.055);
-                var fb_thick = fb_h * (0.035 + (fb_sheet mod 2) * 0.022);
-                draw_set_alpha(alpha * 0.22);
-                draw_set_color(make_color_rgb(188, 218, 237));
-                draw_triangle(fb_x - fb_span, fb_y + fb_thick,
-                    fb_x - fb_span * 0.22, fb_y - fb_thick * 0.55,
-                    fb_x + fb_span, fb_y - fb_thick * 0.20, false);
-                draw_set_alpha(alpha * 0.24);
-                draw_set_color(make_color_rgb(235, 247, 255));
-                draw_triangle(fb_x - fb_span * 0.65, fb_y + fb_thick * 0.35,
-                    fb_x + fb_span * 0.10, fb_y - fb_thick * 0.28,
-                    fb_x + fb_span * 0.82, fb_y - fb_thick * 0.05, false);
-            }
-
-            // 前景贴地霜雾与堆雪压住战场下缘，形成空间深度。
-            draw_set_alpha(alpha * 0.30);
-            draw_set_color(make_color_rgb(187, 218, 238));
-            draw_ellipse(-fb_w * 0.12, fb_h * 0.68, fb_w * 0.62, fb_h * 1.12, true);
-            draw_set_alpha(alpha * 0.34);
-            draw_set_color(make_color_rgb(222, 239, 249));
-            draw_ellipse(fb_w * 0.34, fb_h * 0.72, fb_w * 1.14, fb_h * 1.16, true);
-            draw_set_alpha(alpha * 0.26);
-            draw_set_color(make_color_rgb(115, 158, 188));
-            draw_ellipse(fb_w * 0.12, fb_h * 0.84, fb_w * 0.88, fb_h * 1.10, true);
-
-            // 近景冰脊从画面下方斜向拔起，大小错落、具有暗面与受光切面。
-            var fb_ice_rise = clamp(fb_p / 0.72, 0, 1);
-            for (var fb_ice = 0; fb_ice < 11; fb_ice++)
-            {
-                var fb_ix = fb_w * (fb_ice / 10) + sin(fb_ice * 2.1) * 22;
-                var fb_ih = fb_h * (0.10 + (fb_ice mod 4) * 0.045) * fb_ice_rise;
-                var fb_iw = fb_w * (0.018 + (fb_ice mod 3) * 0.009);
-                draw_set_alpha(alpha * 0.52);
-                draw_set_color(make_color_rgb(62, 105, 139));
-                draw_triangle(fb_ix - fb_iw, fb_h + 12,
-                    fb_ix + fb_iw * 0.12, fb_h - fb_ih,
-                    fb_ix + fb_iw * 1.7, fb_h + 12, false);
-                draw_set_alpha(alpha * 0.62);
-                draw_set_color(make_color_rgb(173, 211, 236));
-                draw_triangle(fb_ix - fb_iw, fb_h + 12,
-                    fb_ix + fb_iw * 0.12, fb_h - fb_ih,
-                    fb_ix - fb_iw * 0.10, fb_h - fb_ih * 0.30, false);
-                draw_set_alpha(alpha * 0.52);
-                draw_set_color(make_color_rgb(231, 246, 255));
-                draw_line_width(fb_ix + fb_iw * 0.12, fb_h - fb_ih,
-                    fb_ix - fb_iw * 0.10, fb_h - fb_ih * 0.30, 2.0);
-            }
-
-            // 雪花是小型晶片与不规则碎冰，而不是大量平行短线。
-            for (var fb_flake = 0; fb_flake < 115; fb_flake++)
-            {
-                var fb_fx = frac(fb_flake * 0.137 + fb_p * (0.82 + (fb_flake mod 5) * 0.07)) * fb_w;
-                var fb_fy = frac(fb_flake * 0.271 + fb_p * (0.58 + (fb_flake mod 7) * 0.045)) * fb_h;
-                var fb_fr = 1.2 + (fb_flake mod 5) * 0.72;
-                var fb_fa = fb_flake * 41 + fb_p * 230;
-                draw_set_alpha(alpha * (0.34 + (fb_flake mod 4) * 0.12));
-                draw_set_color(fb_flake mod 3 == 0 ? make_color_rgb(255, 255, 255) : make_color_rgb(185, 224, 247));
-                draw_triangle(fb_fx, fb_fy - fb_fr,
-                    fb_fx + fb_fr * 0.72, fb_fy + fb_fr * 0.35,
-                    fb_fx - fb_fr * 0.72, fb_fy + fb_fr * 0.35, false);
-                if (fb_flake mod 4 == 0)
+                for (var fb_ice = 0; fb_ice < 11; fb_ice++)
                 {
-                    draw_set_alpha(alpha * 0.42);
-                    draw_set_color(c_white);
-                    draw_line_width(fb_fx - fb_fr * 1.2, fb_fy, fb_fx + fb_fr * 1.2, fb_fy, 1);
-                    draw_line_width(fb_fx, fb_fy - fb_fr * 1.2, fb_fx, fb_fy + fb_fr * 1.2, 1);
+                    var fb_ix = fb_w * (fb_ice + 0.5) / 11 + sin(fb_ice * 2.1) * 26;
+                    var fb_ih = fb_h * (0.11 + ((fb_ice * 3) mod 4) * 0.048) * fb_ice_rise;
+                    var fb_iw = fb_w * (0.024 + ((fb_ice * 5) mod 3) * 0.010);
+                    var fb_tipx = fb_ix + sin(fb_ice * 1.7) * fb_iw * 0.50;
+
+                    // 暗侧
+                    draw_set_alpha(alpha * 0.80);
+                    draw_set_color(make_color_rgb(52, 86, 118));
+                    draw_triangle(fb_ix + fb_iw * 0.30, fb_h + 16, fb_tipx, fb_h - fb_ih,
+                        fb_ix + fb_iw * 1.40, fb_h + 16, false);
+                    // 受光面
+                    draw_set_alpha(alpha * 0.94);
+                    draw_set_color(make_color_rgb(180, 216, 240));
+                    draw_triangle(fb_ix - fb_iw, fb_h + 16, fb_tipx, fb_h - fb_ih,
+                        fb_ix + fb_iw * 0.16, fb_h + 16, false);
+                    // 棱线
+                    draw_set_alpha(alpha * 0.90);
+                    draw_set_color(make_color_rgb(240, 251, 255));
+                    draw_line_width(fb_tipx, fb_h - fb_ih, fb_ix - fb_iw * 0.30, fb_h + 16, 2.4);
+                    // 结晶横纹
+                    draw_set_alpha(alpha * 0.46);
+                    draw_set_color(make_color_rgb(214, 238, 252));
+                    for (var fb_facet = 1; fb_facet <= 3; fb_facet++)
+                    {
+                        var fb_fy = fb_h - fb_ih * (fb_facet / 4.2);
+                        var fb_fhalf = fb_iw * (0.16 + fb_facet * 0.20);
+                        draw_line_width(fb_tipx - fb_fhalf, fb_fy,
+                            fb_tipx + fb_fhalf * 1.15, fb_fy + 3, 1.4);
+                    }
+                }
+
+                // 冰脊根部堆积的雪
+                for (var fb_mound = 0; fb_mound < 11; fb_mound++)
+                {
+                    var fb_dx = fb_w * (fb_mound + 0.5) / 11 + sin(fb_mound * 2.4) * 20;
+                    var fb_dw = fb_w * (0.055 + (fb_mound mod 3) * 0.018) * fb_ice_rise;
+                    draw_set_alpha(alpha * 0.36);
+                    draw_set_color(make_color_rgb(112, 154, 182));
+                    draw_ellipse(fb_dx - fb_dw, fb_h - fb_h * 0.030, fb_dx + fb_dw, fb_h + fb_h * 0.030, false);
+                    draw_set_alpha(alpha * 0.54);
+                    draw_set_color(make_color_rgb(228, 243, 251));
+                    draw_ellipse(fb_dx - fb_dw * 0.70, fb_h - fb_h * 0.034,
+                        fb_dx + fb_dw * 0.62, fb_h + fb_h * 0.004, false);
                 }
             }
 
-
-            // 云层内部的涡旋褶皱：沿不同弧线叠加明暗云脊，避免椭圆团块显得像平面泡沫。
-            for (var fb_vortex = 0; fb_vortex < 5; fb_vortex++)
-            {
-                var fb_vx = fb_w * (0.12 + fb_vortex * 0.19) + sin(fb_p * 5 + fb_vortex) * 38;
-                var fb_vy = fb_h * (0.12 + (fb_vortex mod 3) * 0.13);
-                var fb_vr = fb_w * (0.055 + (fb_vortex mod 2) * 0.022);
-                for (var fb_fold = 0; fb_fold < 4; fb_fold++)
-                {
-                    var fb_fold_a = 198 + fb_fold * 19 + sin(fb_p * 8 + fb_vortex) * 7;
-                    var fb_fold_x = fb_vx + lengthdir_x(fb_vr * (0.58 + fb_fold * 0.13), fb_fold_a);
-                    var fb_fold_y = fb_vy + lengthdir_y(fb_h * (0.045 + fb_fold * 0.012), fb_fold_a);
-                    draw_set_alpha(alpha * (0.18 + fb_fold * 0.035));
-                    draw_set_color(fb_fold mod 2 == 0 ? make_color_rgb(37, 65, 91) : make_color_rgb(132, 165, 190));
-                    draw_ellipse(fb_fold_x - fb_vr * 0.72, fb_fold_y - fb_h * 0.018,
-                        fb_fold_x + fb_vr * 0.72, fb_fold_y + fb_h * 0.018, true);
-                    draw_set_alpha(alpha * 0.22);
-                    draw_set_color(make_color_rgb(203, 225, 239));
-                    draw_ellipse(fb_fold_x - fb_vr * 0.34, fb_fold_y - fb_h * 0.008,
-                        fb_fold_x + fb_vr * 0.34, fb_fold_y + fb_h * 0.008, true);
-                }
-            }
-
-            // 雪暴前沿的碎裂雪檐：每团雪云边缘形成不规则冰雾凸起和阴影凹口。
-            for (var fb_crest = 0; fb_crest < 34; fb_crest++)
-            {
-                var fb_cx2 = frac(fb_crest * 0.137 + fb_p * 0.57) * (fb_w + 220) - 110;
-                var fb_cy2 = fb_h * (0.34 + (fb_crest mod 5) * 0.105)
-                    + sin(fb_crest * 2.7 + fb_p * 13) * 18;
-                var fb_cr = fb_h * (0.012 + (fb_crest mod 4) * 0.006);
-                draw_set_alpha(alpha * 0.28);
-                draw_set_color(make_color_rgb(218, 237, 248));
-                draw_circle(fb_cx2, fb_cy2, fb_cr, true);
-                draw_set_alpha(alpha * 0.20);
-                draw_set_color(make_color_rgb(93, 130, 160));
-                draw_circle(fb_cx2 + fb_cr * 0.42, fb_cy2 + fb_cr * 0.24, fb_cr * 0.54, true);
-            }
-
-            // 交错的风切雪屑：大小、方向、速度分层，不形成同向整齐线束。
-            for (var fb_gust_particle = 0; fb_gust_particle < 52; fb_gust_particle++)
-            {
-                var fb_gpx = frac(fb_gust_particle * 0.193 + fb_p * (0.46 + (fb_gust_particle mod 6) * 0.09)) * fb_w;
-                var fb_gpy = frac(fb_gust_particle * 0.317 + fb_p * (0.31 + (fb_gust_particle mod 4) * 0.08)) * fb_h;
-                var fb_gpr = 2 + (fb_gust_particle mod 5) * 1.15;
-                var fb_gpa = 18 + sin(fb_gust_particle * 1.9 + fb_p * 12) * 24;
-                draw_set_alpha(alpha * (0.30 + (fb_gust_particle mod 3) * 0.13));
-                draw_set_color(fb_gust_particle mod 4 == 0 ? make_color_rgb(255,255,255) : make_color_rgb(170,211,237));
-                draw_triangle(fb_gpx + lengthdir_x(fb_gpr * 2.3, fb_gpa),
-                    fb_gpy + lengthdir_y(fb_gpr * 2.3, fb_gpa),
-                    fb_gpx + lengthdir_x(fb_gpr * 0.7, fb_gpa + 115),
-                    fb_gpy + lengthdir_y(fb_gpr * 0.7, fb_gpa + 115),
-                    fb_gpx + lengthdir_x(fb_gpr * 0.9, fb_gpa - 125),
-                    fb_gpy + lengthdir_y(fb_gpr * 0.9, fb_gpa - 125), false);
-            }
-
-            // 冰脊表面增加层层叠压的冰片、纵向生长纹和横向断层。
-            for (var fb_ice_detail = 0; fb_ice_detail < 11; fb_ice_detail++)
-            {
-                var fb_dix = fb_w * (fb_ice_detail / 10) + sin(fb_ice_detail * 2.1) * 22;
-                var fb_dih = fb_h * (0.10 + (fb_ice_detail mod 4) * 0.045) * fb_ice_rise;
-                var fb_diw = fb_w * (0.018 + (fb_ice_detail mod 3) * 0.009);
-                for (var fb_layer = 0; fb_layer < 3; fb_layer++)
-                {
-                    var fb_lx = fb_dix + (fb_layer - 1) * fb_diw * 0.38;
-                    var fb_ly = fb_h - fb_dih * (0.22 + fb_layer * 0.17);
-                    draw_set_alpha(alpha * (0.24 + fb_layer * 0.08));
-                    draw_set_color(fb_layer == 0 ? make_color_rgb(92,145,179) :
-                        (fb_layer == 1 ? make_color_rgb(190,224,244) : make_color_rgb(235,248,255)));
-                    draw_line_width(fb_lx, fb_h, fb_lx + sin(fb_ice_detail * 1.8 + fb_layer) * 5,
-                        fb_ly, 1.0 + fb_layer * 0.45);
-                }
-                draw_set_alpha(alpha * 0.32);
-                draw_set_color(make_color_rgb(220,241,253));
-                draw_line_width(fb_dix - fb_diw * 0.45, fb_h - fb_dih * 0.54,
-                    fb_dix + fb_diw * 0.22, fb_h - fb_dih * 0.63, 1.2);
-            }
-
-            // 地表积雪形成被风压推挤的波状雪垄，带有冷色背阴与亮白雪檐。
-            for (var fb_drift = 0; fb_drift < 8; fb_drift++)
-            {
-                var fb_dx = fb_w * (fb_drift / 7) + sin(fb_drift * 2.2 + fb_p * 5) * 30;
-                var fb_dy = fb_h * (0.87 + (fb_drift mod 3) * 0.035);
-                var fb_dw = fb_w * (0.09 + (fb_drift mod 2) * 0.035);
-                draw_set_alpha(alpha * 0.34);
-                draw_set_color(make_color_rgb(116,157,185));
-                draw_ellipse(fb_dx - fb_dw, fb_dy - fb_h * 0.045,
-                    fb_dx + fb_dw, fb_dy + fb_h * 0.045, true);
-                draw_set_alpha(alpha * 0.42);
-                draw_set_color(make_color_rgb(226,241,250));
-                draw_ellipse(fb_dx - fb_dw * 0.72, fb_dy - fb_h * 0.060,
-                    fb_dx + fb_dw * 0.64, fb_dy + fb_h * 0.012, true);
-            }
-
-            // 风暴末段白雾压满画面，完成从原战场到寒灾地貌的视觉过渡。
-            var fb_whiteout = clamp((fb_p - 0.78) / 0.22, 0, 1);
-            draw_set_alpha(alpha * fb_whiteout * 0.18);
-            draw_set_color(make_color_rgb(224, 241, 251));
+            // 冷光提升：风雪最猛时整屏透出冰蓝反光
+            gpu_set_blendmode(1);
+            draw_set_alpha(alpha * 0.07 * fb_gust);
+            draw_set_color(make_color_rgb(150, 210, 255));
             draw_rectangle(0, 0, fb_w, fb_h, false);
+            gpu_set_blendmode(0);
+
+            // 末段白雾压满画面；这里不乘 alpha，保证背景切换那一刻屏幕接近纯白
+            var fb_white = clamp((fb_p - 0.78) / 0.16, 0, 1);
+            fb_white = fb_white * fb_white * (3 - 2 * fb_white);
+            draw_set_alpha(fb_white);
+            draw_set_color(make_color_rgb(228, 243, 252));
+            draw_rectangle(0, 0, fb_w, fb_h, false);
+
+            draw_set_alpha(1);
+            draw_set_color(c_white);
         }
         break;
 
@@ -2725,181 +2554,146 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         }
         break;
 
-        case "frost_shatter":
-        {
-            // 霜碎：一枚有厚度的冰晶从高处坠落，命中后沿冰面崩裂。
-            var shatter_fall = clamp(t / 0.58, 0, 1);
-            var shatter_ease = shatter_fall * shatter_fall * (3 - 2 * shatter_fall);
-            var shatter_x = lerp(fx.sx, fx.tx, shatter_ease);
-            var shatter_y = lerp(fx.sy, fx.ty, shatter_ease);
-            var shatter_angle = point_direction(fx.sx, fx.sy, fx.tx, fx.ty);
-            var shatter_len = 72;
-            var shatter_w = 21;
-
-            if (t < 0.62)
-            {
-                // 冰晶主脊与两侧切面，不用单一粗光束代替晶体。
-                var shard_tip_x = shatter_x + lengthdir_x(shatter_len, shatter_angle);
-                var shard_tip_y = shatter_y + lengthdir_y(shatter_len, shatter_angle);
-                var shard_left_x = shatter_x + lengthdir_x(shatter_w, shatter_angle + 90);
-                var shard_left_y = shatter_y + lengthdir_y(shatter_w, shatter_angle + 90);
-                var shard_right_x = shatter_x + lengthdir_x(shatter_w, shatter_angle - 90);
-                var shard_right_y = shatter_y + lengthdir_y(shatter_w, shatter_angle - 90);
-                var shard_back_x = shatter_x - lengthdir_x(30, shatter_angle);
-                var shard_back_y = shatter_y - lengthdir_y(30, shatter_angle);
-
-                draw_set_alpha(alpha * 0.28);
-                draw_set_color(make_color_rgb(65, 175, 245));
-                draw_line_width(shatter_x - lengthdir_x(48, shatter_angle),
-                    shatter_y - lengthdir_y(48, shatter_angle), shard_tip_x, shard_tip_y, 22);
-                draw_set_alpha(alpha);
-                draw_set_color(make_color_rgb(65, 155, 220));
-                draw_triangle(shard_left_x, shard_left_y, shard_tip_x, shard_tip_y,
-                    shard_back_x, shard_back_y, false);
-                draw_set_color(make_color_rgb(145, 220, 250));
-                draw_triangle(shard_right_x, shard_right_y, shard_tip_x, shard_tip_y,
-                    shard_back_x, shard_back_y, false);
-                draw_set_color(make_color_rgb(225, 250, 255));
-                draw_line_width(shard_back_x, shard_back_y, shard_tip_x, shard_tip_y, 3);
-                draw_line_width(shard_x - lengthdir_x(7, shatter_angle + 90),
-                    shard_y - lengthdir_y(7, shatter_angle + 90),
-                    shard_tip_x, shard_tip_y, 2);
-
-                // 两侧短促气流与冰屑，强调高速下坠。
-                for (var shatter_trail = 0; shatter_trail < 5; shatter_trail++)
-                {
-                    var trail_side = (shatter_trail mod 2 == 0) ? 1 : -1;
-                    var trail_back = 38 + shatter_trail * 12;
-                    var trail_side_offset = 25 + (shatter_trail mod 3) * 12;
-                    var trail_x1 = shatter_x - lengthdir_x(trail_back, shatter_angle)
-                        + lengthdir_x(trail_side_offset * trail_side, shatter_angle + 90);
-                    var trail_y1 = shatter_y - lengthdir_y(trail_back, shatter_angle)
-                        + lengthdir_y(trail_side_offset * trail_side, shatter_angle + 90);
-                    draw_set_alpha(alpha * (0.55 - shatter_trail * 0.07));
-                    draw_set_color(make_color_rgb(145, 220, 250));
-                    draw_line_width(trail_x1, trail_y1,
-                        trail_x1 - lengthdir_x(24, shatter_angle),
-                        trail_y1 - lengthdir_y(24, shatter_angle), 2);
-                }
-            }
-
-            if (t > 0.56)
-            {
-                var shatter_p = clamp((t - 0.56) / 0.44, 0, 1);
-                var shatter_burst = 1 - power(1 - shatter_p, 2);
-                var shatter_fade = 1 - shatter_p * 0.72;
-
-                // 冰面裂纹先向外蔓延，再由裂纹边缘崩出不规则冰片。
-                draw_set_alpha(alpha * 0.75 * shatter_fade);
-                draw_set_color(make_color_rgb(80, 185, 235));
-                for (var crack_i = 0; crack_i < 9; crack_i++)
-                {
-                    var crack_a = crack_i * 40 + 7;
-                    var crack_r1 = 8 + shatter_burst * 20;
-                    var crack_r2 = 28 + shatter_burst * 86;
-                    var crack_mid = crack_r1 + (crack_r2 - crack_r1) * 0.58;
-                    var crack_bend = (crack_i mod 2 == 0) ? 11 : -9;
-                    var crack_x1 = fx.tx + lengthdir_x(crack_r1, crack_a);
-                    var crack_y1 = fx.ty + lengthdir_y(crack_r1 * 0.52, crack_a);
-                    var crack_xm = fx.tx + lengthdir_x(crack_mid, crack_a + crack_bend);
-                    var crack_ym = fx.ty + lengthdir_y(crack_mid * 0.52, crack_a + crack_bend);
-                    var crack_x2 = fx.tx + lengthdir_x(crack_r2, crack_a);
-                    var crack_y2 = fx.ty + lengthdir_y(crack_r2 * 0.52, crack_a);
-                    draw_line_width(crack_x1, crack_y1, crack_xm, crack_ym, 3);
-                    draw_line_width(crack_xm, crack_ym, crack_x2, crack_y2, 2);
-                    draw_set_color(make_color_rgb(195, 240, 255));
-                    draw_line_width(crack_x1, crack_y1, crack_xm, crack_ym, 1);
-                    draw_set_color(make_color_rgb(80, 185, 235));
-                }
-
-                for (var shatter_piece = 0; shatter_piece < 11; shatter_piece++)
-                {
-                    var piece_a = shatter_piece * 32.727 + 13;
-                    var piece_dist = 22 + shatter_burst * (48 + (shatter_piece mod 4) * 12);
-                    var piece_x = fx.tx + lengthdir_x(piece_dist, piece_a);
-                    var piece_y = fx.ty + lengthdir_y(piece_dist * 0.58, piece_a);
-                    var piece_size = (8 + (shatter_piece mod 3) * 4) * (1 - shatter_p * 0.22);
-                    var piece_tip_x = piece_x + lengthdir_x(piece_size * 1.8, piece_a + 18);
-                    var piece_tip_y = piece_y + lengthdir_y(piece_size * 1.8, piece_a + 18);
-                    var piece_back_x = piece_x - lengthdir_x(piece_size, piece_a + 90);
-                    var piece_back_y = piece_y - lengthdir_y(piece_size * 0.55, piece_a + 90);
-                    var piece_front_x = piece_x + lengthdir_x(piece_size, piece_a + 90);
-                    var piece_front_y = piece_y + lengthdir_y(piece_size * 0.55, piece_a + 90);
-                    draw_set_alpha(alpha * shatter_fade);
-                    draw_set_color(make_color_rgb(75, 165, 220));
-                    draw_triangle(piece_back_x, piece_back_y, piece_tip_x, piece_tip_y,
-                        piece_x, piece_y, false);
-                    draw_set_color(make_color_rgb(175, 230, 250));
-                    draw_triangle(piece_x, piece_y, piece_tip_x, piece_tip_y,
-                        piece_front_x, piece_front_y, false);
-                    draw_set_color(make_color_rgb(235, 250, 255));
-                    draw_line_width(piece_x, piece_y, piece_tip_x, piece_tip_y, 1.5);
-                }
-
-                // 中心保留一簇低矮冰晶碎脊，避免只剩一圈抽象光环。
-                var core_h = 34 * (1 - shatter_p * 0.35);
-                draw_set_alpha(alpha * shatter_fade);
-                draw_set_color(make_color_rgb(75, 165, 220));
-                draw_triangle(fx.tx - 20, fx.ty + 8, fx.tx - 5, fx.ty - core_h,
-                    fx.tx + 2, fx.ty + 10, false);
-                draw_set_color(make_color_rgb(155, 220, 245));
-                draw_triangle(fx.tx + 2, fx.ty + 10, fx.tx + 13, fx.ty - core_h * 0.72,
-                    fx.tx + 24, fx.ty + 8, false);
-                draw_set_color(make_color_rgb(235, 250, 255));
-                draw_line_width(fx.tx - 5, fx.ty - core_h, fx.tx + 2, fx.ty + 10, 2);
-            }
-        }
-        break;
+        case "frost_shatter": fx_frost_shatter(fx.sx, fx.sy, fx.tx, fx.ty, t, alpha); break;
 
         case "fireball_volley":
         {
+            // 火凝·连珠：错峰发射的五连火弹，每颗带拖尾与独立命中火花。
+            gpu_set_blendmode(1);
+            var volley_dir = point_direction(fx.sx, fx.sy, fx.tx, fx.ty);
+            var volley_side = volley_dir + 90;
             for (var volley_i = 0; volley_i < 5; volley_i++)
             {
                 var volley_t = clamp(t * 1.7 - volley_i * 0.16, 0, 1);
                 if (volley_t <= 0) continue;
                 var volley_ease = volley_t * volley_t * (3 - 2 * volley_t);
-                var volley_x = lerp(fx.sx - 150 + volley_i * 75, fx.tx, volley_ease);
-                var volley_y = lerp(fx.sy - 70 + volley_i * 35, fx.ty, volley_ease) - sin(volley_t * 3.14159265) * 55;
-                draw_set_alpha(alpha);
-                draw_set_color(make_color_rgb(255, 80, 20));
-                draw_circle(volley_x, volley_y, 19, false);
+                var volley_start_x = fx.sx - 150 + volley_i * 75 + lengthdir_x(volley_i * 6, volley_side);
+                var volley_start_y = fx.sy - 70 + volley_i * 35 + lengthdir_y(volley_i * 6, volley_side);
+                var volley_x = lerp(volley_start_x, fx.tx, volley_ease);
+                var volley_y = lerp(volley_start_y, fx.ty, volley_ease) - sin(volley_t * 3.14159265) * 55;
+
+                // 拖尾：沿轨迹回溯采样，形成逐渐变细的尾焰。
+                for (var volley_trail = 4; volley_trail >= 1; volley_trail--)
+                {
+                    var volley_back_t = max(0, volley_t - volley_trail * 0.055);
+                    var volley_back_ease = volley_back_t * volley_back_t * (3 - 2 * volley_back_t);
+                    var volley_bx = lerp(volley_start_x, fx.tx, volley_back_ease);
+                    var volley_by = lerp(volley_start_y, fx.ty, volley_back_ease) - sin(volley_back_t * 3.14159265) * 55;
+                    var volley_wobble = sin(t * 26 + volley_i + volley_trail) * volley_trail * 1.6;
+                    volley_bx += lengthdir_x(volley_wobble, volley_side);
+                    volley_by += lengthdir_y(volley_wobble, volley_side);
+                    draw_set_alpha(alpha * (0.34 - volley_trail * 0.06));
+                    draw_set_color(make_color_rgb(255, 70, 15));
+                    draw_circle(volley_bx, volley_by, 15 - volley_trail * 2.2, false);
+                }
+
+                // 弹体：外焰、熔核、白热中心。
+                var volley_pulse = 0.9 + 0.1 * sin(t * 30 + volley_i);
+                draw_set_alpha(alpha * 0.34);
+                draw_set_color(make_color_rgb(255, 65, 12));
+                draw_circle(volley_x, volley_y, 25 * volley_pulse, false);
+                draw_set_alpha(alpha * 0.92);
+                draw_set_color(make_color_rgb(255, 105, 18));
+                draw_circle(volley_x, volley_y, 16 * volley_pulse, false);
                 draw_set_color(make_color_rgb(255, 205, 75));
-                draw_circle(volley_x, volley_y, 11, false);
+                draw_circle(volley_x, volley_y, 9 * volley_pulse, false);
                 draw_set_color(c_white);
-                draw_circle(volley_x - 3, volley_y - 3, 4, false);
+                draw_circle(volley_x - 2, volley_y - 2, 3.5, false);
+
+                // 每颗火弹单独命中的小型冲击环与火星。
+                if (volley_t > 0.96)
+                {
+                    var volley_single = clamp((volley_t - 0.96) / 0.04, 0, 1);
+                    draw_set_alpha(alpha * (1 - volley_single) * 0.8);
+                    draw_set_color(make_color_rgb(255, 140, 30));
+                    draw_circle(fx.tx, fx.ty, 12 + volley_single * 26, true);
+                    for (var volley_spark = 0; volley_spark < 6; volley_spark++)
+                    {
+                        var volley_sa = volley_spark * 60 + volley_i * 23;
+                        draw_set_color(make_color_rgb(255, 215, 120));
+                        draw_line_width(
+                            fx.tx + lengthdir_x(8, volley_sa), fx.ty + lengthdir_y(8, volley_sa),
+                            fx.tx + lengthdir_x(14 + volley_single * 30, volley_sa),
+                            fx.ty + lengthdir_y(14 + volley_single * 30, volley_sa), 3);
+                    }
+                }
             }
             if (t > 0.7)
             {
                 var volley_hit = clamp((t - 0.7) / 0.3, 0, 1);
+                draw_set_alpha(alpha * (1 - volley_hit * 0.4));
                 draw_set_color(make_color_rgb(255, 105, 25));
-                draw_circle(fx.tx, fx.ty, 30 + volley_hit * 65, true);
+                draw_circle(fx.tx, fx.ty, 30 + volley_hit * 78, true);
+                draw_set_color(make_color_rgb(255, 190, 70));
+                draw_circle(fx.tx, fx.ty, 16 + volley_hit * 40, true);
+                draw_set_alpha(alpha);
             }
+            gpu_set_blendmode(0);
         }
         break;
 
         case "fireball_aoe":
         {
+            // 火球·扩散：中心熔核爆开，三层冲击环依次扩散，地面留下焦痕与余烬。
+            gpu_set_blendmode(1);
             var aoe_p = clamp(t, 0, 1);
-            var aoe_r = 18 + sin(t * 22) * 4;
-            draw_set_alpha(alpha * 0.6);
-            draw_set_color(make_color_rgb(255, 80, 20));
-            draw_circle(fx.tx, fx.ty, aoe_r * 2.5, true);
-            draw_set_alpha(alpha);
-            draw_set_color(make_color_rgb(255, 175, 45));
-            draw_circle(fx.tx, fx.ty, aoe_r, false);
-            draw_set_color(c_white);
-            draw_circle(fx.tx, fx.ty, aoe_r * 0.45, false);
-            if (t > 0.25)
+            var aoe_core = 16 + sin(t * 22) * 4 + (aoe_p < 0.3 ? aoe_p * 40 : 28);
+
+            // 地面焦痕：先于爆炸铺开，结束前逐渐淡去。
+            var aoe_scorch = clamp(aoe_p / 0.25, 0, 1);
+            draw_set_alpha(alpha * 0.45 * aoe_scorch);
+            draw_set_color(make_color_rgb(58, 26, 16));
+            draw_ellipse(fx.tx - 86, fx.ty + 22, fx.tx + 86, fx.ty + 58, false);
+            draw_set_alpha(alpha * 0.22 * aoe_scorch);
+            draw_set_color(make_color_rgb(28, 16, 12));
+            draw_ellipse(fx.tx - 52, fx.ty + 30, fx.tx + 52, fx.ty + 50, false);
+
+            // 三层不同速度的扩散环。
+            for (var aoe_ring = 0; aoe_ring < 3; aoe_ring++)
             {
-                var aoe_burst = clamp((t - 0.25) / 0.75, 0, 1);
-                for (var aoe_ray = 0; aoe_ray < 8; aoe_ray++)
+                var aoe_rt = clamp((aoe_p - aoe_ring * 0.14) / (1 - aoe_ring * 0.14), 0, 1);
+                if (aoe_rt <= 0) continue;
+                var aoe_ring_r = 24 + aoe_rt * (96 + aoe_ring * 26);
+                draw_set_alpha(alpha * (1 - aoe_rt) * (0.58 - aoe_ring * 0.12));
+                draw_set_color(make_color_rgb(255, 95 - aoe_ring * 20, 20));
+                draw_circle(fx.tx, fx.ty, aoe_ring_r, true);
+                draw_set_alpha(alpha * (1 - aoe_rt) * 0.85);
+                draw_set_color(make_color_rgb(255, 210, 110));
+                draw_circle(fx.tx, fx.ty, aoe_ring_r * 0.92, true);
+            }
+
+            // 熔核呼吸。
+            draw_set_alpha(alpha * 0.5);
+            draw_set_color(make_color_rgb(255, 75, 16));
+            draw_circle(fx.tx, fx.ty, aoe_core * 2.3, false);
+            draw_set_alpha(alpha * 0.95);
+            draw_set_color(make_color_rgb(255, 170, 45));
+            draw_circle(fx.tx, fx.ty, aoe_core, false);
+            draw_set_color(make_color_rgb(255, 238, 170));
+            draw_circle(fx.tx, fx.ty, aoe_core * 0.45, false);
+            draw_set_color(c_white);
+            draw_circle(fx.tx - 2, fx.ty - 2, aoe_core * 0.2, false);
+            // 放射火舌：长度和亮度都带脉动。
+            if (aoe_p > 0.18)
+            {
+                var aoe_burst = clamp((aoe_p - 0.18) / 0.82, 0, 1);
+                for (var aoe_ray = 0; aoe_ray < 12; aoe_ray++)
                 {
-                    var aoe_a = aoe_ray * 45;
-                    draw_set_color(make_color_rgb(255, 125, 30));
-                    draw_line_width(fx.tx + lengthdir_x(10, aoe_a), fx.ty + lengthdir_y(10, aoe_a),
-                        fx.tx + lengthdir_x(20 + aoe_burst * 62, aoe_a), fx.ty + lengthdir_y(20 + aoe_burst * 62, aoe_a), 6);
+                    var aoe_a = aoe_ray * 30 + t * 24;
+                    var aoe_len = 26 + aoe_burst * 92 + sin(t * 20 + aoe_ray) * 12;
+                    draw_set_alpha(alpha * (1 - aoe_burst * 0.45));
+                    draw_set_color(make_color_rgb(255, 120, 26));
+                    draw_line_width(
+                        fx.tx + lengthdir_x(10, aoe_a), fx.ty + lengthdir_y(10, aoe_a),
+                        fx.tx + lengthdir_x(aoe_len, aoe_a), fx.ty + lengthdir_y(aoe_len, aoe_a), 7);
+                    draw_set_color(make_color_rgb(255, 225, 130));
+                    draw_line_width(
+                        fx.tx + lengthdir_x(14, aoe_a), fx.ty + lengthdir_y(14, aoe_a),
+                        fx.tx + lengthdir_x(aoe_len * 0.7, aoe_a), fx.ty + lengthdir_y(aoe_len * 0.7, aoe_a), 2);
                 }
             }
+            draw_set_alpha(alpha);
+            gpu_set_blendmode(0);
         }
         break;
 
@@ -3074,359 +2868,143 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "thousand_winds":
         {
-            // 千风所指：风不是实体三角刃，而是从低处持续向上拔升的风潮。
-            // 六股主风柱从角色两侧与身后升起，越过头顶后散开，方向始终朝上。
-            var thousand_p = clamp(t, 0, 1);
-            var thousand_fade = clamp((thousand_p - 0.84) / 0.16, 0, 1);
-            var thousand_live = 1 - thousand_fade;
-            var thousand_cx = fx.tx;
-            var thousand_cy = fx.ty - 18;
-            var thousand_cols = [
-                make_color_rgb(45, 137, 180), make_color_rgb(65, 181, 207),
-                make_color_rgb(111, 218, 226), make_color_rgb(190, 243, 240),
-                make_color_rgb(83, 169, 207), make_color_rgb(215, 250, 246)
-            ];
+            // 千风所指：风从脚下卷起绕身盘旋上升，五道风刃顺着气流飞入她手中。
+            var tw_p = clamp(t, 0, 1);
+            var tw_fade = clamp((tw_p - 0.84) / 0.16, 0, 1);
+            var tw_live = 1 - tw_fade;
+            var tw_cx = fx.tx;
+            var tw_gy = min(fx.ty + 168, room_height - 330);
+            var tw_cols = [make_color_rgb(58, 148, 190), make_color_rgb(96, 200, 224),
+                make_color_rgb(172, 232, 240), make_color_rgb(232, 250, 252)];
 
-            // 先有宽阔的上升气流：多段弧线从画面下方向上掠过头顶。
-            for (var thousand_stream = 0; thousand_stream < 6; thousand_stream++)
+            // 地面被抽起的风圈
+            for (var tw_g = 0; tw_g < 2; tw_g++)
             {
-                var stream_side = thousand_stream - 2.5;
-                var stream_base_x = thousand_cx + stream_side * 48;
-                var stream_phase = thousand_p * 15 + thousand_stream * 1.7;
-                var stream_prev_x = stream_base_x + sin(stream_phase) * 9;
-                var stream_prev_y = thousand_cy + 154;
-                for (var stream_seg = 1; stream_seg <= 13; stream_seg++)
-                {
-                    var stream_u = stream_seg / 13;
-                    var stream_y = thousand_cy + 154 - stream_u * 330;
-                    var stream_x = stream_base_x
-                        + sin(stream_phase + stream_u * 3.8) * (12 + stream_u * 16)
-                        + stream_u * stream_side * 13;
-                    var stream_width = (13 - stream_u * 9) * (0.72 + 0.28 * sin(stream_u * pi));
-                    draw_set_alpha(alpha * thousand_live * 0.19);
-                    draw_set_color(thousand_cols[thousand_stream]);
-                    draw_line_width(stream_prev_x, stream_prev_y, stream_x, stream_y,
-                        stream_width * 2.8);
-                    draw_set_alpha(alpha * thousand_live * 0.72);
-                    draw_set_color(thousand_cols[thousand_stream]);
-                    draw_line_width(stream_prev_x, stream_prev_y, stream_x, stream_y,
-                        stream_width);
-                    draw_set_alpha(alpha * thousand_live * 0.7);
-                    draw_set_color(make_color_rgb(225, 251, 248));
-                    draw_line_width(stream_prev_x - 2, stream_prev_y,
-                        stream_x - 2, stream_y, max(1, stream_width * 0.16));
-                    stream_prev_x = stream_x;
-                    stream_prev_y = stream_y;
-                }
+                var tw_gr = 120 + tw_g * 54 + tw_p * 70;
+                draw_set_alpha(alpha * tw_live * (0.20 - tw_g * 0.07));
+                draw_set_color(tw_cols[1]);
+                draw_ellipse(tw_cx - tw_gr, tw_gy - tw_gr * 0.28,
+                    tw_cx + tw_gr, tw_gy + tw_gr * 0.28, true);
+            }
 
-                // 风柱两侧生出短羽状分流，像空气被高速拉伸，而非刀片或尖角符号。
-                for (var stream_feather = 0; stream_feather < 4; stream_feather++)
+            // 四条缠绕上升的风带：绕身螺旋，越往高处越细、越贴中心
+            for (var tw_b = 0; tw_b < 4; tw_b++)
+            {
+                var tw_prev_x = 0;
+                var tw_prev_y = 0;
+
+                for (var tw_s = 0; tw_s <= 22; tw_s++)
                 {
-                    var feather_u = 0.22 + stream_feather * 0.18;
-                    var feather_y = thousand_cy + 154 - feather_u * 330;
-                    var feather_x = stream_base_x
-                        + sin(stream_phase + feather_u * 3.8) * (12 + feather_u * 16)
-                        + feather_u * stream_side * 13;
-                    var feather_dir = (stream_side < 0) ? 28 : 152;
-                    var feather_len = 18 + (stream_feather mod 2) * 10;
-                    draw_set_alpha(alpha * thousand_live * 0.48);
-                    draw_set_color(thousand_cols[(thousand_stream + 1) mod 6]);
-                    draw_line_width(feather_x, feather_y,
-                        feather_x + lengthdir_x(feather_len, feather_dir),
-                        feather_y - feather_len * 0.72, 3.2);
-                    draw_set_color(make_color_rgb(221, 250, 246));
-                    draw_line_width(feather_x + 2, feather_y - 2,
-                        feather_x + lengthdir_x(feather_len * 0.68, feather_dir),
-                        feather_y - feather_len * 0.58, 1.1);
+                    var tw_u = tw_s / 22;
+                    var tw_ang = tw_b * 90 + tw_u * 300 + tw_p * 420 + sin(tw_u * 3.2 + tw_b) * 16;
+                    var tw_rr = (152 - tw_u * 96) * (0.72 + 0.28 * sin(tw_u * pi));
+                    var tw_x = tw_cx + lengthdir_x(tw_rr, tw_ang);
+                    var tw_y = tw_gy - tw_u * 400 + lengthdir_y(tw_rr * 0.30, tw_ang);
+                    var tw_w = (13 - tw_u * 9) * (0.7 + 0.3 * sin(tw_u * pi));
+
+                    if (tw_s > 0)
+                    {
+                        var tw_depth = 0.6 + 0.4 * sin(degtorad(tw_ang));
+
+                        draw_set_alpha(alpha * tw_live * (0.14 + 0.10 * sin(tw_u * pi)));
+                        draw_set_color(tw_cols[tw_b mod 4]);
+                        draw_line_width(tw_prev_x, tw_prev_y, tw_x, tw_y, tw_w * 2.6);
+                        draw_set_alpha(alpha * tw_live * (0.24 + 0.30 * sin(tw_u * pi)) * tw_depth);
+                        draw_set_color(tw_cols[(tw_b + 2) mod 4]);
+                        draw_line_width(tw_prev_x, tw_prev_y, tw_x, tw_y, tw_w);
+                        draw_set_alpha(alpha * tw_live * 0.32 * tw_depth);
+                        draw_set_color(c_white);
+                        draw_line_width(tw_prev_x, tw_prev_y, tw_x, tw_y, max(0.8, tw_w * 0.18));
+                    }
+
+                    tw_prev_x = tw_x;
+                    tw_prev_y = tw_y;
                 }
             }
 
-            // 六道上升风脊在头顶上方散开，明确表现“向上拔升”，而不是朝施法者回刺。
-            for (var thousand_lift = 0; thousand_lift < 6; thousand_lift++)
+            // 五道风刃顺着气流飞入：从右侧与上方切进来，沿弧线收拢到身前
+            for (var tw_k = 0; tw_k < 5; tw_k++)
             {
-                var lift_side = thousand_lift - 2.5;
-                var lift_x = thousand_cx + lift_side * 39;
-                var lift_y = thousand_cy - 168;
-                var lift_sway = sin(thousand_p * 12 + thousand_lift) * 9;
-                draw_set_alpha(alpha * thousand_live * 0.7);
-                draw_set_color(thousand_cols[thousand_lift]);
-                draw_line_width(lift_x, lift_y + 28,
-                    lift_x + lift_sway, lift_y - 12, 5.5);
-                draw_set_color(make_color_rgb(239, 255, 250));
-                draw_line_width(lift_x - 1, lift_y + 22,
-                    lift_x + lift_sway - 1, lift_y - 9, 1.4);
-                // 顶端是分散的气流尾梢，线条向上延续，不画封闭尖三角。
-                draw_line_width(lift_x + lift_sway, lift_y - 12,
-                    lift_x + lift_sway + lift_side * 7, lift_y - 31, 2.1);
+                var tw_kp = clamp((tw_p - tw_k * 0.08) / 0.58, 0, 1);
+                if (tw_kp <= 0) continue;
+
+                var tw_e = 1 - sqr(1 - tw_kp);
+                var tw_se = max(0, tw_e - 0.08);
+                var tw_a0 = -34 + tw_k * 24;
+                var tw_sx = tw_cx + lengthdir_x(430, tw_a0);
+                var tw_sy = tw_gy - 300 - tw_k * 20;
+                var tw_ex = tw_cx - 74 - tw_k * 16;
+                var tw_ey = tw_gy - 200 - tw_k * 14;
+                var tw_ctrl_x = tw_cx + 130;
+                var tw_ctrl_y = tw_gy - 380;
+
+                var tw_ix = lerp(lerp(tw_sx, tw_ctrl_x, tw_e), lerp(tw_ctrl_x, tw_ex, tw_e), tw_e);
+                var tw_iy = lerp(lerp(tw_sy, tw_ctrl_y, tw_e), lerp(tw_ctrl_y, tw_ey, tw_e), tw_e);
+                var tw_ox = lerp(lerp(tw_sx, tw_ctrl_x, tw_se), lerp(tw_ctrl_x, tw_ex, tw_se), tw_se);
+                var tw_oy = lerp(lerp(tw_sy, tw_ctrl_y, tw_se), lerp(tw_ctrl_y, tw_ey, tw_se), tw_se);
+                var tw_dir = point_direction(tw_ox, tw_oy, tw_ix, tw_iy);
+
+                // 拖尾
+                for (var tw_tr = 1; tw_tr <= 3; tw_tr++)
+                {
+                    draw_set_alpha(alpha * tw_live * (0.26 - tw_tr * 0.06));
+                    draw_set_color(tw_cols[1]);
+                    draw_line_width(tw_ix + lengthdir_x(tw_tr * 11, tw_dir + 180),
+                        tw_iy + lengthdir_y(tw_tr * 11, tw_dir + 180),
+                        tw_ix + lengthdir_x(tw_tr * 20, tw_dir + 180),
+                        tw_iy + lengthdir_y(tw_tr * 20, tw_dir + 180), 3.4 - tw_tr * 0.7);
+                }
+
+                // 刃身：弯月形弧刃（一束渐细的弧线，而不是三角片）
+                var tw_brad = 24;
+                var tw_from = tw_dir + 62;
+                var tw_to = tw_dir - 62;
+                var tw_px = tw_ix + lengthdir_x(tw_brad, tw_from);
+                var tw_py = tw_iy + lengthdir_y(tw_brad, tw_from);
+
+                for (var tw_as = 0; tw_as < 9; tw_as++)
+                {
+                    var tw_u0 = tw_as / 9;
+                    var tw_u1 = (tw_as + 1) / 9;
+                    var tw_a1 = lerp(tw_from, tw_to, tw_u1);
+                    var tw_qx = tw_ix + lengthdir_x(tw_brad, tw_a1);
+                    var tw_qy = tw_iy + lengthdir_y(tw_brad, tw_a1);
+                    var tw_span = sin(tw_u0 * pi);
+
+                    draw_set_alpha(alpha * tw_live * (0.3 + 0.5 * tw_span));
+                    draw_set_color(tw_cols[2]);
+                    draw_line_width(tw_px, tw_py, tw_qx, tw_qy, 1.6 + 4.4 * tw_span);
+                    draw_set_alpha(alpha * tw_live * (0.45 + 0.45 * tw_span));
+                    draw_set_color(c_white);
+                    draw_line_width(tw_px, tw_py, tw_qx, tw_qy, 0.7 + 1.3 * tw_span);
+
+                    tw_px = tw_qx;
+                    tw_py = tw_qy;
+                }
             }
 
-            // 细小风屑沿上升方向掠过，位置分散在角色两侧和头顶。
-            for (var thousand_mote = 0; thousand_mote < 22; thousand_mote++)
+            // 被风带着走的叶片与尘屑
+            for (var tw_m = 0; tw_m < 18; tw_m++)
             {
-                var mote_u = frac(thousand_mote * 0.137 + thousand_p * 0.46);
-                var mote_x = thousand_cx + (frac(thousand_mote * 0.319) - 0.5) * 250
-                    + sin(thousand_p * 9 + thousand_mote) * 8;
-                var mote_y = thousand_cy + 164 - mote_u * 350;
-                draw_set_alpha(alpha * thousand_live * (0.3 + 0.5 * mote_u));
-                draw_set_color((thousand_mote mod 4 == 0)
-                    ? c_white : make_color_rgb(145, 225, 231));
-                draw_line_width(mote_x, mote_y, mote_x + 2,
-                    mote_y - 8 - (thousand_mote mod 3) * 3, 1.1 + (thousand_mote mod 2));
+                var tw_mp = frac(tw_m * 0.137 + tw_p * 0.55);
+                var tw_ma = tw_m * 31 + tw_p * 300 + tw_mp * 220;
+                var tw_mr = 130 * (1 - tw_mp * 0.75) + 14;
+                var tw_mx = tw_cx + lengthdir_x(tw_mr, tw_ma);
+                var tw_my = tw_gy - tw_mp * 380 + lengthdir_y(tw_mr * 0.30, tw_ma);
+
+                draw_set_alpha(alpha * tw_live * sin(tw_mp * pi) * 0.6);
+                draw_set_color((tw_m mod 4 == 0) ? c_white : tw_cols[1 + (tw_m mod 2)]);
+                draw_line_width(tw_mx, tw_my,
+                    tw_mx + lengthdir_x(7, tw_ma + 70), tw_my + lengthdir_y(5, tw_ma + 70), 1.4);
             }
         }
         break;
 
-                case "wind_garden":
-        {
-            // 风息庭：不闭合的风涡、层叠羽片、透明风纱与细小气流共同构成庭域。
-            var garden_p = clamp(t, 0, 1);
-            var garden_fade = clamp((garden_p - 0.82) / 0.18, 0, 1);
-            var garden_cx = fx.tx;
-            var garden_cy = fx.ty + 18;
-            var garden_cols = [make_color_rgb(75, 165, 205), make_color_rgb(105, 210, 225),
-                make_color_rgb(190, 235, 235), make_color_rgb(225, 248, 245)];
+        case "wind_garden": fx_wind_garden(fx.tx, min(fx.ty + 150, room_height - 330), t * 2.5, clamp(t / 0.38, 0, 1), clamp((t - 0.55) / 0.3, 0, 1), alpha); break;
 
-            // 断续的地面气流轨迹：长短不一，避免形成规则圆环。
-            for (var garden_arc = 0; garden_arc < 3; garden_arc++)
-            {
-                var garden_start = 18 + garden_arc * 117 + t * (garden_arc mod 2 == 0 ? 12 : -9);
-                for (var garden_seg = 0; garden_seg < 10; garden_seg++)
-                {
-                    var garden_a = garden_start + garden_seg * 8.5;
-                    var garden_r = 54 + garden_arc * 17 + sin(t * 13 + garden_seg + garden_arc) * 3;
-                    var garden_x1 = garden_cx + lengthdir_x(garden_r, garden_a);
-                    var garden_y1 = garden_cy + lengthdir_y(garden_r * 0.34, garden_a);
-                    var garden_x2 = garden_cx + lengthdir_x(garden_r + 2, garden_a + 5);
-                    var garden_y2 = garden_cy + lengthdir_y((garden_r + 2) * 0.34, garden_a + 5);
-                    draw_set_alpha(alpha * (1 - garden_fade) * (0.18 + (garden_seg mod 4) * 0.07));
-                    draw_set_color(garden_cols[(garden_seg + garden_arc) mod 4]);
-                    draw_line_width(garden_x1, garden_y1, garden_x2, garden_y2, 1 + (garden_seg mod 3) * 0.45);
-                }
-            }
+        case "frost_guard": fx_frost_guard(fx.tx, fx.ty, t, alpha); break;
 
-            // 七片具有主羽轴、羽枝和不同色泽的羽片。
-            for (var garden_i = 0; garden_i < 7; garden_i++)
-            {
-                var garden_a = garden_i * 51 + t * (garden_i mod 2 == 0 ? 72 : -58);
-                var garden_r = 46 + (garden_i mod 4) * 13;
-                var garden_x = garden_cx + lengthdir_x(garden_r, garden_a);
-                var garden_y = garden_cy - 26 + lengthdir_y(garden_r * 0.55, garden_a);
-                var garden_len = 19 + (garden_i mod 3) * 5;
-                var garden_tip_x = garden_x + lengthdir_x(garden_len, garden_a + 76);
-                var garden_tip_y = garden_y + lengthdir_y(garden_len * 0.65, garden_a + 76);
-                var garden_col = garden_cols[garden_i mod 4];
-
-                draw_set_alpha(alpha * (1 - garden_fade) * 0.22);
-                draw_set_color(garden_col);
-                draw_line_width(garden_x, garden_y, garden_tip_x, garden_tip_y, 9 + (garden_i mod 2) * 3);
-                draw_set_alpha(alpha * (1 - garden_fade) * 0.86);
-                draw_set_color(garden_col);
-                draw_line_width(garden_x, garden_y, garden_tip_x, garden_tip_y, 3.5);
-                draw_set_alpha(alpha * (1 - garden_fade) * 0.8);
-                draw_set_color(c_white);
-                draw_line_width(garden_x + 1, garden_y, garden_tip_x, garden_tip_y, 0.8);
-
-                for (var garden_v = 0; garden_v < 3; garden_v++)
-                {
-                    var garden_u = 0.28 + garden_v * 0.2;
-                    var garden_bx = lerp(garden_x, garden_tip_x, garden_u);
-                    var garden_by = lerp(garden_y, garden_tip_y, garden_u);
-                    var garden_side = (garden_v mod 2 == 0) ? -1 : 1;
-                    draw_set_alpha(alpha * (1 - garden_fade) * 0.55);
-                    draw_set_color(garden_cols[(garden_i + garden_v + 1) mod 4]);
-                    draw_line_width(garden_bx, garden_by,
-                        garden_bx + lengthdir_x(7 + garden_v * 2, garden_a + garden_side * 90),
-                        garden_by + lengthdir_y(5 + garden_v, garden_a + garden_side * 90), 1.2);
-                }
-            }
-
-            // 肩侧上升的细风丝，分别带有不同弧度和速度。
-            for (var garden_stream = 0; garden_stream < 6; garden_stream++)
-            {
-                var garden_side = (garden_stream mod 2 == 0) ? -1 : 1;
-                var garden_phase = t * (210 + garden_stream * 13) + garden_stream * 61;
-                var garden_prev_x = garden_cx + garden_side * (48 + sin(garden_phase) * 9);
-                var garden_prev_y = garden_cy + 35;
-                for (var garden_j = 1; garden_j <= 6; garden_j++)
-                {
-                    var garden_u = garden_j / 6;
-                    var garden_nx = garden_cx + garden_side * (48 - garden_u * 29 + sin(garden_phase + garden_u * 150) * 8);
-                    var garden_ny = garden_cy + 35 - garden_u * 112;
-                    draw_set_alpha(alpha * (1 - garden_fade) * (0.12 + 0.38 * sin(garden_u * pi)));
-                    draw_set_color(garden_cols[(garden_stream + garden_j) mod 4]);
-                    draw_line_width(garden_prev_x, garden_prev_y, garden_nx, garden_ny, 2.4 - garden_u * 1.5);
-                    garden_prev_x = garden_nx;
-                    garden_prev_y = garden_ny;
-                }
-            }
-            // 偶发的水滴状风露与细小亮片。
-            for (var garden_spark = 0; garden_spark < 11; garden_spark++)
-            {
-                var garden_sa = garden_spark * 32 + t * (garden_spark mod 2 == 0 ? 44 : -31);
-                var garden_sr = 66 + (garden_spark mod 3) * 12;
-                var garden_sx = garden_cx + lengthdir_x(garden_sr, garden_sa);
-                var garden_sy = garden_cy - 20 + lengthdir_y(garden_sr * 0.55, garden_sa);
-                draw_set_alpha(alpha * (1 - garden_fade) * 0.72);
-                draw_set_color(garden_spark mod 4 == 0 ? c_white : garden_cols[garden_spark mod 4]);
-                draw_ellipse(garden_sx - 1.2, garden_sy - 3, garden_sx + 1.2, garden_sy + 3, false);
-            }
-        }
-        break;
-
-        case "frost_guard":
-        {
-            // 冰寒·落雨：寒气先在角色上方凝成冰云，随后悬起一圈朝下的冰棱，
-            // 冰棱向外散开并落下细密冰雨，表示下一张霜落将扩散至所有敌人。
-            var rain_p = clamp(t, 0, 1);
-            var rain_fade = clamp((rain_p - 0.78) / 0.22, 0, 1);
-            var rain_alpha = alpha * (1 - rain_fade);
-            var cloud_y = fx.ty - 92;
-            var cloud_rise = clamp(rain_p / 0.22, 0, 1);
-            var cloud_breathe = sin(t * 20) * 3;
-
-            // 上方凝结的冷雾：由数段弧线组成，不做普通圆形护盾。
-            draw_set_alpha(rain_alpha * 0.18);
-            draw_set_color(make_color_rgb(70, 165, 225));
-            draw_circle(fx.tx, cloud_y, 48 + cloud_rise * 12 + cloud_breathe, false);
-            draw_set_alpha(rain_alpha * 0.62);
-            draw_set_color(make_color_rgb(150, 220, 250));
-            for (var rain_cloud_seg = 0; rain_cloud_seg < 7; rain_cloud_seg++)
-            {
-                var cloud_a1 = 198 + rain_cloud_seg * 24;
-                var cloud_a2 = cloud_a1 + 17;
-                var cloud_r = 43 + sin(t * 13 + rain_cloud_seg) * 3;
-                draw_line_width(
-                    fx.tx + lengthdir_x(cloud_r, cloud_a1),
-                    cloud_y + lengthdir_y(cloud_r * 0.42, cloud_a1),
-                    fx.tx + lengthdir_x(cloud_r, cloud_a2),
-                    cloud_y + lengthdir_y(cloud_r * 0.42, cloud_a2), 4);
-            }
-
-            // 冰棱围绕云层悬停，尖端朝下，轮廓逐渐清晰。
-            for (var rain_shard = 0; rain_shard < 9; rain_shard++)
-            {
-                var shard_a = rain_shard * 40 + rain_p * 16;
-                var shard_x = fx.tx + lengthdir_x(76, shard_a);
-                var shard_y = cloud_y + lengthdir_y(26, shard_a);
-                var shard_len = 30 + (rain_shard mod 3) * 8;
-                var shard_w = 8 + (rain_shard mod 2) * 3;
-                var shard_tip_x = shard_x + lengthdir_x(shard_len, 90);
-                var shard_tip_y = shard_y + lengthdir_y(shard_len, 90);
-                draw_set_alpha(rain_alpha * 0.78);
-                draw_set_color(make_color_rgb(75, 175, 235));
-                draw_triangle(shard_x - shard_w, shard_y - 3,
-                    shard_x + shard_w, shard_y - 3, shard_tip_x, shard_tip_y, false);
-                draw_set_color(make_color_rgb(205, 245, 255));
-                draw_line_width(shard_x, shard_y - 2, shard_tip_x, shard_tip_y, 3.8);
-            }
-
-            // 细小冰雨分批落下，轨迹从云层向外张开，避免看起来像攻击敌人的投射物。
-            for (var rain_drop = 0; rain_drop < 15; rain_drop++)
-            {
-                var drop_phase = frac(rain_p * 1.8 + rain_drop * 0.137);
-                var drop_side = (rain_drop - 7) * 12;
-                var drop_x = fx.tx + drop_side + sin(t * 17 + rain_drop * 2) * 5;
-                var drop_y = cloud_y + 12 + drop_phase * 78;
-                var drop_len = 13 + (rain_drop mod 3) * 5;
-                draw_set_alpha(rain_alpha * (0.72 - drop_phase * 0.22));
-                draw_set_color(make_color_rgb(115, 205, 250));
-                draw_line_width(drop_x, drop_y, drop_x - 4, drop_y + drop_len, 4.5);
-                draw_set_color(c_white);
-                draw_circle(drop_x, drop_y + drop_len, 3.2, false);
-            }
-
-            // 脚下出现淡淡的霜纹，与上方冰云呼应，强调这是持续待发的状态。
-            draw_set_alpha(rain_alpha * 0.42);
-            draw_set_color(make_color_rgb(110, 205, 245));
-            draw_circle(fx.tx, fx.ty + 34, 42 + sin(t * 18) * 4, true);
-            draw_set_alpha(rain_alpha * 0.72);
-            draw_set_color(make_color_rgb(195, 240, 255));
-            for (var rain_rune = 0; rain_rune < 6; rain_rune++)
-            {
-                var rune_a = rain_rune * 60 + rain_p * 22;
-                var rune_x = fx.tx + lengthdir_x(42, rune_a);
-                var rune_y = fx.ty + 34 + lengthdir_y(15, rune_a);
-                draw_line_width(rune_x - 5, rune_y, rune_x + 5, rune_y, 2);
-                draw_line_width(rune_x, rune_y - 5, rune_x, rune_y + 5, 2);
-            }
-        }
-        break;
-
-        case "starfire_surge":
-        {
-            // 星火与燎原：星焰冠在头顶上方点燃，沿肩线向两侧展开。
-            var surge_p = clamp(t, 0, 1);
-            var surge_open = clamp(surge_p / 0.38, 0, 1);
-            var surge_fade = 1 - clamp((surge_p - 0.82) / 0.18, 0, 1);
-            var surge_x = fx.tx;
-            var surge_y = fx.ty - 278;
-            var surge_w = lerp(22, 116, surge_open);
-            for (var surge_i = 0; surge_i < 5; surge_i++)
-            {
-                var surge_side = surge_i - 2;
-                var surge_base_x = surge_x + surge_side * surge_w * 0.38;
-                var surge_base_y = surge_y + 28 + abs(surge_side) * 5;
-                var surge_tip_x = surge_base_x + surge_side * (12 + surge_open * 19);
-                var surge_tip_y = surge_y - (48 + (2 - abs(surge_side)) * 23) * surge_open;
-                var surge_mid_x = lerp(surge_base_x, surge_tip_x, 0.52)
-                    + sin(surge_p * 17 + surge_i * 1.8) * 7;
-                var surge_mid_y = lerp(surge_base_y, surge_tip_y, 0.52);
-                draw_set_alpha(alpha * surge_fade * 0.72);
-                draw_set_color(make_color_rgb(151, 43, 20));
-                draw_triangle(surge_base_x - 12, surge_base_y, surge_base_x + 12,
-                    surge_base_y, surge_tip_x, surge_tip_y, false);
-                draw_set_color(make_color_rgb(246, 104, 34));
-                draw_triangle(surge_base_x - 7, surge_base_y - 2, surge_mid_x,
-                    surge_mid_y, surge_tip_x, surge_tip_y, false);
-                draw_set_color(make_color_rgb(255, 211, 116));
-                draw_line_width(surge_base_x, surge_base_y - 3, surge_mid_x,
-                    surge_mid_y, 2);
-                draw_line_width(surge_mid_x, surge_mid_y, surge_tip_x,
-                    surge_tip_y + 5, 1.1);
-            }
-            // 两道焰流横向掠过肩线，强化上半身的视觉重心。
-            for (var surge_side2 = -1; surge_side2 <= 1; surge_side2 += 2)
-            {
-                var surge_x1 = surge_x + surge_side2 * 12;
-                var surge_x2 = surge_x + surge_side2 * (54 + surge_open * 84);
-                var surge_yline = surge_y + 20 + sin(surge_p * 15 + surge_side2) * 4;
-                draw_set_alpha(alpha * surge_fade * 0.62);
-                draw_set_color(make_color_rgb(179, 53, 22));
-                draw_line_width(surge_x1, surge_yline + 5, surge_x2,
-                    surge_yline - 12, 8);
-                draw_set_color(make_color_rgb(255, 147, 48));
-                draw_line_width(surge_x1, surge_yline, surge_x2,
-                    surge_yline - 15, 3);
-                draw_set_color(make_color_rgb(255, 233, 171));
-                draw_line_width(surge_x1 + surge_side2 * 8, surge_yline - 2,
-                    surge_x2 - surge_side2 * 8, surge_yline - 16, 1);
-            }
-            // 菱形星核与短芒，不再用一圈圈小闪电。
-            var surge_core = 10 + surge_open * 4 + sin(surge_p * 22) * 1.2;
-            draw_set_alpha(alpha * surge_fade * 0.22);
-            draw_set_color(make_color_rgb(255, 131, 40));
-            draw_circle(surge_x, surge_y + 2, 30, false);
-            draw_set_alpha(alpha * surge_fade * 0.95);
-            draw_set_color(make_color_rgb(255, 174, 61));
-            draw_triangle(surge_x, surge_y - surge_core * 1.7, surge_x - surge_core,
-                surge_y, surge_x, surge_y + surge_core * 1.2, false);
-            draw_set_color(make_color_rgb(255, 239, 184));
-            draw_triangle(surge_x, surge_y - surge_core * 1.7, surge_x + surge_core,
-                surge_y, surge_x, surge_y + surge_core * 1.2, false);
-            draw_set_color(c_white);
-            draw_circle(surge_x - 2, surge_y - 3, 3, false);
-            for (var surge_spark = 0; surge_spark < 9; surge_spark++)
-            {
-                var spark_u = frac(surge_spark * 0.173 + surge_p * 0.31);
-                var spark_x = surge_x + (spark_u - 0.5) * 170;
-                var spark_y = surge_y - 24 - ((surge_p * 75 + surge_spark * 19) mod 68);
-                draw_set_alpha(alpha * surge_fade * 0.7);
-                draw_set_color((surge_spark mod 3 == 0) ? c_white : make_color_rgb(255, 190, 91));
-                draw_line_width(spark_x, spark_y, spark_x + (spark_u - 0.5) * 7,
-                    spark_y - 8, 1.4);
-            }
-        }
-        break;
+        case "starfire_surge": fx_starfire_surge(fx.tx, min(fx.ty, room_height - 480), t, alpha); break;
 
                 case "starfire":
         {
@@ -3480,143 +3058,92 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "tomorrow_vision":
         {
-            // 描绘下一场明天：星光在角色周围铺开一道由暗至明的弧形天际线。
+            // 明日视界：夜色在角色周围铺开，星点闪烁，隐约的卡牌剪影缓缓上升。
             var vision_p = clamp(t, 0, 1);
             var vision_fade = clamp((vision_p - 0.8) / 0.2, 0, 1);
-            var vision_r = 42 + vision_p * 132;
-            draw_set_alpha(alpha * (1 - vision_fade) * 0.35);
-            draw_set_color(make_color_rgb(90, 135, 220));
-            draw_circle(fx.tx, fx.ty - 8, vision_r, true);
-            draw_set_alpha(alpha * (1 - vision_fade) * 0.75);
-            draw_set_color(make_color_rgb(180, 210, 255));
-            draw_line_width(fx.tx - vision_r, fx.ty + 18,
-                fx.tx, fx.ty - 48 - vision_p * 22, 2);
-            draw_line_width(fx.tx, fx.ty - 48 - vision_p * 22,
-                fx.tx + vision_r, fx.ty + 18, 2);
-            for (var vision_i = 0; vision_i < 7; vision_i++)
+            var vision_a = alpha * (1 - vision_fade);
+
+            // 夜幕：柔和的深蓝椭圆，越靠外越淡。
+            draw_set_alpha(vision_a * 0.2);
+            draw_set_color(make_color_rgb(18, 30, 66));
+            draw_ellipse(fx.tx - 235, fx.ty - 160, fx.tx + 235, fx.ty + 150, false);
+            draw_set_alpha(vision_a * 0.12);
+            draw_set_color(make_color_rgb(40, 62, 118));
+            draw_ellipse(fx.tx - 175, fx.ty - 120, fx.tx + 175, fx.ty + 112, false);
+
+            // 弧形天际线。
+            var vision_r = 60 + vision_p * 130;
+            draw_set_alpha(vision_a * 0.5);
+            draw_set_color(make_color_rgb(120, 170, 240));
+            draw_line_width(fx.tx - vision_r, fx.ty + 26, fx.tx, fx.ty - 62 - vision_p * 20, 2.4);
+            draw_line_width(fx.tx, fx.ty - 62 - vision_p * 20, fx.tx + vision_r, fx.ty + 26, 2.4);
+
+            gpu_set_blendmode(1);
+
+            // 星点：不同相位闪烁，亮度随星等变化。
+            for (var vision_star = 0; vision_star < 16; vision_star++)
             {
-                var vision_x = fx.tx - vision_r + vision_i * (vision_r * 2 / 6);
-                var vision_y = fx.ty + 10 - abs(vision_x - fx.tx) * 0.38;
-                draw_set_alpha(alpha * (1 - vision_fade) * 0.85);
-                draw_set_color(c_white);
-                draw_circle(vision_x, vision_y, 2.5, false);
+                var vision_sa = vision_star * 137.5;
+                var vision_sr = 34 + (vision_star * 53 mod 165) * vision_p;
+                var vision_sx = fx.tx + lengthdir_x(vision_sr, vision_sa) * 1.08;
+                var vision_sy = fx.ty - 22 + lengthdir_y(vision_sr * 0.62, vision_sa);
+                var vision_tw = 0.55 + 0.45 * sin(t * 22 + vision_star * 1.9);
+                draw_set_alpha(vision_a * vision_tw);
+                draw_set_color(make_color_rgb(190, 215, 255));
+                draw_circle(vision_sx, vision_sy, 1.6 + (vision_star mod 3) * 1.1, false);
+                if (vision_star mod 4 == 0)
+                {
+                    draw_set_color(c_white);
+                    draw_circle(vision_sx, vision_sy, 1.1, false);
+                }
             }
+
+            // 星座连线：四颗亮星组成一个缓缓转动的图形。
+            var vision_link_prev_x = 0;
+            var vision_link_prev_y = 0;
+            for (var vision_link = 0; vision_link < 5; vision_link++)
+            {
+                var vision_la = -90 + vision_link * 90 + vision_p * 24;
+                var vision_lr = 96 + sin(vision_link * 2.1) * 16;
+                var vision_lx = fx.tx + lengthdir_x(vision_lr, vision_la) * 1.1;
+                var vision_ly = fx.ty - 24 + lengthdir_y(vision_lr * 0.66, vision_la);
+                if (vision_link > 0)
+                {
+                    draw_set_alpha(vision_a * 0.32);
+                    draw_set_color(make_color_rgb(140, 180, 255));
+                    draw_line_width(vision_link_prev_x, vision_link_prev_y, vision_lx, vision_ly, 1.4);
+                }
+                draw_set_alpha(vision_a * 0.85);
+                draw_set_color(c_white);
+                draw_circle(vision_lx, vision_ly, 2.4, false);
+                vision_link_prev_x = vision_lx;
+                vision_link_prev_y = vision_ly;
+            }
+            gpu_set_blendmode(0);
+
+            // 卡牌剪影：三张半透明的未来之牌缓缓上浮。
+            for (var vision_card = 0; vision_card < 3; vision_card++)
+            {
+                var vision_cx = fx.tx + (vision_card - 1) * 58;
+                var vision_cy = fx.ty - 40 - vision_p * (26 + vision_card * 10) + sin(t * 9 + vision_card * 2) * 5;
+                var vision_cw = 22;
+                var vision_ch = 32;
+                draw_set_alpha(vision_a * 0.28);
+                draw_set_color(make_color_rgb(120, 155, 225));
+                draw_rectangle(vision_cx - vision_cw * 0.5, vision_cy - vision_ch * 0.5,
+                    vision_cx + vision_cw * 0.5, vision_cy + vision_ch * 0.5, false);
+                draw_set_alpha(vision_a * 0.5);
+                draw_set_color(make_color_rgb(190, 215, 255));
+                draw_rectangle(vision_cx - vision_cw * 0.5, vision_cy - vision_ch * 0.5,
+                    vision_cx + vision_cw * 0.5, vision_cy + vision_ch * 0.5, true);
+                draw_set_alpha(vision_a * 0.4);
+                draw_line_width(vision_cx - 6, vision_cy, vision_cx + 6, vision_cy, 1.4);
+            }
+            draw_set_alpha(alpha);
         }
         break;
 
-        case "element_summon":
-        {
-            // 元素共鸣：火、水、风、土四种元素以各自的形态稳定共鸣，
-            // 不再使用四道闪电状光束。四枚元素灵相绕上半身缓慢运行。
-            var elem_p = clamp(t, 0, 1);
-            var elem_fade = 1 - clamp((elem_p - 0.80) / 0.20, 0, 1);
-            var elem_cx = fx.tx;
-            var elem_cy = fx.ty - 112;
-            var elem_orbit = elem_p * 112;
-
-            for (var elem_i = 0; elem_i < 4; elem_i++)
-            {
-                var elem_a = elem_i * 90 + elem_orbit;
-                var elem_r_x = 92 + sin(elem_p * 360 + elem_i * 83) * 5;
-                var elem_r_y = 49 + cos(elem_p * 360 + elem_i * 71) * 4;
-                var elem_x = elem_cx + lengthdir_x(elem_r_x, elem_a);
-                var elem_y = elem_cy + lengthdir_y(elem_r_y, elem_a);
-                var elem_bob = sin(elem_p * 540 + elem_i * 97) * 4;
-                elem_y += elem_bob;
-
-                // 共鸣轨迹只保留局部细弧，避免形成四条直线或闪电。
-                var elem_prev_x = elem_cx + lengthdir_x(elem_r_x, elem_a - 19);
-                var elem_prev_y = elem_cy + lengthdir_y(elem_r_y, elem_a - 19);
-                for (var elem_seg = 1; elem_seg <= 5; elem_seg++)
-                {
-                    var elem_u = elem_seg / 5;
-                    var elem_ta = elem_a - 19 + elem_u * 19;
-                    var elem_ax = elem_cx + lengthdir_x(elem_r_x, elem_ta);
-                    var elem_ay = elem_cy + lengthdir_y(elem_r_y, elem_ta);
-                    draw_set_alpha(alpha * elem_fade * 0.22);
-                    draw_set_color(make_color_rgb(155, 190, 205));
-                    draw_line_width(elem_prev_x, elem_prev_y, elem_ax, elem_ay, 1.1);
-                    elem_prev_x = elem_ax;
-                    elem_prev_y = elem_ay;
-                }
-
-                switch (elem_i)
-                {
-                    case 0:
-                    {
-                        // 火：上扬的双层焰瓣，尖端偏转，中心留白。
-                        draw_set_alpha(alpha * elem_fade * 0.82);
-                        draw_set_color(make_color_rgb(238, 111, 48));
-                        draw_triangle(elem_x - 12, elem_y + 13,
-                            elem_x + 1, elem_y - 20, elem_x + 13, elem_y + 12, false);
-                        draw_set_color(make_color_rgb(255, 193, 91));
-                        draw_triangle(elem_x - 5, elem_y + 8,
-                            elem_x + 2, elem_y - 10, elem_x + 8, elem_y + 8, false);
-                        draw_set_color(make_color_rgb(255, 239, 190));
-                        draw_line_width(elem_x - 1, elem_y + 7, elem_x + 3, elem_y - 6, 1.4);
-                    }
-                    break;
-
-                    case 1:
-                    {
-                        // 水：圆润水滴轮廓与内部流线，不使用尖锐折线。
-                        draw_set_alpha(alpha * elem_fade * 0.78);
-                        draw_set_color(make_color_rgb(76, 174, 218));
-                        draw_line_width(elem_x, elem_y - 19, elem_x - 13, elem_y + 1, 2.8);
-                        draw_line_width(elem_x - 13, elem_y + 1, elem_x - 8, elem_y + 13, 2.8);
-                        draw_line_width(elem_x - 8, elem_y + 13, elem_x + 7, elem_y + 13, 2.8);
-                        draw_line_width(elem_x + 7, elem_y + 13, elem_x + 13, elem_y + 1, 2.8);
-                        draw_line_width(elem_x + 13, elem_y + 1, elem_x, elem_y - 19, 2.8);
-                        draw_set_color(make_color_rgb(205, 241, 250));
-                        draw_line_width(elem_x - 6, elem_y + 4, elem_x - 1, elem_y + 9, 1.6);
-                    }
-                    break;
-
-                    case 2:
-                    {
-                        // 风：一根弯曲羽轴，三道不对称羽枝，轮廓轻而明确。
-                        draw_set_alpha(alpha * elem_fade * 0.82);
-                        draw_set_color(make_color_rgb(104, 197, 180));
-                        draw_line_width(elem_x - 14, elem_y + 12, elem_x + 13, elem_y - 13, 3.0);
-                        draw_line_width(elem_x - 5, elem_y + 4, elem_x - 13, elem_y - 3, 2.0);
-                        draw_line_width(elem_x + 1, elem_y - 2, elem_x - 5, elem_y - 12, 2.0);
-                        draw_line_width(elem_x + 6, elem_y - 7, elem_x + 1, elem_y - 17, 1.8);
-                        draw_set_color(make_color_rgb(218, 249, 225));
-                        draw_line_width(elem_x - 11, elem_y + 10, elem_x + 11, elem_y - 11, 1.0);
-                    }
-                    break;
-
-                    case 3:
-                    {
-                        // 土：厚实晶簇，主晶与侧面切面分明。
-                        draw_set_alpha(alpha * elem_fade * 0.84);
-                        draw_set_color(make_color_rgb(153, 125, 91));
-                        draw_triangle(elem_x, elem_y - 19, elem_x - 13, elem_y + 12,
-                            elem_x + 12, elem_y + 10, false);
-                        draw_set_color(make_color_rgb(213, 184, 133));
-                        draw_triangle(elem_x, elem_y - 13, elem_x - 4, elem_y + 7,
-                            elem_x + 7, elem_y + 5, false);
-                        draw_set_color(make_color_rgb(246, 224, 181));
-                        draw_line_width(elem_x, elem_y - 15, elem_x + 1, elem_y + 7, 1.2);
-                    }
-                    break;
-                }
-
-                // 每种元素只留一颗小型核心光，不堆叠成闪电团。
-                draw_set_alpha(alpha * elem_fade * 0.9);
-                draw_set_color(c_white);
-                draw_circle(elem_x, elem_y + 1, 1.8, false);
-            }
-
-            // 四种元素在胸前交汇出一枚克制的共鸣印记。
-            draw_set_alpha(alpha * elem_fade * 0.38);
-            draw_set_color(make_color_rgb(205, 221, 225));
-            draw_circle(elem_cx, elem_cy, 19 + sin(elem_p * 720) * 2, true);
-            draw_set_alpha(alpha * elem_fade * 0.78);
-            draw_set_color(c_white);
-            draw_circle(elem_cx, elem_cy, 3.2, false);
-        }
-        break;
+        case "element_summon": break; // 元素共鸣的灵体由常驻特效绘制（角色 Draw 事件分前后层）。
 
         case "element_command":
         {
@@ -3748,15 +3275,26 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                     var aff_end_y = aff_cy + lengthdir_y(aff_lane * 13 + 16, aff_i * 90 + 25);
                     var aff_prev_x = lerp(aff_start_x, aff_end_x, clamp(aff_p * 1.35, 0, 1));
                     var aff_prev_y = lerp(aff_start_y, aff_end_y, clamp(aff_p * 1.35, 0, 1));
-                    for (var aff_seg = 1; aff_seg <= 12; aff_seg++)
+                    for (var aff_seg = 1; aff_seg <= 14; aff_seg++)
                     {
-                        var aff_u = aff_seg / 12;
+                        var aff_u = aff_seg / 14;
                         var aff_curve = sin(aff_u * pi) * (aff_i mod 2 == 0 ? 48 : -48);
                         var aff_x = lerp(aff_start_x, aff_end_x, aff_u) + aff_curve * (aff_i < 2 ? 0 : 1);
                         var aff_y = lerp(aff_start_y, aff_end_y, aff_u) + aff_curve * (aff_i < 2 ? 1 : 0);
-                        draw_set_alpha(alpha * (1 - aff_fade) * (0.08 + 0.18 * sin(aff_u * pi)) * (0.5 + aff_bloom));
+                        var aff_env = sin(aff_u * pi);
+                        var aff_base_w = (aff_lane mod 2 == 0 ? 10 : 4) * (1 - aff_u * 0.6);
+
+                        // 主带：宽度沿途轻微起伏、末端收细，不再像一根均匀的直管
+                        draw_set_alpha(alpha * (1 - aff_fade) * (0.07 + 0.16 * aff_env) * (0.5 + aff_bloom));
                         draw_set_color(aff_cols[aff_i]);
-                        draw_line_width(aff_prev_x, aff_prev_y, aff_x, aff_y, (aff_lane mod 2 == 0 ? 10 : 4) * (1 - aff_u * 0.65));
+                        draw_line_width(aff_prev_x, aff_prev_y, aff_x, aff_y,
+                            aff_base_w * (0.75 + 0.35 * sin(aff_u * 9 + aff_lane)));
+
+                        // 内侧亮芯：让光带看起来有厚度
+                        draw_set_alpha(alpha * (1 - aff_fade) * 0.2 * aff_env);
+                        draw_set_color(aff_pale[aff_i]);
+                        draw_line_width(aff_prev_x, aff_prev_y, aff_x, aff_y, max(1, aff_base_w * 0.22));
+
                         aff_prev_x = aff_x; aff_prev_y = aff_y;
                     }
                 }
@@ -3776,9 +3314,12 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                     var aff_a = aff_start + aff_u * (232 + aff_ring * 17);
                     var aff_x = aff_cx + lengthdir_x(aff_rx, aff_a);
                     var aff_y = aff_cy + lengthdir_y(aff_ry, aff_a);
+                    var aff_rw = (aff_ring == 0 ? 3 : 1.4) * (0.45 + 0.85 * sin(aff_u * pi));
+
                     draw_set_alpha(alpha * (1 - aff_fade) * (0.12 + 0.08 * (aff_ring mod 3)));
                     draw_set_color(aff_cols[aff_ring mod 4]);
-                    draw_line_width(aff_prev_x, aff_prev_y, aff_x, aff_y, aff_ring == 0 ? 3 : 1.4);
+                    draw_line_width(aff_prev_x, aff_prev_y, aff_x, aff_y, aff_rw);
+
                     aff_prev_x = aff_x; aff_prev_y = aff_y;
                 }
             }
@@ -3819,25 +3360,6 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
                 draw_circle(aff_x, aff_y, 2.8, false);
             }
 
-            // 最后在施法者位置点亮四象交汇，形成全屏灵域的中心。
-            var aff_owner_x = fx.tx;
-            var aff_owner_y = fx.ty - 22;
-            draw_set_alpha(alpha * (1 - aff_fade) * 0.13);
-            draw_set_color(make_color_rgb(225, 225, 255));
-            draw_circle(aff_owner_x, aff_owner_y, 48 + aff_bloom * 78, false);
-            for (var aff_spoke = 0; aff_spoke < 4; aff_spoke++)
-            {
-                var aff_sa = aff_spoke * 90 + aff_p * 160;
-                draw_set_alpha(alpha * (1 - aff_fade) * 0.62);
-                draw_set_color(aff_cols[aff_spoke]);
-                draw_line_width(aff_owner_x + lengthdir_x(12, aff_sa),
-                    aff_owner_y + lengthdir_y(12, aff_sa),
-                    aff_owner_x + lengthdir_x(62 + aff_bloom * 34, aff_sa + 8),
-                    aff_owner_y + lengthdir_y(38 + aff_bloom * 22, aff_sa + 8), 4);
-            }
-            draw_set_alpha(alpha * (1 - aff_fade) * 0.9);
-            draw_set_color(c_white);
-            draw_circle(aff_owner_x, aff_owner_y, 5 + aff_bloom * 5, false);
         }
         break;
 
@@ -4306,96 +3828,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             draw_set_color(c_white); draw_circle(fx.tx-2,fx.ty-77,3.5,false);
         }
         break;
-        case "mana_channel":
-        {
-            // 凝聚魔力：立体倾斜轨道。旋转方向不变，但轨道具有明显的前后深度、
-            // 高低起伏与遮挡关系，避免变成贴在画面上的扁平椭圆。
-            var mc_p=clamp(t,0,1);
-            var mc_fade=clamp((mc_p-0.88)/0.12,0,1);
-            var mc_live=1-mc_fade;
-            var mc_cx=fx.tx;
-            var mc_cy=fx.ty-66;
-            var mc_turn=mc_p*360;
-            var mc_tilt=24+sin(mc_p*180)*5;
-
-            // 两条倾斜角度不同的魔力轨道，分别形成远侧、近侧的空间层次。
-            for(var mc_orbit=0;mc_orbit<2;mc_orbit++)
-            {
-                var mc_phase=mc_turn+(mc_orbit*172);
-                var mc_rx=(mc_orbit==0)?94:76;
-                var mc_rz=(mc_orbit==0)?52:43;
-                var mc_tilt2=(mc_orbit==0)?mc_tilt:-31;
-                var mc_prev_x=mc_cx+cos(mc_phase)*mc_rx;
-                var mc_prev_y=mc_cy+sin(mc_phase)*mc_rz;
-                for(var mc_seg=1;mc_seg<=72;mc_seg++)
-                {
-                    var mc_u=mc_seg/72;
-                    var mc_a=mc_phase+mc_u*300;
-                    var mc_depth=sin(mc_a);
-                    var mc_x=mc_cx+cos(mc_a)*mc_rx;
-                    var mc_y=mc_cy+sin(mc_a)*mc_rz
-                        +cos(mc_a)*sin(mc_tilt2)*23;
-                    var mc_front=clamp((mc_depth+0.15)*1.15,0,1);
-                    var mc_width=(mc_orbit==0?7.5:5.2)*(0.72+mc_front*0.5);
-                    var mc_back_alpha=0.22+mc_front*0.72;
-
-                    // 远侧轨道偏暗偏细，近侧则更亮、更厚，形成绕过身体的遮挡感。
-                    draw_set_alpha(alpha*mc_live*mc_back_alpha*0.22);
-                    draw_set_color(mc_orbit==0?make_color_rgb(115,91,165):make_color_rgb(125,145,205));
-                    draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,mc_width*2.3);
-                    draw_set_alpha(alpha*mc_live*mc_back_alpha);
-                    draw_set_color(mc_orbit==0?make_color_rgb(204,184,239):make_color_rgb(170,211,245));
-                    draw_line_width(mc_prev_x,mc_prev_y,mc_x,mc_y,mc_width*0.42);
-                    if(mc_seg mod 12==0)
-                    {
-                        draw_set_alpha(alpha*mc_live*mc_back_alpha*0.85);
-                        draw_set_color(c_white);
-                        draw_circle(mc_x,mc_y,1.6+mc_front*1.2,false);
-                    }
-                    mc_prev_x=mc_x;
-                    mc_prev_y=mc_y;
-                }
-            }
-
-            // 沿轨道运行的三枚立体魔力晶体：近处更大更亮，远处更小更暗。
-            for(var mc_shard=0;mc_shard<3;mc_shard++)
-            {
-                var mc_a=mc_turn+mc_shard*120+38;
-                var mc_front=clamp((sin(mc_a)+0.15)*1.15,0,1);
-                var mc_x=mc_cx+cos(mc_a)*(88-mc_shard*5);
-                var mc_y=mc_cy+sin(mc_a)*(48-mc_shard*3)
-                    +cos(mc_a)*sin(mc_tilt)*23;
-                var mc_size=3.5+mc_front*3.2;
-                draw_set_alpha(alpha*mc_live*(0.38+mc_front*0.55));
-                draw_set_color(make_color_rgb(174,151,220));
-                draw_triangle(mc_x,mc_y-mc_size*1.8,mc_x+mc_size,mc_y,
-                    mc_x,mc_y+mc_size*1.8,false);
-                draw_triangle(mc_x,mc_y-mc_size*1.8,mc_x-mc_size,mc_y,
-                    mc_x,mc_y+mc_size*1.8,false);
-                draw_set_alpha(alpha*mc_live*(0.5+mc_front*0.45));
-                draw_set_color(c_white);
-                draw_line_width(mc_x,mc_y-mc_size*1.3,mc_x,mc_y+mc_size*1.2,1.3);
-            }
-
-            // 胸前凝聚核采用上下错层的椭球与高光，不是单独的平面圆点。
-            var mc_pulse=1+sin(mc_p*pi*2)*0.1;
-            draw_set_alpha(alpha*mc_live*0.13);
-            draw_set_color(make_color_rgb(125,104,178));
-            draw_ellipse(mc_cx-19*mc_pulse,mc_cy-9*mc_pulse+8,
-                mc_cx+19*mc_pulse,mc_cy+9*mc_pulse+8,false);
-            draw_set_alpha(alpha*mc_live*0.55);
-            draw_set_color(make_color_rgb(174,151,220));
-            draw_ellipse(mc_cx-13*mc_pulse,mc_cy-19*mc_pulse,
-                mc_cx+13*mc_pulse,mc_cy+19*mc_pulse,false);
-            draw_set_alpha(alpha*mc_live*0.88);
-            draw_set_color(make_color_rgb(225,215,248));
-            draw_ellipse(mc_cx-6*mc_pulse,mc_cy-11*mc_pulse,
-                mc_cx+6*mc_pulse,mc_cy+11*mc_pulse,false);
-            draw_set_alpha(alpha*mc_live*0.95);
-            draw_set_color(c_white);
-            draw_circle(mc_cx-2,mc_cy-5,2.8,false);
-        }
-        break;
+        case "mana_channel": fx_mana_channel(fx.tx, fx.ty, t, alpha); break;
         case "palm_sun":
         {
             // 掌中微日：三枚微日悬在胸前，使用明确的前后景深，而不是贴在裙摆附近。
@@ -4408,8 +3841,8 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
             {
                 var ps_i = (ps_order == 0) ? 0 : ((ps_order == 1) ? 2 : 1);
                 var ps_scale = (ps_i == 1) ? 1.22 : ((ps_i == 0) ? 0.70 : 0.84);
-                var ps_x = fx.tx + (ps_i - 1) * 48 * ((ps_i == 1) ? 1 : 1.12);
-                var ps_y = fx.ty - ((ps_i == 1) ? 112 : 126) + sin(ps_p * 5 + ps_i * 1.9) * 3;
+                var ps_x = fx.tx + 130 + (ps_i - 1) * 48 * ((ps_i == 1) ? 1 : 1.12);
+                var ps_y = fx.ty - ((ps_i == 1) ? 20 : 34) + sin(ps_p * 5 + ps_i * 1.9) * 3;
                 var ps_r = (18 + sin(ps_p * 11 + ps_i) * 1.1) * ps_scale;
                 var ps_flat = 0.72;
 
@@ -4590,213 +4023,90 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         }
         break;
 
-                case "fireball_enhance":
-        {
-            // 火球强化：外圈火舌被吸入核心，火焰分层卷曲，不使用等距圆点。
-            var enhance_p=clamp(t,0,1);
-            var enhance_fade=clamp((enhance_p-0.8)/0.2,0,1);
-            var enhance_cols=[make_color_rgb(190,45,18),make_color_rgb(245,85,20),
-                make_color_rgb(255,155,35),make_color_rgb(255,220,105),make_color_rgb(255,248,205)];
-            var enhance_cx=fx.tx+34;
-            var enhance_cy=fx.ty-22;
-            for (var enhance_i=0;enhance_i<9;enhance_i++)
-            {
-                var enhance_a=enhance_i*40+enhance_p*(enhance_i mod 2==0?205:-165);
-                var enhance_r=lerp(104+(enhance_i mod 3)*7,18,enhance_p);
-                var enhance_x=enhance_cx+lengthdir_x(enhance_r,enhance_a);
-                var enhance_y=enhance_cy+lengthdir_y(enhance_r*0.68,enhance_a);
-                var enhance_bend=sin(enhance_p*13+enhance_i*2.1)*12;
-                var enhance_mid_x=lerp(enhance_x,enhance_cx,0.48)+lengthdir_x(enhance_bend,enhance_a+90);
-                var enhance_mid_y=lerp(enhance_y,enhance_cy,0.48)+lengthdir_y(enhance_bend*0.65,enhance_a+90);
-                draw_set_alpha(alpha*(1-enhance_fade)*0.2);
-                draw_set_color(enhance_cols[1]);
-                draw_line_width(enhance_x,enhance_y,enhance_mid_x,enhance_mid_y,10+(enhance_i mod 3)*2);
-                draw_set_alpha(alpha*(1-enhance_fade)*0.88);
-                draw_set_color(enhance_cols[1+(enhance_i mod 3)]);
-                draw_line_width(enhance_x,enhance_y,enhance_mid_x,enhance_mid_y,3.5+(enhance_i mod 2));
-                draw_set_color(enhance_cols[3]);
-                draw_line_width(enhance_x,enhance_y,enhance_mid_x,enhance_mid_y,1);
-                draw_set_color(enhance_cols[0]);
-                draw_line_width(enhance_mid_x,enhance_mid_y,enhance_cx,enhance_cy,2.2);
-                var enhance_spark_a=enhance_a+75+sin(t*17+enhance_i)*18;
-                draw_set_alpha(alpha*(1-enhance_fade)*0.72);
-                draw_set_color(enhance_cols[2]);
-                draw_line_width(enhance_mid_x,enhance_mid_y,
-                    enhance_mid_x+lengthdir_x(12,enhance_spark_a),
-                    enhance_mid_y+lengthdir_y(8,enhance_spark_a),1.6);
-            }
-            // 偏心白热点、熔金外层与不规则短火舌。
-            draw_set_alpha(alpha*(1-enhance_fade)*0.24);
-            draw_set_color(enhance_cols[0]);
-            draw_circle(enhance_cx,enhance_cy,31+sin(t*21)*4,false);
-            draw_set_alpha(alpha*(1-enhance_fade)*0.9);
-            draw_set_color(enhance_cols[2]);
-            draw_circle(enhance_cx,enhance_cy,22+sin(t*17)*2,false);
-            draw_set_color(enhance_cols[3]);
-            draw_circle(enhance_cx-5,enhance_cy-5,13,false);
-            draw_set_color(enhance_cols[4]);
-            draw_circle(enhance_cx-8,enhance_cy-8,6,false);
-            for (var enhance_k=0;enhance_k<5;enhance_k++)
-            {
-                var enhance_flame_a=enhance_k*67+t*92;
-                var enhance_flame_len=19+(enhance_k mod 3)*8+sin(t*18+enhance_k)*5;
-                draw_set_alpha(alpha*(1-enhance_fade)*0.82);
-                draw_set_color(enhance_cols[1+(enhance_k mod 3)]);
-                draw_line_width(enhance_cx+lengthdir_x(17,enhance_flame_a),
-                    enhance_cy+lengthdir_y(13,enhance_flame_a),
-                    enhance_cx+lengthdir_x(enhance_flame_len,enhance_flame_a+8),
-                    enhance_cy+lengthdir_y(enhance_flame_len*0.72,enhance_flame_a+8),3.2);
-            }
-        }
-        break;
+        case "fireball_enhance": fx_fireball_enhance(fx.tx, fx.ty, t, alpha); break;
 
 
         case "wind_draw":
         {
-            // 风刃抽取：数道细长风羽从牌堆方向飞向角色。
+            // 风刃抽取：五道弯曲风痕从牌堆卷向角色，沿途带叶片与风丝。
             var winddraw_p = clamp(t, 0, 1);
             var winddraw_fade = clamp((winddraw_p - 0.82) / 0.18, 0, 1);
+            var winddraw_a0 = alpha * (1 - winddraw_fade);
+            gpu_set_blendmode(1);
+
             for (var winddraw_i = 0; winddraw_i < 5; winddraw_i++)
             {
-                var winddraw_start_x = room_width * 0.12 + winddraw_i * 9;
-                var winddraw_start_y = room_height * 0.88;
-                var winddraw_x = lerp(winddraw_start_x, fx.tx, winddraw_p);
-                var winddraw_y = lerp(winddraw_start_y, fx.ty - 18, winddraw_p)
-                    - sin(winddraw_p * 180) * (45 + winddraw_i * 5);
-                var winddraw_a = point_direction(winddraw_start_x, winddraw_start_y, fx.tx, fx.ty - 18);
-                draw_set_alpha(alpha * (1 - winddraw_fade));
-                draw_set_color(make_color_rgb(105, 220, 245));
-                draw_line_width(winddraw_x, winddraw_y,
-                    winddraw_x - lengthdir_x(54, winddraw_a + 90),
-                    winddraw_y - lengthdir_y(27, winddraw_a + 90), 13);
+                var winddraw_start_x = room_width * 0.12 + winddraw_i * 11;
+                var winddraw_start_y = room_height * 0.88 - winddraw_i * 6;
+                var winddraw_end_x = fx.tx + (winddraw_i - 2) * 9;
+                var winddraw_end_y = fx.ty - 18;
+                var winddraw_dir = point_direction(winddraw_start_x, winddraw_start_y, winddraw_end_x, winddraw_end_y);
+                var winddraw_len = point_distance(winddraw_start_x, winddraw_start_y, winddraw_end_x, winddraw_end_y);
+                var winddraw_prog = clamp(winddraw_p * 1.15 - winddraw_i * 0.05, 0, 1);
+                var winddraw_wave = sin(winddraw_p * 6.2832 + winddraw_i) * (16 + winddraw_i * 3);
+
+                // 用采样点连线画出弯曲的风痕，避免直线挥砍。
+                var winddraw_prev_x = 0;
+                var winddraw_prev_y = 0;
+                for (var winddraw_seg = 0; winddraw_seg <= 8; winddraw_seg++)
+                {
+                    var winddraw_u = winddraw_seg / 8;
+                    var winddraw_tail = clamp(winddraw_prog - winddraw_u * 0.42, 0, 1);
+                    var winddraw_sx = lerp(winddraw_start_x, winddraw_end_x, winddraw_tail);
+                    var winddraw_sy = lerp(winddraw_start_y, winddraw_end_y, winddraw_tail)
+                        - sin(winddraw_tail * 3.14159) * winddraw_len * 0.16;
+                    var winddraw_perp = sin(winddraw_tail * 3.14159 + winddraw_i * 1.3)
+                        * winddraw_wave * sin(winddraw_tail * 3.14159);
+                    winddraw_sx += lengthdir_x(winddraw_perp, winddraw_dir + 90);
+                    winddraw_sy += lengthdir_y(winddraw_perp, winddraw_dir + 90);
+
+                    if (winddraw_seg > 0)
+                    {
+                        draw_set_alpha(winddraw_a0 * (0.16 + winddraw_u * 0.3));
+                        draw_set_color(make_color_rgb(70, 200, 235));
+                        draw_line_width(winddraw_prev_x, winddraw_prev_y, winddraw_sx, winddraw_sy, 10 + winddraw_u * 4);
+                        draw_set_alpha(winddraw_a0 * (0.5 + winddraw_u * 0.35));
+                        draw_set_color(make_color_rgb(150, 240, 255));
+                        draw_line_width(winddraw_prev_x, winddraw_prev_y, winddraw_sx, winddraw_sy, 4);
+                        draw_set_color(c_white);
+                        draw_line_width(winddraw_prev_x, winddraw_prev_y, winddraw_sx, winddraw_sy, 1.4);
+                    }
+                    winddraw_prev_x = winddraw_sx;
+                    winddraw_prev_y = winddraw_sy;
+                }
+                // 风痕前端的叶片碎影。
+                var winddraw_head_x = lerp(winddraw_start_x, winddraw_end_x, winddraw_prog);
+                var winddraw_head_y = lerp(winddraw_start_y, winddraw_end_y, winddraw_prog)
+                    - sin(winddraw_prog * 3.14159) * winddraw_len * 0.16;
+                for (var winddraw_leaf = 0; winddraw_leaf < 2; winddraw_leaf++)
+                {
+                    var winddraw_la = winddraw_dir + 90 + sin(t * 12 + winddraw_i * 2 + winddraw_leaf * 3) * 40;
+                    var winddraw_lx = winddraw_head_x + lengthdir_x(10 + winddraw_leaf * 7, winddraw_la);
+                    var winddraw_ly = winddraw_head_y + lengthdir_y(10 + winddraw_leaf * 7, winddraw_la);
+                    draw_set_alpha(winddraw_a0 * 0.6);
+                    draw_set_color(make_color_rgb(185, 245, 225));
+                    draw_line_width(winddraw_lx, winddraw_ly,
+                        winddraw_lx + lengthdir_x(7, winddraw_la + 52),
+                        winddraw_ly + lengthdir_y(4, winddraw_la + 52), 1.6);
+                }
+            }
+
+            // 抵达时的小气爆。
+            if (winddraw_p > 0.86)
+            {
+                var winddraw_burst = clamp((winddraw_p - 0.86) / 0.14, 0, 1);
+                draw_set_alpha(winddraw_a0 * (1 - winddraw_burst));
+                draw_set_color(make_color_rgb(140, 240, 255));
+                draw_circle(fx.tx, fx.ty - 18, 14 + winddraw_burst * 44, true);
                 draw_set_color(c_white);
-                draw_line_width(winddraw_x, winddraw_y,
-                    winddraw_x - lengthdir_x(28, winddraw_a + 90),
-                    winddraw_y - lengthdir_y(27, winddraw_a + 90), 3.5);
+                draw_circle(fx.tx, fx.ty - 18, 6 + winddraw_burst * 20, true);
             }
+            gpu_set_blendmode(0);
+            draw_set_alpha(alpha);
         }
         break;
 
-        case "wind_wall":
-        {
-            // 风墙：不是九根并排风柱，而是一整面被气流托起、鼓动并向两侧翻卷的风幕。
-            var wall_p = clamp(t, 0, 1);
-            var wall_rise = clamp(wall_p / 0.34, 0, 1);
-            var wall_fade = clamp((wall_p - 0.76) / 0.24, 0, 1);
-            var wall_cols = [make_color_rgb(55, 155, 205), make_color_rgb(105, 220, 235),
-                make_color_rgb(185, 245, 240), make_color_rgb(105, 175, 225)];
-            var wall_cx = fx.tx;
-            var wall_base = fx.ty + 34;
-
-            // 先铺出连续的半透明风幕：横向宽面有不同鼓包，边缘不齐。
-            for (var wall_sheet = 0; wall_sheet < 4; wall_sheet++)
-            {
-                var wall_prev_sx = 0;
-                var wall_prev_sy = 0;
-                for (var wall_seg = 0; wall_seg <= 44; wall_seg++)
-                {
-                    var wall_u = wall_seg / 44;
-                    var wall_x = wall_cx - 112 + wall_u * 224;
-                    var wall_wave = sin(wall_u * pi * 3.1 + wall_p * 8 + wall_sheet * 0.82);
-                    var wall_lobe = sin(wall_u * pi * 2.0 - wall_p * 5 + wall_sheet * 1.3);
-                    var wall_top = wall_base - (74 + wall_sheet * 13) * wall_rise
-                        - wall_wave * (9 + wall_sheet * 2) - wall_lobe * 7;
-                    var wall_bottom = wall_base - wall_sheet * 8
-                        + sin(wall_u * pi * 2 + wall_p * 6 + wall_sheet) * 5;
-                    var wall_y = lerp(wall_bottom, wall_top, 0.5)
-                        + sin(wall_u * pi * 2.4 + wall_p * 7 + wall_sheet * 0.9) * 8;
-                    if (wall_seg > 0)
-                    {
-                        var wall_edge = sin(wall_u * pi);
-                        draw_set_alpha(alpha * (1 - wall_fade) * (0.12 + wall_edge * 0.12));
-                        draw_set_color(wall_cols[wall_sheet mod 4]);
-                        draw_line_width(wall_prev_sx, wall_prev_sy, wall_x, wall_y,
-                            10 + wall_edge * (18 - wall_sheet * 2));
-                        draw_set_alpha(alpha * (1 - wall_fade) * (0.2 + wall_edge * 0.18));
-                        draw_set_color(wall_sheet mod 2 == 0
-                            ? make_color_rgb(159, 231, 232) : make_color_rgb(71, 165, 197));
-                        draw_line_width(wall_prev_sx, wall_prev_sy - 2,
-                            wall_x, wall_y - 2, 2.0 + wall_edge * 2.2);
-                    }
-                    wall_prev_sx = wall_x;
-                    wall_prev_sy = wall_y;
-                }
-            }
-
-            // 多股主风脊从地面拔起后彼此交叠，路径有S形弯曲而非垂直直线。
-            for (var wall_i = 0; wall_i < 7; wall_i++)
-            {
-                var wall_u = wall_i / 6;
-                var wall_prev_x = 0;
-                var wall_prev_y = 0;
-                var wall_height = (62 + (wall_i mod 4) * 16) * wall_rise;
-                for (var wall_j = 0; wall_j <= 28; wall_j++)
-                {
-                    var wall_v = wall_j / 28;
-                    var wall_x = wall_cx - 92 + wall_u * 184
-                        + sin(wall_v * pi * 1.55 + wall_p * 8 + wall_i * 1.17) * (8 + wall_v * 13)
-                        + sin(wall_v * pi * 2.2 + wall_i) * 4;
-                    var wall_y = wall_base - wall_v * wall_height
-                        + sin(wall_v * pi * 2 + wall_p * 6 + wall_i * 0.8) * 5;
-                    if (wall_j > 0)
-                    {
-                        var wall_taper = sin(wall_v * pi * 0.86);
-                        draw_set_alpha(alpha * (1 - wall_fade) * (0.26 + wall_taper * 0.24));
-                        draw_set_color(wall_cols[wall_i mod 4]);
-                        draw_line_width(wall_prev_x, wall_prev_y, wall_x, wall_y,
-                            2.2 + wall_taper * (6 + (wall_i mod 3) * 2));
-                        draw_set_alpha(alpha * (1 - wall_fade) * (0.52 + wall_taper * 0.22));
-                        draw_set_color(make_color_rgb(203, 244, 240));
-                        draw_line_width(wall_prev_x - 1.1, wall_prev_y,
-                            wall_x - 1.1, wall_y, 0.8 + wall_taper * 1.1);
-                    }
-                    wall_prev_x = wall_x;
-                    wall_prev_y = wall_y;
-                }
-            }
-
-            // 顶缘的风浪向左右翻开，形成高低错落的浪冠。
-            for (var wall_crest = 0; wall_crest < 5; wall_crest++)
-            {
-                var wall_side = wall_crest mod 2 == 0 ? -1 : 1;
-                var wall_origin_x = wall_cx + wall_side * (22 + wall_crest * 13);
-                var wall_origin_y = wall_base - (74 + (wall_crest mod 3) * 13) * wall_rise;
-                var wall_prev_cx = wall_origin_x;
-                var wall_prev_cy = wall_origin_y;
-                for (var wall_cs = 1; wall_cs <= 18; wall_cs++)
-                {
-                    var wall_u = wall_cs / 18;
-                    var wall_cx2 = wall_origin_x + wall_side * wall_u * (28 + wall_crest * 5);
-                    var wall_cy2 = wall_origin_y - sin(wall_u * pi) * (15 + (wall_crest mod 2) * 8)
-                        + wall_u * 12 + sin(wall_u * pi * 2 + wall_p * 9) * 3;
-                    draw_set_alpha(alpha * (1 - wall_fade) * 0.42 * sin(wall_u * pi * 0.85));
-                    draw_set_color(wall_crest mod 2 == 0
-                        ? make_color_rgb(121, 218, 226) : make_color_rgb(61, 157, 193));
-                    draw_line_width(wall_prev_cx, wall_prev_cy, wall_cx2, wall_cy2,
-                        4.2 - wall_u * 2.1);
-                    draw_set_alpha(alpha * (1 - wall_fade) * 0.68 * sin(wall_u * pi * 0.85));
-                    draw_set_color(make_color_rgb(220, 249, 242));
-                    draw_line_width(wall_prev_cx - 1, wall_prev_cy - 1,
-                        wall_cx2 - 1, wall_cy2 - 1, 0.9);
-                    wall_prev_cx = wall_cx2;
-                    wall_prev_cy = wall_cy2;
-                }
-            }
-
-            // 少量横向风丝穿过风幕表面，位置随时间错动，不排列成等距粒子墙。
-            for (var wall_k = 0; wall_k < 10; wall_k++)
-            {
-                var wall_y = wall_base - 22 - (wall_k mod 4) * 21
-                    + sin(t * 13 + wall_k * 1.7) * 7;
-                var wall_x = wall_cx - 108 + ((t * 83 + wall_k * 43) mod 216);
-                var wall_len = 8 + (wall_k mod 3) * 5;
-                draw_set_alpha(alpha * (1 - wall_fade) * (0.26 + (wall_k mod 3) * 0.12));
-                draw_set_color(wall_k mod 4 == 0 ? c_white : wall_cols[wall_k mod 4]);
-                draw_line_width(wall_x, wall_y, wall_x + wall_len,
-                    wall_y - 2 - sin(t * 8 + wall_k) * 3, 1.0 + (wall_k mod 2) * 0.5);
-            }
-        }
-        break;
+        case "wind_wall": fx_wind_wall(fx.tx, fx.ty, t, alpha); break;
 
         case "lava_ward":
         {
@@ -5034,115 +4344,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         }
         break;
 
-        case "wind_return":
-        {
-            // 风回：脚下的三维回风涡。风带绕脚踝盘旋时会抬升、俯冲，
-            // 通过远近层、垂直起伏和前后遮挡感表现 Z 轴弧度，而非平面圆环。
-            var return_p = clamp(t, 0, 1);
-            var return_fade = 1 - clamp((return_p - 0.82) / 0.18, 0, 1);
-            var return_cy = fx.ty + 91;
-            var return_spin = return_p * 690;
-
-            // 先画远侧风带：弧线从地面扬起，再越过脚踝上方，远侧透明且细。
-            for (var return_back = 0; return_back < 2; return_back++)
-            {
-                var return_phase = return_back * 145 + 34;
-                var return_prev_x = 0;
-                var return_prev_y = 0;
-                for (var return_seg = 0; return_seg <= 36; return_seg++)
-                {
-                    var return_u = return_seg / 36;
-                    var return_a = return_spin + return_phase + return_u * 292;
-                    var return_r = lerp(126, 62, return_u) + sin(return_u * pi) * 9;
-                    var return_depth = sin(return_a);
-                    var return_lift = 17 + 30 * (0.5 + 0.5 * cos(return_a * 2 + return_back * 62));
-                    var return_x = fx.tx + lengthdir_x(return_r, return_a);
-                    var return_y = return_cy + lengthdir_y(18 + 5 * sin(return_a * 2), return_a)
-                        - return_lift;
-                    if (return_seg > 0)
-                    {
-                        var return_depth_alpha = 0.22 + 0.12 * (1 - return_depth);
-                        var return_taper = sin(return_u * pi);
-                        draw_set_alpha(alpha * return_fade * return_depth_alpha * return_taper);
-                        draw_set_color(return_back == 0 ? make_color_rgb(57, 143, 174) : make_color_rgb(89, 181, 195));
-                        draw_line_width(return_prev_x, return_prev_y, return_x, return_y,
-                            1.1 + return_taper * 2.0);
-                        if (return_seg mod 3 == 0)
-                        {
-                            draw_set_alpha(alpha * return_fade * return_depth_alpha * return_taper * 0.72);
-                            draw_set_color(make_color_rgb(204, 238, 240));
-                            draw_line_width(return_prev_x, return_prev_y - 0.8, return_x, return_y - 0.8, 0.8);
-                        }
-                    }
-                    return_prev_x = return_x;
-                    return_prev_y = return_y;
-                }
-            }
-
-            // 近侧主风带：起伏幅度更大，前缘更亮更厚，像风从脚前掠过再卷向后方。
-            for (var return_front = 0; return_front < 2; return_front++)
-            {
-                var return_phase2 = return_front * 168 + 8;
-                var return_prev_x2 = 0;
-                var return_prev_y2 = 0;
-                for (var return_seg2 = 0; return_seg2 <= 42; return_seg2++)
-                {
-                    var return_u2 = return_seg2 / 42;
-                    var return_a2 = return_spin + return_phase2 + return_u2 * 318;
-                    var return_r2 = lerp(139, 47, return_u2) + sin(return_u2 * pi) * 13;
-                    var return_depth2 = sin(return_a2);
-                    var return_lift2 = 12 + 42 * (0.5 + 0.5 * cos(return_a2 * 2 + return_front * 47));
-                    var return_x2 = fx.tx + lengthdir_x(return_r2, return_a2);
-                    var return_y2 = return_cy + lengthdir_y(23 + 7 * sin(return_a2 * 2 + 28), return_a2)
-                        - return_lift2;
-                    if (return_seg2 > 0)
-                    {
-                        var return_taper2 = sin(return_u2 * pi);
-                        var return_near_alpha = 0.30 + 0.28 * max(0, return_depth2);
-                        draw_set_alpha(alpha * return_fade * return_taper2 * return_near_alpha);
-                        draw_set_color(return_front == 0 ? make_color_rgb(66, 166, 194) : make_color_rgb(105, 205, 215));
-                        draw_line_width(return_prev_x2, return_prev_y2, return_x2, return_y2,
-                            1.5 + return_taper2 * 3.0);
-                        draw_set_alpha(alpha * return_fade * return_taper2 * (0.48 + 0.34 * max(0, return_depth2)));
-                        draw_set_color(make_color_rgb(224, 249, 248));
-                        draw_line_width(return_prev_x2, return_prev_y2 - 1.1, return_x2, return_y2 - 1.1, 1.0);
-                    }
-                    return_prev_x2 = return_x2;
-                    return_prev_y2 = return_y2;
-                }
-            }
-
-            // 从地面卷起的短风舌，尾端贴地、前端扬起，进一步强调高度变化。
-            for (var return_lift_i = 0; return_lift_i < 4; return_lift_i++)
-            {
-                var return_la = return_spin + return_lift_i * 90 + 18;
-                var return_lx = fx.tx + lengthdir_x(108, return_la);
-                var return_ly = return_cy + lengthdir_y(15, return_la);
-                var return_ltx = fx.tx + lengthdir_x(59, return_la + 68);
-                var return_lty = return_cy - 39 + lengthdir_y(11, return_la + 68);
-                var return_mx = lerp(return_lx, return_ltx, 0.52) + lengthdir_x(12, return_la + 90);
-                var return_my = lerp(return_ly, return_lty, 0.52) - 18;
-                draw_set_alpha(alpha * return_fade * 0.34);
-                draw_set_color(make_color_rgb(70, 164, 190));
-                draw_line_width(return_lx, return_ly, return_mx, return_my, 3.0);
-                draw_line_width(return_mx, return_my, return_ltx, return_lty, 1.4);
-                draw_set_alpha(alpha * return_fade * 0.72);
-                draw_set_color(make_color_rgb(222, 247, 247));
-                draw_line_width(return_lx + 1, return_ly - 1, return_mx, return_my - 1, 0.9);
-            }
-
-            // 地面接触点只有极细的断续掠影，不铺成大块椭圆。
-            for (var return_ground = 0; return_ground < 6; return_ground++)
-            {
-                var return_ga = return_spin + return_ground * 60;
-                var return_gx = fx.tx + lengthdir_x(82 + (return_ground mod 2) * 22, return_ga);
-                var return_gy = return_cy + lengthdir_y(13, return_ga);
-                draw_set_alpha(alpha * return_fade * 0.24);
-                draw_set_color(make_color_rgb(125, 206, 215));
-                draw_line_width(return_gx - 8, return_gy, return_gx + 8, return_gy - 1, 1.1);
-            }
-        }
-        break;
+        case "wind_return": fx_wind_return(fx.tx, fx.ty, t, alpha); break;
 
         case "wind_shield":
         {
@@ -5288,90 +4490,217 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         case "wind_feather":
         {
-            // 狂风·流羽：每片羽毛都有羽轴、羽片、分叉羽枝和不对称缺口。
+            // 狂风·流羽：风刃化成羽毛，自她周围的地面卷起，沿气流盘旋升空。
             var feather_p = clamp(t, 0, 1);
-            var feather_fade = clamp((feather_p - 0.78) / 0.22, 0, 1);
-            var feather_cols = [make_color_rgb(75, 170, 205), make_color_rgb(115, 220, 230),
-                make_color_rgb(190, 235, 235), make_color_rgb(225, 248, 245)];
-            for (var feather_i = 0; feather_i < 7; feather_i++)
+            var feather_fade = clamp((feather_p - 0.76) / 0.24, 0, 1);
+            var feather_live = 1 - feather_fade;
+            var feather_gy = min(fx.ty + 168, room_height - 330);
+            var feather_cols = [make_color_rgb(66, 158, 200), make_color_rgb(108, 214, 232),
+                make_color_rgb(186, 236, 240), make_color_rgb(232, 252, 252)];
+
+            // 地面风环：羽毛起飞的起点
+            for (var feather_ring = 0; feather_ring < 2; feather_ring++)
             {
-                var feather_a = feather_i * 51.4 + feather_p * (feather_i mod 2 == 0 ? 82 : -67);
-                var feather_r = 76 + sin(feather_p * 16 + feather_i * 1.7) * 12;
-                var feather_x = fx.tx + lengthdir_x(feather_r, feather_a);
-                var feather_y = fx.ty - 13 + lengthdir_y(feather_r * 0.68, feather_a);
-                var feather_len = 48 + (feather_i mod 3) * 10;
-                var feather_tip_x = feather_x + lengthdir_x(feather_len, feather_a + 90);
-                var feather_tip_y = feather_y + lengthdir_y(feather_len * 0.58, feather_a + 90);
-                var feather_col = feather_cols[feather_i mod 4];
+                var feather_rr = 128 + feather_ring * 46 + feather_p * 90;
+                draw_set_alpha(alpha * feather_live * (0.22 - feather_ring * 0.07));
+                draw_set_color(feather_cols[1]);
+                draw_ellipse(fx.tx - feather_rr, feather_gy - feather_rr * 0.28,
+                    fx.tx + feather_rr, feather_gy + feather_rr * 0.28, true);
+            }
 
-                // 柔和羽片底色与两段不完全对称的外缘。
-                draw_set_alpha(alpha * (1 - feather_fade) * 0.22);
-                draw_set_color(feather_col);
-                draw_line_width(feather_x, feather_y, feather_tip_x, feather_tip_y, 19 + (feather_i mod 2) * 4);
-                draw_set_alpha(alpha * (1 - feather_fade) * 0.8);
-                draw_set_color(feather_col);
-                draw_line_width(feather_x, feather_y, feather_tip_x, feather_tip_y, 6.2);
-                // 羽轴由暗到亮，形成材质层次。
-                draw_set_alpha(alpha * (1 - feather_fade) * 0.75);
-                draw_set_color(make_color_rgb(55, 130, 165));
-                draw_line_width(feather_x, feather_y, feather_tip_x, feather_tip_y, 2.6);
+            // 九枚羽刃：从地面不同方位卷起，一边上升一边自旋
+            for (var feather_i = 0; feather_i < 9; feather_i++)
+            {
+                var feather_a = feather_i * 40 + 14;
+                var feather_orbit = feather_p * (150 + (feather_i mod 3) * 40);
+                var feather_r = 118 + (feather_i mod 3) * 34;
+                var feather_x = fx.tx + lengthdir_x(feather_r, feather_a + feather_orbit * 0.3);
+                var feather_y = feather_gy + lengthdir_y(feather_r * 0.26, feather_a)
+                    - feather_p * (150 + (feather_i mod 4) * 46)
+                    + sin(feather_p * 7 + feather_i) * 10;
+                var feather_s = 0.72 + (feather_i mod 3) * 0.16 + feather_p * 0.2;
+                var feather_ang = feather_a + 60 + feather_p * (200 + (feather_i mod 2) * 120);
+                var feather_len = 40 * feather_s;
+                var feather_x2 = feather_x + lengthdir_x(feather_len, feather_ang);
+                var feather_y2 = feather_y + lengthdir_y(feather_len, feather_ang);
+
+                draw_set_alpha(alpha * feather_live * 0.2);
+                draw_set_color(feather_cols[feather_i mod 4]);
+                draw_line_width(feather_x, feather_y, feather_x2, feather_y2, 16 * feather_s);
+                draw_set_alpha(alpha * feather_live * 0.78);
+                draw_set_color(feather_cols[feather_i mod 4]);
+                draw_line_width(feather_x, feather_y, feather_x2, feather_y2, 5.4 * feather_s);
+                draw_set_alpha(alpha * feather_live * 0.9);
                 draw_set_color(c_white);
-                draw_line_width(feather_x + 1, feather_y, feather_tip_x, feather_tip_y, 1.3);
+                draw_line_width(feather_x, feather_y, feather_x2, feather_y2, 1.4 * feather_s);
 
-                for (var feather_v = 0; feather_v < 5; feather_v++)
+                // 羽枝
+                for (var feather_b = 0; feather_b < 4; feather_b++)
                 {
-                    var feather_u = 0.18 + feather_v * 0.14;
-                    var feather_bx = lerp(feather_x, feather_tip_x, feather_u);
-                    var feather_by = lerp(feather_y, feather_tip_y, feather_u);
-                    var feather_side = (feather_v mod 2 == 0) ? -1 : 1;
-                    var feather_branch = 11 + (feather_v mod 3) * 3;
-                    draw_set_alpha(alpha * (1 - feather_fade) * 0.62);
-                    draw_set_color(feather_cols[(feather_i + feather_v + 1) mod 4]);
+                    var feather_u = 0.24 + feather_b * 0.19;
+                    var feather_bx = lerp(feather_x, feather_x2, feather_u);
+                    var feather_by = lerp(feather_y, feather_y2, feather_u);
+                    var feather_side = (feather_b mod 2 == 0) ? -1 : 1;
+                    draw_set_alpha(alpha * feather_live * 0.55);
+                    draw_set_color(feather_cols[2]);
                     draw_line_width(feather_bx, feather_by,
-                        feather_bx + lengthdir_x(feather_branch, feather_a + 90 + feather_side * 48),
-                        feather_by + lengthdir_y(feather_branch * 0.65, feather_a + 90 + feather_side * 48), 2.2);
+                        feather_bx + lengthdir_x(11 * feather_s, feather_ang + feather_side * 50),
+                        feather_by + lengthdir_y(11 * feather_s, feather_ang + feather_side * 50), 2 * feather_s);
                 }
-                // 羽尖微光与少量脱落的细羽屑。
-                draw_set_alpha(alpha * (1 - feather_fade) * 0.9);
-                draw_set_color(c_white);
-                draw_circle(feather_tip_x, feather_tip_y, 3.4, false);
-                if (feather_i mod 2 == 0)
-                {
-                    var feather_drift = t * 22 + feather_i * 37;
-                    draw_set_alpha(alpha * (1 - feather_fade) * 0.55);
-                    draw_set_color(feather_cols[(feather_i + 2) mod 4]);
-                    draw_line_width(feather_x + lengthdir_x(9, feather_a + feather_drift),
-                        feather_y + lengthdir_y(6, feather_a + feather_drift),
-                        feather_x + lengthdir_x(16, feather_a + feather_drift + 18),
-                        feather_y + lengthdir_y(9, feather_a + feather_drift + 18), 1.2);
-                }
+            }
+
+            // 被卷起的草屑与风丝
+            for (var feather_m = 0; feather_m < 16; feather_m++)
+            {
+                var feather_mp = frac(feather_p * 0.9 + feather_m * 0.137);
+                var feather_ma = feather_m * 26 + feather_p * 90;
+                var feather_mr = 100 + (feather_m mod 4) * 40;
+                var feather_mx = fx.tx + lengthdir_x(feather_mr, feather_ma);
+                var feather_my = feather_gy + lengthdir_y(feather_mr * 0.26, feather_ma) - feather_mp * 260;
+                draw_set_alpha(alpha * feather_live * sin(feather_mp * pi) * 0.55);
+                draw_set_color((feather_m mod 3 == 0) ? c_white : feather_cols[1]);
+                draw_line_width(feather_mx, feather_my, feather_mx + 3, feather_my - 9 - (feather_m mod 3) * 4, 1.2);
             }
         }
         break;
 
         case "rock_bastion":
         {
-            // 地岳·镇垒：岩盾强化时，额外石脊沿角色两侧拔地而起。
+            // 地岳·镇垒：大地抬起一圈厚重的石壁垒，缝隙透出金色地脉，落位时整圈震开金环。
             var bastion_p = clamp(t, 0, 1);
-            var bastion_fade = clamp((bastion_p - 0.78) / 0.22, 0, 1);
-            for (var bastion_i = 0; bastion_i < 4; bastion_i++)
+            var bastion_fade = clamp((bastion_p - 0.80) / 0.20, 0, 1);
+            var bastion_live = alpha * (1 - bastion_fade);
+            var bastion_gy = min(fx.ty + 168, room_height - 330);
+            var bastion_crack = clamp(bastion_p / 0.32, 0, 1);
+
+            // 地面尘压：一圈沉闷的土色压痕，交代壁垒的重量。
+            draw_set_alpha(bastion_live * 0.30 * bastion_crack);
+            draw_set_color(make_color_rgb(96, 82, 62));
+            draw_ellipse(fx.tx - 210, bastion_gy - 58, fx.tx + 210, bastion_gy + 62, false);
+            draw_set_alpha(bastion_live * 0.14 * bastion_crack);
+            draw_set_color(make_color_rgb(178, 160, 126));
+            draw_ellipse(fx.tx - 150, bastion_gy - 38, fx.tx + 150, bastion_gy + 40, false);
+
+            // 地裂：从脚下向壁垒方向辐射的裂缝。
+            for (var bastion_c = 0; bastion_c < 11; bastion_c++)
             {
-                var bastion_side = (bastion_i < 2) ? -1 : 1;
-                var bastion_x = fx.tx + bastion_side * (58 + (bastion_i mod 2) * 18);
-                var bastion_h = (48 + (bastion_i mod 2) * 22) * clamp(bastion_p / 0.4, 0, 1);
-                var bastion_y = fx.ty + 38 - bastion_h;
-                draw_set_alpha(alpha * (1 - bastion_fade));
-                draw_set_color(make_color_rgb(91, 102, 103));
-                draw_triangle(bastion_x - 15, fx.ty + 38,
-                    bastion_x, bastion_y, bastion_x + 17, fx.ty + 38, false);
-                draw_set_color(make_color_rgb(171, 177, 162));
-                draw_line_width(bastion_x, bastion_y + 5, bastion_x - 5, fx.ty + 25, 3);
-                draw_set_color(make_color_rgb(224, 185, 112));
-                draw_line_width(bastion_x, bastion_y + 16, bastion_x + 5, bastion_y + 29, 2);
+                var bastion_ca = -84 + bastion_c * 17;
+                var bastion_cr = (46 + (bastion_c mod 3) * 34) * bastion_crack;
+                var bastion_cx1 = fx.tx + lengthdir_x(26, bastion_ca);
+                var bastion_cy1 = bastion_gy + lengthdir_y(9, bastion_ca);
+                var bastion_cx2 = fx.tx + lengthdir_x(bastion_cr, bastion_ca + 5);
+                var bastion_cy2 = bastion_gy + lengthdir_y(bastion_cr * 0.30, bastion_ca + 5);
+
+                draw_set_alpha(bastion_live * 0.72);
+                draw_set_color(make_color_rgb(34, 30, 26));
+                draw_line_width(bastion_cx1, bastion_cy1, bastion_cx2, bastion_cy2, 4);
+                draw_set_alpha(bastion_live * 0.34);
+                draw_set_color(make_color_rgb(150, 112, 66));
+                draw_line_width(bastion_cx1, bastion_cy1 - 1, bastion_cx2, bastion_cy2 - 1, 1.3);
             }
-            draw_set_alpha(alpha * (1 - bastion_fade) * 0.32);
-            draw_set_color(make_color_rgb(213, 174, 108));
-            draw_circle(fx.tx, fx.ty + 30, 92, true);
+
+            // 石壁垒：七块厚石板沿身前半环依次拔起，带侧面、顶面与受光面。
+            for (var bastion_b = 0; bastion_b < 7; bastion_b++)
+            {
+                var bastion_a = -96 + bastion_b * 32;
+                var bastion_rise = clamp((bastion_p - 0.04 - abs(bastion_b - 3) * 0.045) / 0.34, 0, 1);
+                if (bastion_rise <= 0) continue;
+
+                var bastion_risee = bastion_rise * bastion_rise * (3 - 2 * bastion_rise);
+                var bastion_r = 148 + (bastion_b mod 2) * 16;
+                var bastion_x = fx.tx + lengthdir_x(bastion_r, bastion_a);
+                var bastion_base = bastion_gy + lengthdir_y(bastion_r * 0.30, bastion_a);
+                var bastion_h = (96 + (bastion_b mod 3) * 32) * bastion_risee;
+                var bastion_w = 26 + (bastion_b mod 3) * 6;
+                var bastion_twist = (bastion_b - 3) * 2.2;
+
+                // 背面暗面
+                draw_set_alpha(bastion_live * 0.9);
+                draw_set_color(make_color_rgb(52, 54, 52));
+                draw_triangle(bastion_x - bastion_w - 9, bastion_base + 4,
+                    bastion_x - bastion_w + 3, bastion_base,
+                    bastion_x - bastion_w + 5 + bastion_twist, bastion_base - bastion_h - 6, false);
+                draw_triangle(bastion_x - bastion_w - 9, bastion_base + 4,
+                    bastion_x - bastion_w + 5 + bastion_twist, bastion_base - bastion_h - 6,
+                    bastion_x - bastion_w - 7 + bastion_twist, bastion_base - bastion_h + 2, false);
+
+                // 正面主面
+                draw_set_color(make_color_rgb(104, 110, 108));
+                draw_triangle(bastion_x - bastion_w, bastion_base,
+                    bastion_x + bastion_w, bastion_base - 5,
+                    bastion_x + bastion_w - 4 + bastion_twist, bastion_base - bastion_h, false);
+                draw_triangle(bastion_x - bastion_w, bastion_base,
+                    bastion_x + bastion_w - 4 + bastion_twist, bastion_base - bastion_h,
+                    bastion_x - bastion_w + 4 + bastion_twist, bastion_base - bastion_h - 5, false);
+
+                // 左侧受光面
+                draw_set_alpha(bastion_live * 0.85);
+                draw_set_color(make_color_rgb(148, 152, 146));
+                draw_triangle(bastion_x - bastion_w, bastion_base,
+                    bastion_x - bastion_w * 0.15 + bastion_twist, bastion_base - bastion_h - 1,
+                    bastion_x - bastion_w + 4 + bastion_twist, bastion_base - bastion_h - 5, false);
+
+                // 顶面
+                draw_set_alpha(bastion_live * 0.9);
+                draw_set_color(make_color_rgb(176, 176, 164));
+                draw_triangle(bastion_x - bastion_w + 4 + bastion_twist, bastion_base - bastion_h - 5,
+                    bastion_x + bastion_w - 4 + bastion_twist, bastion_base - bastion_h,
+                    bastion_x + bastion_w - 1 + bastion_twist, bastion_base - bastion_h - 9, false);
+
+                // 岩纹裂缝
+                draw_set_alpha(bastion_live * 0.55);
+                draw_set_color(make_color_rgb(38, 38, 34));
+                draw_line_width(bastion_x - bastion_w * 0.25, bastion_base - bastion_h * 0.15,
+                    bastion_x - bastion_w * 0.4 + bastion_twist, bastion_base - bastion_h * 0.92, 1.8);
+                // 缝隙里的金色地脉
+                draw_set_alpha(bastion_live * (0.5 + bastion_risee * 0.35));
+                draw_set_color(make_color_rgb(236, 198, 118));
+                draw_line_width(bastion_x + bastion_w - 3, bastion_base - 4,
+                    bastion_x + bastion_w - 6 + bastion_twist, bastion_base - bastion_h + 6, 1.6);
+
+                // 拔起时从石缝崩落的碎石
+                var bastion_deb = clamp((bastion_p - 0.12 - bastion_b * 0.02) / 0.42, 0, 1);
+                if (bastion_deb > 0 && bastion_deb < 1)
+                {
+                    for (var bastion_d = 0; bastion_d < 3; bastion_d++)
+                    {
+                        var bastion_dx = bastion_x + sin(bastion_b * 2.1 + bastion_d * 2.4) * 26 * bastion_deb;
+                        var bastion_dy = bastion_base - bastion_h - bastion_deb * (18 + bastion_d * 12)
+                            + bastion_deb * bastion_deb * 46;
+                        draw_set_alpha(bastion_live * (1 - bastion_deb) * 0.9);
+                        draw_set_color(make_color_rgb(146, 138, 116));
+                        draw_triangle(bastion_dx - 3.5, bastion_dy - 3, bastion_dx + 3.5, bastion_dy - 2,
+                            bastion_dx, bastion_dy + 4.5, false);
+                    }
+                }
+            }
+
+            // 落位瞬间：一圈金色冲击环沿地面推开。
+            var bastion_ring = clamp((bastion_p - 0.42) / 0.40, 0, 1);
+            if (bastion_ring > 0 && bastion_ring < 1)
+            {
+                gpu_set_blendmode(1);
+                draw_set_alpha((1 - bastion_ring) * 0.55);
+                draw_set_color(make_color_rgb(244, 206, 128));
+                draw_ellipse(fx.tx - 60 - bastion_ring * 220, bastion_gy - 18 - bastion_ring * 60,
+                    fx.tx + 60 + bastion_ring * 220, bastion_gy + 20 + bastion_ring * 62, true);
+                gpu_set_blendmode(0);
+            }
+
+            // 金色尘屑缓缓上浮
+            for (var bastion_m = 0; bastion_m < 14; bastion_m++)
+            {
+                var bastion_mp = frac(bastion_p * 1.3 + bastion_m * 0.137);
+                var bastion_ma = bastion_m * 43 + 11;
+                var bastion_mr = 90 + (bastion_m mod 4) * 42;
+                var bastion_mx = fx.tx + lengthdir_x(bastion_mr, bastion_ma);
+                var bastion_my = bastion_gy + lengthdir_y(bastion_mr * 0.30, bastion_ma) - bastion_mp * 150;
+                draw_set_alpha(bastion_live * sin(bastion_mp * pi) * 0.6);
+                draw_set_color(make_color_rgb(226, 196, 132));
+                draw_circle(bastion_mx, bastion_my, 1.5 + (bastion_m mod 2), false);
+            }
+
+            draw_set_alpha(alpha);
         }
         break;
 
@@ -6256,6 +5585,20 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
     if (!instance_exists(state_fx_draw.owner)) continue;
     if (discover_active) continue; // 发现界面的黑幕必须压住持续状态光效。
 
+    // 施放演出还在播放时，先不画对应的常驻特效，避免两套叠在一起。
+    if (state_fx_draw.card_id == 23 || state_fx_draw.card_id == 44)
+    {
+        var state_cast_kind = (state_fx_draw.card_id == 23) ? "starfire_surge" : "wind_garden";
+        var state_cast_busy = false;
+
+        for (var state_cast_i = 0; state_cast_i < array_length(card_vfx); state_cast_i++)
+        {
+            if (card_vfx[state_cast_i].kind == state_cast_kind) state_cast_busy = true;
+        }
+
+        if (state_cast_busy) continue;
+    }
+
     var state_owner = state_fx_draw.owner;
     var state_x = state_owner.x;
     var state_y = state_owner.y + 18; // 持续状态以角色躯干为中心，不再压在裙摆/脚边。
@@ -6276,13 +5619,21 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
         case 44: state_color = make_color_rgb(95, 215, 185); state_high = make_color_rgb(220, 255, 245); break;
         case 52: state_color = make_color_rgb(240, 195, 95); state_high = make_color_rgb(255, 248, 210); break;
         case 57: state_color = make_color_rgb(255, 145, 180); state_high = make_color_rgb(255, 230, 240); break;
+        case 120: state_color = make_color_rgb(160, 132, 255); state_high = make_color_rgb(236, 228, 255); break;
+        case 123: state_color = make_color_rgb(110, 196, 255); state_high = make_color_rgb(238, 250, 255); break;
+        case 144: state_color = make_color_rgb(110, 196, 255); state_high = make_color_rgb(238, 250, 255); break;
+        case 147: state_color = make_color_rgb(130, 170, 255); state_high = make_color_rgb(232, 240, 255); break;
+        case 149: state_color = make_color_rgb(110, 196, 255); state_high = make_color_rgb(238, 250, 255); break;
+        case 152: state_color = make_color_rgb(120, 200, 255); state_high = make_color_rgb(240, 250, 255); break;
+        case 153: state_color = make_color_rgb(255, 214, 130); state_high = make_color_rgb(255, 246, 200); break;
+        case 155: state_color = make_color_rgb(110, 196, 255); state_high = make_color_rgb(238, 250, 255); break;
     }
 
     var state_strength = 0.68 + state_breathe * 0.12 + state_pulse * 0.45;
     var state_rot = state_t * 0.55;
 
-    // 友谊的轨道围绕全身绘制，不再叠加脚边/裙摆位置的通用颜料拖痕。
-    if (state_fx_draw.card_id != 57)
+    // 友谊的轨道、元素共鸣的灵体由角色 Draw 事件分前后层绘制，这里不再叠加通用拖痕。
+    if (state_fx_draw.card_id != 57 && state_fx_draw.card_id != 7)
     {
         _state_paint_stroke(state_x - 22, state_y + 1, 8 + state_sway, 31, 24, 2.0, state_color, 0.25 * state_strength, 0.5);
         _state_paint_stroke(state_x + 18, state_y - 2, 174 - state_sway, 25, -27, 1.5, state_color, 0.22 * state_strength, -0.4);
@@ -6290,116 +5641,12 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
 
     switch (state_fx_draw.card_id)
     {
-        case 23: // 星火与燎原：几笔向上撕开的火舌，围绕一枚跃动火种
-        {
-            var fire_y = state_y - 12 + sin(state_t * 2.4) * 2;
-            draw_set_alpha(0.2 + state_pulse * 0.25);
-            draw_set_color(state_color);
-            draw_circle(state_x, fire_y, 13 + state_breathe * 3, false);
-            _state_paint_stroke(state_x - 10, fire_y - 4, 258 + sin(state_t * 1.4) * 7, 28, 30, 4.8, state_color, state_strength, 0.7);
-            _state_paint_stroke(state_x + 3, fire_y - 7, 276 + sin(state_t * 1.8) * 9, 36, -24, 5.4, state_color, state_strength, -0.5);
-            _state_paint_stroke(state_x + 13, fire_y - 1, 292 + sin(state_t * 1.2) * 8, 24, 35, 3.5, state_color, state_strength * 0.85, 0.8);
-            _state_paint_stroke(state_x - 2, fire_y - 10, 248, 17, -18, 2.0, state_high, 0.72, 0.2);
-            draw_set_alpha(0.82);
-            draw_set_color(state_high);
-            draw_circle(state_x, fire_y, 2.5 + state_pulse * 2, false);
-            // 飞散的火星使用大小不一的短笔点
-            for (var fire_i = 0; fire_i < 5; fire_i++)
-            {
-                var fire_phase = state_t * 0.045 + fire_i * 0.19;
-                var fire_x = state_x + lengthdir_x(18 + fire_i * 3, fire_i * 71 + 20);
-                var fire_yy = fire_y - 8 - abs(sin(fire_phase * pi)) * (8 + fire_i * 2);
-                draw_set_alpha(0.45 + 0.35 * sin(fire_phase * pi));
-                draw_set_color((fire_i mod 2 == 0) ? state_high : state_color);
-                draw_circle(fire_x, fire_yy, 1 + (fire_i mod 3) * 0.55, false);
-            }
-        }
-        break;
+        case 23: // 星火与燎原：脚边一圈不灭的低矮火苗；回合触发时整圈火舌窜高
+            fx_starfire(state_x, min(state_y + 132, room_height - 330), state_fx_draw.timer / 60, 1, state_pulse, 0.85);
+            break;
 
-        case 7: // 元素共鸣：四种有实体结构的元素灵体在肩部与头侧缓慢悬浮
-        {
-            var elem_cx = state_x;
-            var elem_cy = state_y - 104;
-            var elem_scale = 1.0;
-            for (var elem_i = 0; elem_i < 4; elem_i++)
-            {
-                var elem_ang = state_t * (0.24 + elem_i * 0.025) + elem_i * 90 - 45;
-                var elem_x = elem_cx + lengthdir_x(78, elem_ang);
-                var elem_y = elem_cy + lengthdir_y(35, elem_ang)
-                    + sin(state_t * 0.72 + elem_i * 1.7) * 5;
-                var elem_col = (elem_i == 0) ? make_color_rgb(255,126,54)
-                    : ((elem_i == 1) ? make_color_rgb(80,177,235)
-                    : ((elem_i == 2) ? make_color_rgb(111,205,150) : make_color_rgb(177,132,225)));
-                var elem_hi = (elem_i == 0) ? make_color_rgb(255,224,161)
-                    : ((elem_i == 1) ? make_color_rgb(218,245,255)
-                    : ((elem_i == 2) ? make_color_rgb(220,255,225) : make_color_rgb(242,222,255)));
-
-                // 柔和投影让四枚灵体从角色轮廓前后分离。
-                draw_set_alpha(0.18);
-                draw_set_color(make_color_rgb(22,30,42));
-                draw_ellipse(elem_x - 16, elem_y + 18, elem_x + 18, elem_y + 24, false);
-                draw_set_alpha(0.88);
-                if (elem_i == 0)
-                {
-                    // 火：三层向上卷起的焰瓣，底部收束、顶部开叉。
-                    draw_set_color(make_color_rgb(157,43,19));
-                    draw_triangle(elem_x-13,elem_y+13,elem_x+12,elem_y+13,elem_x+3,elem_y-22,false);
-                    draw_set_color(elem_col);
-                    draw_triangle(elem_x-9,elem_y+10,elem_x+7,elem_y+10,elem_x+1,elem_y-18,false);
-                    draw_triangle(elem_x-2,elem_y+2,elem_x+13,elem_y-2,elem_x+8,elem_y-25,false);
-                    draw_set_color(elem_hi);
-                    draw_line_width(elem_x-2,elem_y+7,elem_x+2,elem_y-14,2);
-                }
-                else if (elem_i == 1)
-                {
-                    // 水：有厚度的水滴，暗侧面与偏心折射面分开绘制。
-                    draw_set_color(make_color_rgb(35,92,151));
-                    draw_triangle(elem_x,elem_y-24,elem_x-15,elem_y+5,elem_x+1,elem_y+17,false);
-                    draw_set_color(elem_col);
-                    draw_triangle(elem_x,elem_y-24,elem_x+1,elem_y+17,elem_x+14,elem_y+4,false);
-                    draw_set_color(elem_hi);
-                    draw_line_width(elem_x-2,elem_y-12,elem_x-8,elem_y+1,2);
-                    draw_circle(elem_x+4,elem_y+4,2,false);
-                }
-                else if (elem_i == 2)
-                {
-                    // 风：羽形旋片由主羽轴、左右羽片和弧形尾梢组成，不是闪电折线。
-                    draw_set_color(make_color_rgb(49,130,112));
-                    draw_triangle(elem_x-15,elem_y+12,elem_x+15,elem_y-12,elem_x+3,elem_y-22,false);
-                    draw_set_color(elem_col);
-                    draw_triangle(elem_x-15,elem_y+12,elem_x+3,elem_y-22,elem_x+9,elem_y+3,false);
-                    draw_set_color(elem_hi);
-                    draw_line_width(elem_x-11,elem_y+10,elem_x+5,elem_y-17,2);
-                    draw_line_width(elem_x-3,elem_y+1,elem_x+12,elem_y-5,1.2);
-                }
-                else
-                {
-                    // 土：悬浮晶簇有暗侧面、正面晶面与清晰晶脊。
-                    draw_set_color(make_color_rgb(104,79,137));
-                    draw_triangle(elem_x,elem_y-21,elem_x-15,elem_y+7,elem_x-2,elem_y+17,false);
-                    draw_set_color(elem_col);
-                    draw_triangle(elem_x,elem_y-21,elem_x-2,elem_y+17,elem_x+15,elem_y+6,false);
-                    draw_set_color(elem_hi);
-                    draw_line_width(elem_x,elem_y-16,elem_x+8,elem_y+4,1.8);
-                    draw_line_width(elem_x,elem_y-16,elem_x-7,elem_y+5,1.2);
-                }
-                // 每枚元素只有一个稳定亮核，缓慢呼吸，不做四组抖动闪电。
-                draw_set_alpha(0.72 + state_breathe * 0.16 + state_pulse * 0.12);
-                draw_set_color(elem_hi);
-                draw_circle(elem_x, elem_y - 2, 2.2, false);
-            }
-            // 四枚元素之间不再画连接闪电，只在角色胸前短暂浮现交汇印记。
-            if (state_pulse > 0)
-            {
-                draw_set_alpha(state_pulse * 0.22);
-                draw_set_color(make_color_rgb(190,225,245));
-                draw_circle(elem_cx, elem_cy + 12, 18 + state_pulse * 8, false);
-                draw_set_alpha(state_pulse * 0.75);
-                draw_set_color(c_white);
-                draw_circle(elem_cx, elem_cy + 12, 2 + state_pulse * 1.5, false);
-            }
-        }
-        break;
+        case 7: // 元素共鸣的常驻灵体由角色 Draw 事件画在身后，保证被苏灵兮遮挡。
+            break;
 
         case 37: // 阅读：放大后的摊开书本稳定悬在脚边
         {
@@ -6462,109 +5709,47 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
         }
         break;
 
-        case 43: // 女巫吟唱：虚空在我方空间各处短暂显现咒文，不出现法阵或环形轨道
-        {
-            var chant_cols = [make_color_rgb(132,91,198), make_color_rgb(183,145,225),
-                make_color_rgb(112,166,218), make_color_rgb(231,215,250)];
-            var chant_glow = make_color_rgb(235,221,255);
-
-            // 咒文在我方半场的若干固定锚点轮流显现；每次停留数秒后淡出，再在别处续写。
-            // 锚点以角色为参照，横向覆盖较宽范围，纵向分布于头顶至场地中部。
-            var chant_offsets_x = [-205, -132, -48, 42, 128, 205, -166, 88];
-            var chant_offsets_y = [-118, -226, -162, -268, -112, -208, -54, -304];
-            for (var chant_i = 0; chant_i < 8; chant_i++)
-            {
-                var chant_phase = (state_t * 0.008 + chant_i * 0.371) mod 1;
-                if (chant_phase > 0.72) continue;
-                var chant_fade = (chant_phase < 0.52) ? 1 : (1 - (chant_phase - 0.52) / 0.20);
-                var chant_x = state_x + chant_offsets_x[chant_i];
-                var chant_y = state_owner.y + chant_offsets_y[chant_i];
-                var chant_size = 12 + (chant_i mod 3) * 2.5;
-                var chant_col = chant_cols[chant_i mod 3];
-
-                // 不画圆环或法阵，只让少量细腻的咒文笔画短暂悬浮在空间中。
-                draw_set_alpha(0.18 * chant_fade);
-                draw_set_color(chant_col);
-                draw_circle(chant_x, chant_y, chant_size * 2.2, false);
-
-                draw_set_alpha(0.82 * chant_fade);
-                draw_set_color(chant_glow);
-                draw_line_width(chant_x - chant_size, chant_y + chant_size * 0.25,
-                    chant_x - 1, chant_y - chant_size, 2.4);
-                draw_line_width(chant_x - 1, chant_y - chant_size,
-                    chant_x + chant_size, chant_y + chant_size * 0.15, 2.4);
-                draw_line_width(chant_x - chant_size * 0.55, chant_y + chant_size * 0.35,
-                    chant_x + chant_size * 0.5, chant_y + chant_size * 0.35, 1.8);
-                draw_line_width(chant_x + chant_size * 0.1, chant_y - chant_size * 0.5,
-                    chant_x + chant_size * 0.1, chant_y + chant_size, 1.6);
-
-                draw_set_alpha(0.72 * chant_fade);
-                draw_set_color(chant_col);
-                draw_circle(chant_x - chant_size * 1.35, chant_y + chant_size * 0.65, 1.6, false);
-                draw_circle(chant_x + chant_size * 1.35, chant_y - chant_size * 0.75, 1.3, false);
-            }
-        }
-        break;
+        case 43: // 女巫吟唱：角色周围随机浮现符文的常驻咒文（不再画钟表，也不铺地面法阵）
+            fx_witch_runes(state_x, state_owner.y, state_fx_draw.timer / 60, state_pulse, 0.95);
+            break;
 
         case 57: // 友谊由角色 Draw 事件分前后层绘制，保证衣服遮挡关系。
             break;
 
-        case 44: // 风息庭：持续盘旋的羽片风庭；回合触发时由 state_pulse 加强。
-        {
-            var wind_y = state_y - 12 + sin(state_t * 1.1) * 2;
-            var wind_pulse = state_pulse;
-            var wind_cols = [make_color_rgb(65, 160, 195), make_color_rgb(100, 215, 220),
-                make_color_rgb(175, 235, 230), make_color_rgb(225, 250, 245)];
+        case 44: // 风息庭：整片庭域（含地面风环）都在角色 Draw 事件里分前后两层绘制，这里不再画
+            break;
 
-            // 两道不闭合、错位流动的风纱，始终轻微摆动。
-            for (var wind_stream = 0; wind_stream < 4; wind_stream++)
-            {
-                var wind_ang = 330 + wind_stream * 79 + sin(state_t * (0.7 + wind_stream * 0.08)) * 13;
-                var wind_len = 42 + (wind_stream mod 3) * 13 + wind_pulse * 12;
-                var wind_x = state_x + lengthdir_x(9 + wind_stream * 5, wind_ang);
-                var wind_yy = wind_y + lengthdir_y(5, wind_ang);
-                _state_paint_stroke(wind_x, wind_yy, wind_ang, wind_len, 24 - wind_stream * 9,
-                    1.1 + (wind_stream mod 2) * 0.65, wind_cols[wind_stream mod 4],
-                    0.42 + wind_pulse * 0.22, sin(state_t + wind_stream) * 0.7);
-            }
+        case 120: // 紫微垣：脚下常驻的紫微星官图与头顶北辰弧
+            fx_chen_purple_enclosure(state_x, state_owner.y, state_fx_draw.timer / 60, state_pulse, 0.9);
+            break;
 
-            // 五片持续绕身缓慢漂移的羽片，每片带有羽轴和细羽枝。
-            for (var feather_i = 0; feather_i < 5; feather_i++)
-            {
-                var feather_ang = 195 + feather_i * 39 + sin(state_t * (0.62 + feather_i * 0.04) + feather_i) * 11;
-                var feather_x = state_x + lengthdir_x(17 + (feather_i mod 3) * 6, feather_ang);
-                var feather_yy = wind_y + lengthdir_y(8 + (feather_i mod 2) * 3, feather_ang);
-                var feather_len = 29 + (feather_i mod 3) * 7 + wind_pulse * 5;
-                var feather_col = wind_cols[feather_i mod 4];
+        case 123: // 星幕：身后垂下的星光幕帘与脚下队伍光环
+            fx_chen_star_curtain(state_x, state_owner.y, state_fx_draw.timer / 60, state_pulse, 0.85);
+            break;
 
-                _state_paint_stroke(feather_x, feather_yy, feather_ang - 90, feather_len, 25,
-                    4.2, feather_col, 0.86, 0.6);
-                _state_paint_stroke(feather_x, feather_yy, feather_ang + 90, feather_len * 0.72, -22,
-                    0.8, state_high, 0.7, -0.4);
-                for (var feather_branch = 0; feather_branch < 2; feather_branch++)
-                {
-                    var branch_u = 0.35 + feather_branch * 0.28;
-                    var branch_x = feather_x + lengthdir_x(feather_len * branch_u, feather_ang - 90);
-                    var branch_y = feather_yy + lengthdir_y(feather_len * branch_u, feather_ang - 90);
-                    _state_paint_stroke(branch_x, branch_y, feather_ang + (feather_branch == 0 ? 4 : 176),
-                        11 + feather_branch * 4, 14, 1.5, wind_cols[(feather_i + feather_branch + 1) mod 4],
-                        0.72, 0.2);
-                }
-            }
+        case 144: // 群星因你我而相连：星链把尘与每名友方连在一起
+            fx_chen_star_bond(state_x, state_owner.y, state_fx_draw.timer / 60, state_pulse, 0.85);
+            break;
 
-            // 回合开始生成风刃时，风庭向内收束并闪亮，随后恢复常态。
-            if (wind_pulse > 0)
-            {
-                _state_paint_stroke(state_x, wind_y - 3, 18 + state_t * 9, 37, 12,
-                    3.0, state_high, 0.95, 0.8);
-                _state_paint_stroke(state_x - 8, wind_y + 2, 342 - state_t * 7, 27, -16,
-                    2.0, wind_cols[1], 0.9, -0.7);
-                draw_set_alpha(0.3 + wind_pulse * 0.24);
-                draw_set_color(state_high);
-                draw_circle(state_x, wind_y - 3, 3 + wind_pulse * 2, false);
-            }
-        }
-        break;
+        case 147: // 群星回响：同心回声环层层荡开
+            fx_chen_echo_rings(state_x, state_owner.y, state_fx_draw.timer / 60, state_pulse, 0.85);
+            break;
+
+        case 149: // 此夜无人独行：星穹罩住全队
+            fx_chen_night_dome(state_x, state_owner.y, state_fx_draw.timer / 60, state_pulse, 0.85);
+            break;
+
+        case 152: // 漫步繁星之畔：脚下的星光栈道
+            fx_chen_star_path(state_x, state_owner.y, state_fx_draw.timer / 60, state_pulse, 0.85);
+            break;
+
+        case 153: // 许愿星：绕身飞行的许愿星
+            fx_chen_wishing_star(state_x, state_owner.y, state_fx_draw.timer / 60, state_pulse, 0.9);
+            break;
+
+        case 155: // 明澈：脚下的澄澈星水
+            fx_chen_clear_water(state_x, state_owner.y, state_fx_draw.timer / 60, state_pulse, 0.85);
+            break;
 
         case 52: // 聚精会神：收束的金色光流，中心像一枚凝住的光核
         {
@@ -6601,6 +5786,49 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
 }
 draw_set_alpha(1);
 draw_set_color(c_white);
+
+// ============================================================
+// 禁咒风暴：施放后一直保留到战斗结束的环境层，等级越高越强
+// ============================================================
+if (forbidden_storm_active && !vfx_hidden)
+{
+    var storm_gw = display_get_gui_width();
+    var storm_gh = display_get_gui_height();
+
+    // 常驻狂风：气流与落叶一直在动
+    draw_forbidden_storm_wind(storm_gw, storm_gh,
+        0.55 + forbidden_storm_level * 0.10, forbidden_storm_fx_time);
+
+    // 风柱只在回合开始时出现一次
+    if (forbidden_storm_pulse > 0)
+    {
+        // 固定在敌方场地中央，不跟随敌人移动
+        var storm_cx = storm_gw * 0.70;
+        var storm_base = storm_gh * 0.66;
+        var storm_p = 1 - forbidden_storm_pulse / 72;
+        var storm_fade = 1 - clamp((storm_p - 0.72) / 0.28, 0, 1);
+        var storm_a = storm_fade * (0.40 + 0.75 * clamp(storm_p / 0.28, 0, 1));
+        var storm_prog = clamp(storm_p / 0.55, 0, 1);
+
+        draw_forbidden_storm_layer(storm_gw, storm_gh, storm_cx, storm_base,
+            storm_a, forbidden_storm_level, forbidden_storm_fx_time, storm_prog);
+
+        // 落地的冲击白环
+        if (storm_p < 0.5)
+        {
+            var storm_ring = storm_gw * (0.06 + 0.26 * (storm_p / 0.5));
+            gpu_set_blendmode(1);
+            draw_set_alpha((1 - storm_p / 0.5) * 0.34);
+            draw_set_color(make_color_rgb(214, 240, 250));
+            draw_ellipse(storm_cx - storm_ring, storm_base - storm_ring * 0.22,
+                storm_cx + storm_ring, storm_base + storm_ring * 0.22, true);
+            gpu_set_blendmode(0);
+        }
+    }
+
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+}
 
 // 粒子系统绘制（在 card_vfx 之后）
 // 使用加法混合模式实现真正的发光效果
@@ -6684,6 +5912,16 @@ if (array_length(vfx_particles) > 0)
             draw_set_alpha(fade_alpha2);
             draw_set_color(c_white);
             draw_circle(px, py, psize * 0.4, false);
+        }
+        // 岩石/尘土粒子：暖灰到土黄
+        else if (pp2.type == "rock")
+        {
+            draw_set_alpha(fade_alpha2 * 0.85);
+            draw_set_color(make_color_rgb(150, 138, 114));
+            draw_circle(px, py, psize, false);
+            draw_set_alpha(fade_alpha2 * 0.7);
+            draw_set_color(make_color_rgb(196, 172, 128));
+            draw_circle(px, py, psize * 0.55, false);
         }
         else
         {
@@ -6824,3 +6062,159 @@ draw_set_alpha(1);
 draw_set_color(c_white);
 draw_set_halign(fa_left);
 draw_set_valign(fa_top);
+
+// ---------------------------------
+// 木桩调试面板（测试用）：画在最上层，不受屏幕震动影响
+// ---------------------------------
+{
+    var dbg_mx = device_mouse_x_to_gui(0);
+    var dbg_my = device_mouse_y_to_gui(0);
+
+    // 左上角开关按钮
+    ui_button(dbg_btn_x1, dbg_btn_y1, dbg_btn_x2, dbg_btn_y2, "木桩调试", 4,
+        point_in_rectangle(dbg_mx, dbg_my, dbg_btn_x1, dbg_btn_y1, dbg_btn_x2, dbg_btn_y2), 0.95);
+
+    if (dbg_panel_open && !dbg_picker_active)
+    {
+        ui_panel(dbg_panel_x1, dbg_panel_y1, dbg_panel_x2, dbg_panel_y2, 0.94);
+
+        // 行标题
+        draw_set_font(global.chinese_font);
+        draw_set_halign(fa_left);
+        draw_set_valign(fa_middle);
+
+        for (var dbg_li = 0; dbg_li < array_length(dbg_labels); dbg_li++)
+        {
+            var dbg_l = dbg_labels[dbg_li];
+            ui_text(dbg_l.x, dbg_l.y, dbg_l.text, 0.8, UI_TEXT_DIM, UI_BG_DEEP, 1.3);
+        }
+
+        // 按钮
+        for (var dbg_bi = 0; dbg_bi < array_length(dbg_buttons); dbg_bi++)
+        {
+            var dbg_b = dbg_buttons[dbg_bi];
+            ui_button(dbg_b.x1, dbg_b.y1, dbg_b.x2, dbg_b.y2, dbg_b.label, 3,
+                point_in_rectangle(dbg_mx, dbg_my, dbg_b.x1, dbg_b.y1, dbg_b.x2, dbg_b.y2), 0.8);
+        }
+
+        // 当前前场敌人
+        draw_set_halign(fa_left);
+        draw_set_valign(fa_middle);
+
+        if (array_length(enemies) > 0 && instance_exists(enemies[0]))
+        {
+            var dbg_e = enemies[0];
+            ui_text(776, 46, "当前前场：" + monster_name(dbg_e.monster_id)
+                + "  " + string(dbg_e.hp) + "/" + string(dbg_e.max_hp), 0.8, UI_TEXT, UI_BG_DEEP, 1.3);
+        }
+        else
+        {
+            ui_text(776, 46, "当前前场：无敌人", 0.8, UI_TEXT, UI_BG_DEEP, 1.3);
+        }
+
+        // 操作结果提示
+        if (dbg_tip_timer > 0)
+        {
+            ui_text(850, 184, dbg_tip_text, 0.8, UI_GOLD_HI, UI_BG_DEEP, 1.3);
+        }
+    }
+
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+}
+
+// ---------------------------------
+// 木桩调试：角色全卡选择界面（画在最上层）
+// ---------------------------------
+if (dbg_picker_active)
+{
+    ui_dim(0.92);
+
+    ui_title(room_width * 0.5, 84, dbg_char_names[dbg_picker_owner] + "的全部卡牌 · 点击获得", 1.4);
+
+    var pk_mx = device_mouse_x_to_gui(0);
+    var pk_my = device_mouse_y_to_gui(0);
+    var pk_hover = -1;
+
+    for (var pk_i = 0; pk_i < array_length(dbg_picker_cards); pk_i++)
+    {
+        var pk_card = dbg_picker_cards[pk_i];
+        if (!instance_exists(pk_card)) continue;
+
+        var pk_pos = dbg_picker_pos(pk_i);
+        var pk_hw = sprite_get_width(pk_card.sprite_index) * dbg_picker_scale * 0.5;
+        var pk_hh = sprite_get_height(pk_card.sprite_index) * dbg_picker_scale * 0.5;
+
+        if (abs(pk_mx - pk_pos[0]) <= pk_hw && abs(pk_my - pk_pos[1]) <= pk_hh) pk_hover = pk_i;
+    }
+
+    // 所有卡牌：每行居中，悬停的牌放大并描金边
+    for (var pk_i = 0; pk_i < array_length(dbg_picker_cards); pk_i++)
+    {
+        var pk_card = dbg_picker_cards[pk_i];
+        if (!instance_exists(pk_card)) continue;
+
+        var pk_pos = dbg_picker_pos(pk_i);
+        var pk_spr = card_get_rarity_sprite(pk_card, pk_card.sprite_index);
+        var pk_s = dbg_picker_scale * ((pk_i == pk_hover) ? 1.12 : 1);
+        var pk_w = sprite_get_width(pk_spr) * pk_s;
+        var pk_h = sprite_get_height(pk_spr) * pk_s;
+
+        if (pk_i == pk_hover)
+        {
+            draw_set_color(UI_GOLD_HI);
+            draw_roundrect_ext(pk_pos[0] - pk_w * 0.5 - 3, pk_pos[1] - pk_h * 0.5 - 3,
+                pk_pos[0] + pk_w * 0.5 + 3, pk_pos[1] + pk_h * 0.5 + 3, 6, 6, true);
+            draw_roundrect_ext(pk_pos[0] - pk_w * 0.5 - 4, pk_pos[1] - pk_h * 0.5 - 4,
+                pk_pos[0] + pk_w * 0.5 + 4, pk_pos[1] + pk_h * 0.5 + 4, 7, 7, true);
+        }
+
+        draw_sprite_ext(pk_spr, 0, pk_pos[0], pk_pos[1], pk_s, pk_s, 0, c_white, 1);
+        card_draw_text(pk_card, pk_spr, pk_pos[0], pk_pos[1], pk_s, pk_s, 0);
+        card_draw_merge_frame(pk_card, pk_spr, pk_pos[0], pk_pos[1], pk_s, pk_s, 0);
+    }
+
+    // 悬停预览：在网格左 / 右侧显示大卡
+    if (pk_hover != -1)
+    {
+        var pv_card = dbg_picker_cards[pk_hover];
+        var pv_spr = card_get_preview_sprite(pv_card.card_id);
+        if (pv_spr == -1) pv_spr = pv_card.sprite_index;
+        pv_spr = card_get_rarity_sprite(pv_card, pv_spr);
+
+        var pv_h = room_height * 0.42;
+        var pv_s = pv_h / sprite_get_height(pv_spr);
+        var pv_w = sprite_get_width(pv_spr) * pv_s;
+        var pv_cx = ((pk_hover mod dbg_picker_cols) < dbg_picker_cols * 0.5) ? room_width - 230 : 230;
+        var pv_cy = room_height * 0.5;
+
+        ui_panel(pv_cx - pv_w * 0.5 - 14, pv_cy - pv_h * 0.5 - 14,
+            pv_cx + pv_w * 0.5 + 14, pv_cy + pv_h * 0.5 + 14, 0.97);
+
+        var pv_x = pv_cx - (sprite_get_width(pv_spr) * 0.5 - sprite_get_xoffset(pv_spr)) * pv_s;
+        var pv_y = pv_cy - (sprite_get_height(pv_spr) * 0.5 - sprite_get_yoffset(pv_spr)) * pv_s;
+
+        draw_sprite_ext(pv_spr, 0, pv_x, pv_y, pv_s, pv_s, 0, c_white, 1);
+        card_draw_text(pv_card, pv_spr, pv_x, pv_y, pv_s, pv_s, 0);
+        card_draw_merge_frame(pv_card, pv_spr, pv_x, pv_y, pv_s, pv_s, 0);
+    }
+
+    // 操作提示
+    if (dbg_picker_tip_timer > 0)
+    {
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_middle);
+        ui_text(room_width * 0.5, room_height - 138, dbg_picker_tip, 0.85, UI_GOLD_HI, UI_BG_DEEP, 1.4);
+    }
+
+    // 关闭按钮
+    ui_button(dbg_picker_close_x1, dbg_picker_close_y1, dbg_picker_close_x2, dbg_picker_close_y2, "关闭", 3,
+        point_in_rectangle(pk_mx, pk_my, dbg_picker_close_x1, dbg_picker_close_y1, dbg_picker_close_x2, dbg_picker_close_y2), 1.0);
+
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+}

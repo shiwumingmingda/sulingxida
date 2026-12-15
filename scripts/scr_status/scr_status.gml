@@ -256,6 +256,14 @@ function status_turn_start(_unit)
 // 画一个小图标，_n >= 0 时在右下角显示数字（_n = -1 不显示数字）
 function draw_icon_with_count(_spr, _x, _y, _size, _n)
 {
+    // 底板
+    draw_set_alpha(0.88);
+    draw_set_color(UI_BG_DEEP);
+    draw_roundrect_ext(_x - 3, _y - 3, _x + _size + 3, _y + _size + 3, 6, 6, false);
+    draw_set_alpha(1);
+    draw_set_color(UI_LINE);
+    draw_roundrect_ext(_x - 3, _y - 3, _x + _size + 3, _y + _size + 3, 6, 6, true);
+
     // 缩放到 _size，并按精灵原点换算，让图标左上角落在 (_x, _y)
     var s = _size / max(sprite_get_width(_spr), sprite_get_height(_spr));
     var dx = _x + sprite_get_xoffset(_spr) * s;
@@ -265,18 +273,24 @@ function draw_icon_with_count(_spr, _x, _y, _size, _n)
 
     if (_n >= 0)
     {
-        draw_set_halign(fa_right);
-        draw_set_valign(fa_bottom);
+        // 右下角的数量角标
+        var bx = _x + _size + 1;
+        var by = _y + _size + 1;
 
-        draw_set_color(c_black);
-        draw_text_transformed(_x + _size + 1, _y + _size + 1, string(_n), 0.6, 0.6, 0);
+        draw_set_color(UI_BG_DEEP);
+        draw_circle(bx, by, 9, false);
+        draw_set_color(UI_GOLD);
+        draw_circle(bx, by, 9, true);
 
-        draw_set_color(c_white);
-        draw_text_transformed(_x + _size, _y + _size, string(_n), 0.6, 0.6, 0);
-
-        draw_set_halign(fa_left);
-        draw_set_valign(fa_top);
+        draw_set_font(global.chinese_font);
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_middle);
+        ui_text(bx, by + 1, string(_n), 0.5, UI_TEXT, UI_BG_DEEP, 1.0);
     }
+
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    draw_set_color(c_white);
 }
 
 function status_get_name(_type)
@@ -362,12 +376,7 @@ function draw_status_tooltip(_type, _count, _spr)
     var tx = clamp(mouse_x + 18, 8, room_width - box_w - 8);
     var ty = clamp(mouse_y - box_h - 16, 8, room_height - box_h - 8);
 
-    draw_set_alpha(0.94);
-    draw_set_color(make_color_rgb(18, 22, 34));
-    draw_rectangle(tx, ty, tx + box_w, ty + box_h, false);
-    draw_set_alpha(1);
-    draw_set_color(make_color_rgb(145, 165, 205));
-    draw_rectangle(tx, ty, tx + box_w, ty + box_h, true);
+    ui_tooltip_box(tx, ty, tx + box_w, ty + box_h);
 
     var icon_size = 80;
     var icon_scale = icon_size / max(sprite_get_width(_spr), sprite_get_height(_spr));
@@ -378,8 +387,8 @@ function draw_status_tooltip(_type, _count, _spr)
     draw_set_font(global.chinese_font);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
-    draw_set_color(c_white);
-    draw_text(tx + 108, ty + 10, status_get_name(_type) + "  ×" + string(_count));
+    ui_text(tx + 108, ty + 10, status_get_name(_type) + "  ×" + string(_count), 1.0, UI_GOLD_HI, UI_BG_DEEP, 0);
+    draw_set_color(UI_TEXT);
     draw_text_ext_transformed(tx + 108, ty + 42, desc,
         text_sep, text_w / text_scale, text_scale, text_scale, 0);
 
@@ -392,7 +401,7 @@ function draw_status_tooltip(_type, _count, _spr)
 function draw_status_icons(_unit, _x, _y)
 {
     var icon_size = 24;   // 图标大小（像素）
-    var gap = 6;          // 图标之间的间距
+    var gap = 9;          // 图标之间的间距（含底板）
     var cx = _x;
     var hovered_type = -1;
     var hovered_count = 0;
@@ -448,7 +457,7 @@ function draw_countdown_icons(_owner, _x, _y)
 
     var cds = obj_hand_controller.countdowns;
     var icon_size = 22;
-    var gap = 6;
+    var gap = 9;
     var index = 0;
 
     for (var i = 0; i < array_length(cds); i++)
@@ -460,15 +469,22 @@ function draw_countdown_icons(_owner, _x, _y)
         var iy = _y;
         var spr = spr_resonance;
 
+        // 底板 + 金色外环，和状态图标同一套画法
+        draw_set_alpha(0.88);
+        draw_set_color(UI_BG_DEEP);
+        draw_roundrect_ext(ix - 3, iy - 3, ix + icon_size + 3, iy + icon_size + 3, 6, 6, false);
+        draw_set_alpha(1);
+        draw_set_color(UI_GOLD);
+        draw_roundrect_ext(ix - 3, iy - 3, ix + icon_size + 3, iy + icon_size + 3, 6, 6, true);
+
         draw_sprite_stretched(spr, 0, ix, iy, icon_size, icon_size);
 
         draw_set_font(global.chinese_font);
-        draw_set_halign(fa_right);
-        draw_set_valign(fa_bottom);
-        draw_set_color(c_black);
-        draw_text(ix + icon_size + 1, iy + icon_size + 1, string(cd.turns));
-        draw_set_color(c_white);
-        draw_text(ix + icon_size, iy + icon_size, string(cd.turns));
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_middle);
+        ui_text(ix + icon_size * 0.5, iy + icon_size * 0.5 + 1, string(cd.turns), 0.6, UI_TEXT, UI_BG_DEEP, 1.2);
+        draw_set_halign(fa_left);
+        draw_set_valign(fa_top);
 
         // 鼠标悬停时显示倒计时和即将释放的效果
         if (point_in_rectangle(mouse_x, mouse_y, ix, iy, ix + icon_size, iy + icon_size))
@@ -577,12 +593,11 @@ function draw_countdown_icons(_owner, _x, _y)
             var box_h = max(30, tip_h + 12);
             var tx = clamp(mouse_x + 18, 8, room_width - tip_w - 16);
             var ty = clamp(mouse_y - box_h - 10, 8, room_height - box_h - 8);
+            draw_set_font(global.chinese_font);
             draw_set_halign(fa_left);
             draw_set_valign(fa_top);
-            draw_set_color(c_black);
-            draw_rectangle(tx - 6, ty - 5, tx + tip_w + 6, ty + box_h, false);
-            draw_set_color(c_white);
-            draw_rectangle(tx - 6, ty - 5, tx + tip_w + 6, ty + box_h, true);
+            ui_tooltip_box(tx - 12, ty - 10, tx + tip_w + 12, ty + box_h + 4);
+            draw_set_color(UI_TEXT);
             draw_text_ext(tx, ty, tip, -1, tip_w);
         }
 
@@ -598,6 +613,7 @@ function draw_countdown_icons(_owner, _x, _y)
 function card_state_is_permanent(_id)
 {
     // 尘与心羽的战斗常驻状态，不占普通状态牌位置，也不会被其他状态牌顶掉。
+    // 苏灵兮的状态牌（元素共鸣、女巫吟唱、友谊等）都是普通状态牌：一张顶掉一张。
     return (_id == 209 || _id == 43 || _id == 120 || _id == 123
         || _id == 144 || _id == 147 || _id == 149 || _id == 152
         || _id == 153 || _id == 155
@@ -631,6 +647,9 @@ function state_remove(_char, _card_id)
         }
     }
 
+    // 友谊被其他状态牌替换时，初始牌不再保留
+    if (_card_id == 57) _char.friendship_active = false;
+
     // 尘的战斗常驻状态：被另一张状态牌替换时移除
     if (_card_id == 120) _char.purple_star = false;
     if (_card_id == 123) _char.star_damage_bonus_active = false;
@@ -661,11 +680,20 @@ function state_card_played(_char, _card_id)
 {
     if (!instance_exists(_char)) return;
 
-    // 永久状态牌不占普通状态位置，也不应顶掉已有的普通状态牌。
-    if (card_state_is_permanent(_card_id)) return;
-
-    // 新的普通状态牌替换当前普通状态牌。
     var current = variable_instance_exists(_char, "state_card_id") ? _char.state_card_id : 0;
+
+    // 永久状态牌：打出时照样顶掉当前的普通状态牌；但自己不占普通状态位置，之后不会被别的状态牌顶掉。
+    if (card_state_is_permanent(_card_id))
+    {
+        if (current != 0)
+        {
+            state_remove(_char, current);
+            _char.state_card_id = 0;
+        }
+        return;
+    }
+
+    // 新的普通状态牌替换当前普通状态牌（永久状态牌不受影响）。
     if (current != 0)
         state_remove(_char, current);
 

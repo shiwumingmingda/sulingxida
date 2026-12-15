@@ -4,7 +4,7 @@ hp = 20;
 
 // 血条尺寸
 hp_bar_width = 150;
-hp_bar_height = 16;
+hp_bar_height = 20;
 hp_bar_offset_y = 50;
 // 攻击伤害与攻击信号
 attack_damage = 5;

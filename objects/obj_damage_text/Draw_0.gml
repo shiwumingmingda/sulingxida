@@ -3,19 +3,17 @@
 // 最后 20 帧逐渐变透明
 var a = clamp(life / 20, 0, 1);
 
+// 刚出现时放大，再回落到正常大小
+var pop = clamp((60 - life) / 8, 0, 1);
+var s = 2.0 + (1 - pop) * 0.9;
+
 draw_set_alpha(a);
+draw_set_font(global.chinese_font);
 draw_set_halign(fa_center);
 draw_set_valign(fa_middle);
 
-// 黑色阴影
-draw_set_color(c_black);
-draw_text_transformed(x + 2, y + 2, text, 2, 2, 0);
-
-// 红色文字
-// Draw 里，原来是：draw_set_color(make_color_rgb(255, 70, 70));
-// 改成：
-draw_set_color(col);
-draw_text_transformed(x, y, text, 2, 2, 0);
+// 深色描边 + 彩色正文
+ui_text(x, y, text, s, col, UI_BG_DEEP, 1.2 * s);
 
 // 恢复默认设置
 draw_set_alpha(1);
