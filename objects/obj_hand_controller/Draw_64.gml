@@ -6125,7 +6125,6 @@ if (variable_global_exists("dummy_mode") && global.dummy_mode)
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
 }
-}
 
 // ---------------------------------
 // 木桩调试：角色全卡选择界面（画在最上层）
