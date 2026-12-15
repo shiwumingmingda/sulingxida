@@ -70,8 +70,16 @@ for (var i = 0; i < 3; i++)
     draw_set_color(active ? make_color_rgb(226, 237, 248) : make_color_rgb(145, 155, 171));
     draw_text(r[0] + 535, cy, active ? monster_name(mid) : "未部署");
 
-    draw_set_color(hovered ? make_color_rgb(185, 218, 245) : make_color_rgb(135, 158, 188));
-    draw_text(r[2] - 105, cy, "切换  ›");
+    // 独立的前后切换按钮，避免只能单向循环查找敌人。
+    var prev_hover = point_in_rectangle(mx, my, r[0] + 675, r[1] + 25, r[0] + 720, r[3] - 25);
+    var next_hover = point_in_rectangle(mx, my, r[0] + 735, r[1] + 25, r[0] + 780, r[3] - 25);
+    draw_set_color(prev_hover ? make_color_rgb(73, 105, 139) : make_color_rgb(43, 59, 81));
+    draw_rectangle(r[0] + 675, r[1] + 25, r[0] + 720, r[3] - 25, false);
+    draw_set_color(next_hover ? make_color_rgb(73, 105, 139) : make_color_rgb(43, 59, 81));
+    draw_rectangle(r[0] + 735, r[1] + 25, r[0] + 780, r[3] - 25, false);
+    draw_set_color(make_color_rgb(190, 211, 235));
+    draw_text(r[0] + 697, cy, "‹");
+    draw_text(r[0] + 757, cy, "›");
 }
 
 // 操作说明
