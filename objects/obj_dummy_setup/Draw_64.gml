@@ -28,5 +28,10 @@ draw_rectangle(start_rect[0], start_rect[1], start_rect[2], start_rect[3], false
 draw_set_color(c_white);
 draw_text((back_rect[0]+back_rect[2])*0.5, (back_rect[1]+back_rect[3])*0.5, "返回选人");
 draw_text((start_rect[0]+start_rect[2])*0.5, (start_rect[1]+start_rect[3])*0.5, "开始测试");
+if (setup_tip_timer > 0)
+{
+    draw_set_color(make_color_rgb(255, 120, 120));
+    draw_text(room_width * 0.5, 800, setup_tip);
+}
 draw_set_halign(fa_left);
 draw_set_valign(fa_top);
