@@ -46,6 +46,8 @@ if (dbg_picker_active)
     exit;
 }
 
+if (variable_global_exists("dummy_mode") && global.dummy_mode)
+{
 if (dbg_tip_timer > 0) dbg_tip_timer--;
 
 if (point_in_rectangle(mx, my, dbg_btn_x1, dbg_btn_y1, dbg_btn_x2, dbg_btn_y2))
@@ -76,6 +78,7 @@ else if (dbg_panel_open
             }
         }
     }
+}
 }
 
 if (shuffle_fx_timer > 0) shuffle_fx_timer = max(0, shuffle_fx_timer - 1);
@@ -2366,7 +2369,9 @@ for (var ei = 0; ei < array_length(enemies); ei++)
 
     if (instance_exists(en))
     {
-        en.x = lerp(en.x, enemy_slot_x[ei], 0.18);
-        en.y = lerp(en.y, enemy_slot_y[ei], 0.18);
+        var eslot = (variable_global_exists("dummy_mode") && global.dummy_mode
+            && variable_instance_exists(en, "dummy_slot")) ? en.dummy_slot : ei;
+        en.x = lerp(en.x, enemy_slot_x[eslot], 0.18);
+        en.y = lerp(en.y, enemy_slot_y[eslot], 0.18);
     }
 }
