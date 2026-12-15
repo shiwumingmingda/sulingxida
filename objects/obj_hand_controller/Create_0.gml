@@ -1022,6 +1022,12 @@ battle_won = function()
 {
     if (!battle_victory_pending) return;
     battle_victory_pending = false;
+    if (variable_global_exists("dummy_mode") && global.dummy_mode)
+    {
+        global.dummy_mode = false;
+        room_goto(Room2);
+        return;
+    }
     party_save_hp();
     start_reward();
 };
@@ -1030,6 +1036,11 @@ battle_won = function()
 battle_lost = function()
 {
     turn_state = "lost";
+    if (variable_global_exists("dummy_mode") && global.dummy_mode)
+    {
+        global.dummy_mode = false;
+        room_goto(Room2);
+    }
 };
 
 
@@ -1051,15 +1062,26 @@ spawn_enemy = function(_mid, _slot)
     var e = instance_create_layer(enemy_slot_x[_slot], enemy_slot_y[_slot], "Instances", obj_enemy_1);
 
     monster_setup(e, _mid);
+    e.dummy_slot = _slot;
 
     return e;
 };
 
 enemies = [];
 
-for (var ei = 0; ei < array_length(global.encounter.start); ei++)
+if (variable_global_exists("dummy_mode") && global.dummy_mode)
 {
-    enemies[ei] = spawn_enemy(global.encounter.start[ei], ei);
+    for (var ds = 0; ds < 3; ds++)
+    {
+        var chosen_mid = global.dummy_enemy_setup[ds];
+        if (chosen_mid == -1) continue;
+        enemies[array_length(enemies)] = spawn_enemy(chosen_mid, ds);
+    }
+}
+else
+{
+    for (var ei = 0; ei < array_length(global.encounter.start); ei++)
+        enemies[ei] = spawn_enemy(global.encounter.start[ei], ei);
 }
 
 // 战斗回合数（第几个我方回合）
