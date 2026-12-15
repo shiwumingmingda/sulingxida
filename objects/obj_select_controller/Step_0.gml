@@ -7,8 +7,25 @@ if (tip_timer > 0) tip_timer--;
 
 if (mouse_check_button_pressed(mb_left))
 {
+    // 木桩测试入口（开始游戏按钮左侧）
+    if (mx >= start_x1 - 205 && mx <= start_x1 - 15
+    && my >= start_y1 && my <= start_y2)
+    {
+        if (array_length(global.party) >= 1)
+        {
+            global.dummy_mode = false;
+            global.dummy_enemy_setup = [MonsterId.DUMMY, -1, -1];
+            global.card_collection = build_card_pool(global.party);
+            room_goto(rm_dummy_setup);
+        }
+        else
+        {
+            tip_text = "请至少选择一个角色";
+            tip_timer = 90;
+        }
+    }
     // 开始游戏（右上角）
-    if (mx >= start_x1 && mx <= start_x2
+    else if (mx >= start_x1 && mx <= start_x2
     &&  my >= start_y1 && my <= start_y2)
     {
         if (array_length(global.party) >= 1)
