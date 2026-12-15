@@ -2984,25 +2984,10 @@ dbg_add_button = function(_id, _arg, _label, _x, _y, _w, _h)
     };
 };
 
-// 第 1 行：木桩 Boss
-dbg_add_label("敌人", 486, 46);
-dbg_add_button("dummy", 0, "设置木桩Boss", 586, 26, 170, 40);
+// 敌人及其站位已经在战斗前的木桩配置界面确定。
+// 战斗内调试面板只保留卡牌、生命和费用等测试辅助工具。
 
-// 第 2 行：把前场敌人换成指定怪物
-dbg_add_label("更换怪物", 486, 92);
-
-var dbg_monster_ids = [
-    MonsterId.DUMMY, MonsterId.STONE, MonsterId.FIREFLY, MonsterId.ROBBER, MonsterId.CURSER,
-    MonsterId.INK_BIRD, MonsterId.INK_PIG, MonsterId.INK_FISH, MonsterId.INK_WOLF, MonsterId.INK_FROG
-];
-
-for (var dbg_mi = 0; dbg_mi < array_length(dbg_monster_ids); dbg_mi++)
-{
-    dbg_add_button("monster", dbg_monster_ids[dbg_mi], monster_name(dbg_monster_ids[dbg_mi]),
-        586 + dbg_mi * 128, 72, 124, 40);
-}
-
-// 第 3 行：角色卡牌（点开全卡选择界面）、敌方血量、费用
+// 角色卡牌（点开全卡选择界面）、敌方血量、费用
 dbg_add_label("角色卡牌", 486, 138);
 dbg_add_button("picker", 1, "苏灵兮", 586, 118, 104, 40);
 dbg_add_button("picker", 2, "尘", 696, 118, 104, 40);
