@@ -42,7 +42,7 @@ for (var i = 0; i < 3; i++)
     var mid = global.dummy_enemy_setup[i];
     var active = mid != -1;
     var cy = (r[1] + r[3]) * 0.5;
-    var node_y = map_y1 + 150 + i * 145;
+    var node_y = (r[1] + r[3]) * 0.5;
 
     // 阵型示意节点
     draw_set_color(active ? make_color_rgb(80, 143, 177) : make_color_rgb(57, 67, 83));
