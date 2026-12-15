@@ -23,6 +23,7 @@
   "physicsSensor":false,
   "physicsShape":1,
   "physicsShapePoints":[],
+  "physicsStartAwake":true,
   "properties":[],
   "resourceType":"GMObject",
   "resourceVersion":"2.0",

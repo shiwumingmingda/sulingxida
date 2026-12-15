@@ -3872,6 +3872,11 @@ function card_play_effects(_card, _target, _enemy)
                 if (instance_exists(descend_link)) descend_to = descend_link;
             }
             obj_hand_controller.card_vfx_add("chen_star_descend", descend_to);
+
+            // 连携：带上对方角色的元素点缀
+            if (descend_to != obj_hand_controller.char_2)
+                obj_hand_controller.card_vfx_add(descend_to == obj_hand_controller.char_1
+                    ? "element_ember" : "star_spark", descend_to);
         }
         break;
 
@@ -3889,11 +3894,25 @@ function card_play_effects(_card, _target, _enemy)
                 if (instance_exists(letter_link)) letter_to = letter_link;
             }
             obj_hand_controller.card_vfx_add("chen_star_letter", letter_to);
+
+            // 连携：带上对方角色的元素点缀
+            if (letter_to != obj_hand_controller.char_2)
+                obj_hand_controller.card_vfx_add(letter_to == obj_hand_controller.char_1
+                    ? "element_ember" : "star_spark", letter_to);
         }
         break;
 
         case 161:
             obj_hand_controller.card_vfx_add("chen_tomorrow", obj_hand_controller.char_2);
+
+            // 连携：带上对方角色的元素点缀
+            if (card_combo_condition_met(_card, -1))
+            {
+                var tomorrow_link = card_get_owner_instance(obj_hand_controller.combo_previous_card_id);
+                if (instance_exists(tomorrow_link) && tomorrow_link != obj_hand_controller.char_2)
+                    obj_hand_controller.card_vfx_add(tomorrow_link == obj_hand_controller.char_1
+                        ? "element_ember" : "star_spark", tomorrow_link);
+            }
             break;
 
         case 162:

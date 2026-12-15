@@ -12,6 +12,9 @@ vfx_particles = [];
 // 发射单个粒子的通用函数
 vfx_spawn_particle = function(_x, _y, _vx, _vy, _life, _size, _type, _color, _gravity = 0)
 {
+    // 全场粒子总量上限：大型演出叠加时不再无限生成，保证不掉帧
+    if (array_length(vfx_particles) >= 340) return;
+
     var p = {
         x: _x, y: _y,
         vx: _vx, vy: _vy,
@@ -593,9 +596,25 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
         card_id: _card_id,
         timer: 0,
         duration: duration,
+        // 必须先播完的演出：打开发现等全屏界面前要等它结束
+        block_ui: (_kind == "chen_wish_star" || _kind == "chen_pluck_star"
+            || _kind == "chen_tomorrow" || _kind == "chen_million_wishes"),
         bg_switched: false
     };
 
+};
+
+// 必须先播完的演出还剩多少帧（没有则返回 0）
+vfx_blocking_frames = function()
+{
+    var left = 0;
+    for (var i = 0; i < array_length(card_vfx); i++)
+    {
+        var v = card_vfx[i];
+        if (variable_struct_exists(v, "block_ui") && v.block_ui)
+            left = max(left, v.duration - v.timer);
+    }
+    return left;
 };
 
 // ============================================================
@@ -1423,6 +1442,10 @@ scry_finish = function()
             add_status(link_owner, StatusType.MAGIC_POWER, 1);
             add_armor(link_owner, ArmorType.GENERAL, 1 + get_status(link_owner, StatusType.DEXTERITY));
             card_vfx_add("chen_star_gift", link_owner);
+
+            // 连携：带上对方角色的元素点缀
+            if (link_owner != char_2)
+                card_vfx_add(link_owner == char_1 ? "element_ember" : "star_spark", link_owner);
         }
 
         scry_link_bonus = false;
@@ -2374,7 +2397,7 @@ request_discover = function(_pool, _count, _tag)
     if (is_undefined(_tag)) _tag = "";
     var req = { pool: _pool, count: is_undefined(_count) ? 3 : _count, tag: _tag };
 
-    if (discover_active)
+    if (discover_active || vfx_blocking_frames() > 0)
     {
         discover_queue[array_length(discover_queue)] = req;
     }
@@ -2453,7 +2476,7 @@ pick_discover = function(_chosen)
     discover_options = [];
     discover_active = false;
 	// 有排队的发现：接着进行下一个
-if (array_length(discover_queue) > 0)
+if (array_length(discover_queue) > 0 && vfx_blocking_frames() <= 0)
 {
     var next_req = discover_queue[0];
     array_delete(discover_queue, 0, 1);

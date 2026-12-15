@@ -135,8 +135,11 @@ for (var vi = array_length(vfx_particles) - 1; vi >= 0; vi--)
     pp.vy *= 0.96;
     
     pp.life -= 1;
-    
-    if (pp.life <= 0)
+
+    // 寿命结束或已经飞出画面的粒子直接清理，不再占用更新与绘制
+    if (pp.life <= 0
+        || pp.x < -120 || pp.x > room_width + 120
+        || pp.y < -160 || pp.y > room_height + 160)
     {
         array_delete(vfx_particles, vi, 1);
     }
@@ -183,6 +186,15 @@ if (reading_flip_active)
     }
 }
 
+// 发现队列：有必须先播完的演出时先等一等，演完再打开发现界面。
+if (!discover_active && array_length(discover_queue) > 0 && vfx_blocking_frames() <= 0
+    && !reading_flip_active && !four_starters_pending && !forbidden_discover_pending)
+{
+    var queued_discover = discover_queue[0];
+    array_delete(discover_queue, 0, 1);
+    start_discover(queued_discover.pool, queued_discover.count, queued_discover.tag);
+}
+
 // 四象：等待展开特效结束并留出短暂间隔后，才连续排入两次初始牌发现。
 if (four_starters_pending)
 {
@@ -200,6 +212,15 @@ if (four_starters_pending)
 for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; vfx_update_index--)
 {
     var active_vfx = card_vfx[vfx_update_index];
+
+    // 被全屏界面（发现、占卜、拾愿、牌堆浏览、奖励）遮挡时暂停计时：
+    // 界面关闭后从当前进度继续播放，避免演出在界面背后被消耗掉。
+    if (discover_active || scry_active || discard_choice_active || pile_view_active
+        || turn_state == "reward")
+    {
+        break;
+    }
+
     active_vfx.timer += 1;
 
     if (active_vfx.kind == "frost_chain" && instance_exists(active_vfx.target))
@@ -275,93 +296,156 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
             vfx_burst_glow(peak_x, peak_y, peak_count, peak_col);
         }
     }
-
-    // 尘的演出：命中帧补一层发光粒子。震屏统一交给按伤害结算的通用逻辑，这里不再单独震。
+    // ============================================================
+    // 尘的演出：按视觉语言分类，不再统一喷同一圈光点
+    //   1 陨星类：高速下坠的灼亮余烬 + 命中火花
+    //   2 星盘类：缓慢旋转的星屑轨道
+    //   3 星链类：沿连线逐颗点亮的星
+    //   4 星云类：缓慢扩散、聚集的星尘
+    //   5 星爆类：命中瞬间向外扩张的冲击与碎星
+    // ============================================================
     if (string_pos("chen_", active_vfx.kind) > 0)
     {
+        var chen_mode = 4;
         var chen_hit_ratio = -1;
         var chen_col = make_color_rgb(150, 210, 255);
-        var chen_count = 16;
+        var chen_count = 20;
 
+        // ---- 视觉语言分类 ----
         switch (active_vfx.kind)
         {
-            case "chen_comet":       chen_hit_ratio = 0.55; chen_count = 18; break;
-            case "chen_scatter":     chen_hit_ratio = 0.50; chen_count = 14; break;
-            case "chen_star_sense":  chen_hit_ratio = 0.70; chen_count = 16; break;
-            case "chen_star_seal":   chen_hit_ratio = 0.66; chen_count = 16;
-                                     chen_col = make_color_rgb(170, 150, 255); break;
-            case "chen_guest_star":  chen_hit_ratio = 0.42; chen_count = 14; break;
-            case "chen_polar_star":  chen_hit_ratio = 0.24; chen_count = 18; break;
-            case "chen_star_shield": chen_hit_ratio = 0.22; chen_count = 10; break;
-            case "chen_star_dots":   chen_hit_ratio = 0.76; chen_count = 14; break;
-            case "chen_star_beam":   chen_hit_ratio = 0.44; chen_count = 26; break;
-            case "chen_same_path":   chen_hit_ratio = 0.40; chen_count = 12; break;
-            case "chen_star_pull":     chen_hit_ratio = 0.42; chen_count = 16; break;
-            case "chen_moon_pull":     chen_hit_ratio = 0.58; chen_count = 16; break;
-            case "chen_falling_star":  chen_hit_ratio = 0.46; chen_count = 18; break;
-            case "chen_grand_opening": chen_hit_ratio = 0.44; chen_count = 20; break;
-            case "chen_walk_sky":      chen_hit_ratio = 0.45; chen_count = 14; break;
-            case "chen_divide":        chen_hit_ratio = 0.50; chen_count = 14; break;
-            case "chen_swift_star":    chen_hit_ratio = 0.40; chen_count = 14; break;
-            case "chen_share_dust":    chen_hit_ratio = 0.45; chen_count = 12; break;
-            case "chen_star_orbit":      chen_hit_ratio = 0.45; chen_count = 14; break;
-            case "chen_star_rain":       chen_hit_ratio = 0.50; chen_count = 20; break;
-            case "chen_longevity_star":  chen_hit_ratio = 0.55; chen_count = 16;
-                                        chen_col = make_color_rgb(255, 214, 130); break;
-            case "chen_shen_shang":      chen_hit_ratio = 0.45; chen_count = 14; break;
-            case "chen_dipper_strike":   chen_hit_ratio = 0.52; chen_count = 18; break;
-            case "chen_star_chain":      chen_hit_ratio = 0.55; chen_count = 14; break;
-            case "chen_star_wall":       chen_hit_ratio = 0.62; chen_count = 16; break;
-            case "chen_celestial_wheel": chen_hit_ratio = 0.40; chen_count = 16; break;
-            case "chen_power_glyph":     chen_hit_ratio = 0.40; chen_count = 10; break;
-            case "chen_bow":             chen_hit_ratio = 0.62; chen_count = 16; break;
-            case "chen_pleiades":        chen_hit_ratio = 0.45; chen_count = 14; break;
-            case "chen_star_needle":     chen_hit_ratio = 0.42; chen_count = 10; break;
-            case "chen_white_tiger":     chen_hit_ratio = 0.45; chen_count = 24; break;
-            case "chen_showmanship":     chen_hit_ratio = 0.45; chen_count = 14; break;
-            case "chen_star_extinguish": chen_hit_ratio = 0.55; chen_count = 12;
-                                        chen_col = make_color_rgb(150, 140, 255); break;
-            case "chen_sparse_star":     chen_hit_ratio = 0.55; chen_count = 12; break;
-            case "chen_self_mark":       chen_hit_ratio = 0.78; chen_count = 12; break;
-            case "chen_judge_eye":       chen_hit_ratio = 0.72; chen_count = 16; break;
-            case "chen_pretty":          chen_hit_ratio = 0.50; chen_count = 14; break;
-            case "chen_milky_way":       chen_hit_ratio = 0.50; chen_count = 16; break;
-            case "chen_assist_star":     chen_hit_ratio = 0.45; chen_count = 18; break;
-            case "chen_night_river":     chen_hit_ratio = 0.50; chen_count = 14; break;
-            case "chen_wish_star":       chen_hit_ratio = 0.45; chen_count = 14; break;
-            case "chen_supernova":       chen_hit_ratio = 0.32; chen_count = 28; break;
-            case "chen_dawn":            chen_hit_ratio = 0.50; chen_count = 18;
-                                        chen_col = make_color_rgb(255, 220, 140); break;
-            case "chen_first_page":      chen_hit_ratio = 0.55; chen_count = 14; break;
-            case "chen_voyage":          chen_hit_ratio = 0.50; chen_count = 16; break;
-            case "chen_cheer":           chen_hit_ratio = 0.40; chen_count = 24;
-                                        chen_col = make_color_rgb(255, 180, 210); break;
-            case "chen_galaxy":          chen_hit_ratio = 0.45; chen_count = 20; break;
-            case "chen_constellation":   chen_hit_ratio = 0.45; chen_count = 12; break;
-            case "chen_swap_deck":       chen_hit_ratio = 0.60; chen_count = 14; break;
-            case "chen_star_bath":       chen_hit_ratio = 0.50; chen_count = 16; break;
-            case "chen_star_descend":    chen_hit_ratio = 0.50; chen_count = 14; break;
-            case "chen_pluck_star":      chen_hit_ratio = 0.55; chen_count = 14; break;
-            case "chen_star_gift":       chen_hit_ratio = 0.62; chen_count = 10; break;
-            case "chen_star_letter":     chen_hit_ratio = 0.50; chen_count = 14; break;
-            case "chen_tomorrow":        chen_hit_ratio = 0.50; chen_count = 16; break;
-            case "chen_million_wishes":  chen_hit_ratio = 0.60; chen_count = 18; break;
+            // 陨星类
+            case "chen_comet": case "chen_falling_star": case "chen_star_rain": case "chen_star_needle":
+                chen_mode = 1;
+                chen_col = make_color_rgb(255, 190, 120);
+                chen_count = 14;
+                break;
+
+            // 星盘类
+            case "chen_star_sense": case "chen_constellation": case "chen_star_orbit":
+            case "chen_swift_star": case "chen_walk_sky": case "chen_celestial_wheel":
+                chen_mode = 2;
+                break;
+
+            // 星链类
+            case "chen_same_path": case "chen_star_pull": case "chen_star_chain":
+            case "chen_milky_way": case "chen_star_letter": case "chen_star_gift":
+            case "chen_share_dust": case "chen_sparse_star":
+                chen_mode = 3;
+                break;
+
+            // 星爆类
+            case "chen_star_beam": case "chen_supernova": case "chen_white_tiger":
+            case "chen_dipper_strike": case "chen_bow": case "chen_pleiades":
+            case "chen_judge_eye": case "chen_star_extinguish": case "chen_polar_star":
+            case "chen_guest_star": case "chen_star_seal": case "chen_moon_pull":
+                chen_mode = 5;
+                chen_count = 22;
+                break;
+
+            // 其余归入星云类
+            default:
+                chen_mode = 4;
+                break;
         }
 
-        if (chen_hit_ratio >= 0 && active_vfx.timer == floor(active_vfx.duration * chen_hit_ratio))
+        // ---- 高潮帧（只有陨星类与星爆类需要命中粒子） ----
+        switch (active_vfx.kind)
         {
-            vfx_burst_glow(active_vfx.tx, active_vfx.ty - 20, chen_count * 2, chen_col);
+            case "chen_comet":          chen_hit_ratio = 0.55; break;
+            case "chen_falling_star":   chen_hit_ratio = 0.46; break;
+            case "chen_star_rain":      chen_hit_ratio = 0.50; break;
+            case "chen_star_needle":    chen_hit_ratio = 0.42; break;
+            case "chen_star_beam":      chen_hit_ratio = 0.44; break;
+            case "chen_supernova":      chen_hit_ratio = 0.32; break;
+            case "chen_white_tiger":    chen_hit_ratio = 0.45; break;
+            case "chen_dipper_strike":  chen_hit_ratio = 0.52; break;
+            case "chen_bow":            chen_hit_ratio = 0.62; break;
+            case "chen_pleiades":       chen_hit_ratio = 0.45; break;
+            case "chen_judge_eye":      chen_hit_ratio = 0.72; break;
+            case "chen_star_extinguish": chen_hit_ratio = 0.55; break;
+            case "chen_polar_star":     chen_hit_ratio = 0.24; break;
+            case "chen_guest_star":     chen_hit_ratio = 0.42; break;
+            case "chen_star_seal":      chen_hit_ratio = 0.66; break;
+            case "chen_moon_pull":      chen_hit_ratio = 0.58; break;
         }
 
-        // 演出过程中沿途持续撒发光粒子
-        if (active_vfx.timer mod 4 == 0)
+        // 单个演出的粒子数量上限，避免长演出越喷越多
+        if (!variable_struct_exists(active_vfx, "emitted")) active_vfx.emitted = 0;
+        var chen_can_emit = active_vfx.emitted < 54;
+
+        var chen_prog = clamp(active_vfx.timer / active_vfx.duration, 0, 1);
+        var chen_hit_now = (chen_hit_ratio >= 0
+            && active_vfx.timer == floor(active_vfx.duration * chen_hit_ratio));
+
+        switch (chen_mode)
         {
-            var chen_prog = clamp(active_vfx.timer / active_vfx.duration, 0, 1);
-            vfx_burst_glow(lerp(active_vfx.sx, active_vfx.tx, chen_prog),
-                lerp(active_vfx.sy, active_vfx.ty, chen_prog) - 40, 3, chen_col);
+            case 1:
+                // 陨星：只在飞行段沿途留下灼亮余烬，命中时一簇火花
+                if (chen_can_emit && chen_prog < 0.5 && active_vfx.timer mod 2 == 0)
+                {
+                    var ember_u = clamp(chen_prog / 0.5, 0, 1);
+                    vfx_spawn_particle(lerp(active_vfx.sx, active_vfx.tx, ember_u),
+                        lerp(active_vfx.sy, active_vfx.ty, ember_u) - 30,
+                        random_range(-1.4, 1.4), random_range(-2.6, -0.6),
+                        random_range(8, 16), random_range(2, 4), "fire", random(3), 0.02);
+                    active_vfx.emitted += 1;
+                }
+                if (chen_hit_now) vfx_burst_fire(active_vfx.tx, active_vfx.ty - 20, chen_count, 1.2);
+                break;
+
+            case 2:
+                // 星盘：绕施法者缓慢旋转的星屑轨道（不喷向目标）
+                if (chen_can_emit && active_vfx.timer mod 6 == 0)
+                {
+                    var orbit_a = floor(active_vfx.timer / 6) * 47 + active_vfx.timer * 1.8;
+                    var orbit_r = 90 + (active_vfx.timer mod 3) * 40;
+                    vfx_spawn_particle(active_vfx.sx + lengthdir_x(orbit_r, orbit_a),
+                        active_vfx.sy - 70 + lengthdir_y(orbit_r * 0.35, orbit_a),
+                        lengthdir_x(0.35, orbit_a + 90), lengthdir_y(0.12, orbit_a + 90),
+                        random_range(46, 70), random_range(2, 4), "glow", chen_col, 0);
+                    active_vfx.emitted += 1;
+                }
+                break;
+
+            case 3:
+                // 星链：沿连线逐颗点亮
+                if (chen_can_emit && active_vfx.timer mod 5 == 0)
+                {
+                    var chain_u = clamp(floor(active_vfx.timer / 5) / 9, 0, 1);
+                    vfx_spawn_particle(lerp(active_vfx.sx, active_vfx.tx, chain_u),
+                        lerp(active_vfx.sy, active_vfx.ty, chain_u) - 70,
+                        0, -0.25, random_range(34, 52), random_range(3, 5), "glow", chen_col, 0);
+                    active_vfx.emitted += 1;
+                }
+                break;
+
+            case 4:
+                // 星云：缓慢扩散、聚集的星尘（数量少、寿命长、速度慢）
+                if (chen_can_emit && active_vfx.timer mod 7 == 0)
+                {
+                    var neb_a = active_vfx.timer * 3.1;
+                    var neb_r = 40 + (active_vfx.timer mod 5) * 30;
+                    vfx_spawn_particle(active_vfx.tx + lengthdir_x(neb_r, neb_a),
+                        active_vfx.ty - 60 + lengthdir_y(neb_r * 0.5, neb_a),
+                        lengthdir_x(0.3, neb_a), lengthdir_y(0.18, neb_a),
+                        random_range(60, 90), random_range(2, 5), "glow", chen_col, 0);
+                    active_vfx.emitted += 1;
+                }
+                break;
+
+            case 5:
+                // 星爆：只在高潮瞬间向外扩张的冲击与碎星
+                if (chen_hit_now)
+                {
+                    vfx_burst_explosion(active_vfx.tx, active_vfx.ty - 20, chen_count, "glow");
+                    vfx_burst_ice(active_vfx.tx, active_vfx.ty - 20, round(chen_count * 0.5));
+                }
+                break;
         }
+
+        card_vfx[vfx_update_index] = active_vfx;
     }
-
     // 风刃特效：沿路径发射风粒子
     if (active_vfx.kind == "wind_blade")
     {

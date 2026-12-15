@@ -30,6 +30,17 @@ var _friendship_draw_half = function(_front, _active, _clock, _origin_x, _origin
         make_color_rgb(226,246,255),make_color_rgb(232,251,230)];
     var _tilts = [16, -22, 9];
 
+    // 空间层次：光带在地面投下一片影子，让环绕看起来真的悬在空中（只在身后层画一次）
+    if (!_front)
+    {
+        var _ring_gy = min(y + 150, room_height - 330);
+        draw_set_alpha(0.22);
+        draw_set_color(make_color_rgb(8, 12, 26));
+        draw_ellipse(_cx - _rx * 1.05, _ring_gy - 14, _cx + _rx * 1.05, _ring_gy + 16, false);
+        draw_set_alpha(0.12);
+        draw_ellipse(_cx - _rx * 1.5, _ring_gy - 20, _cx + _rx * 1.5, _ring_gy + 24, false);
+    }
+
     // 三道倾角各不相同的椭圆光带，像陀螺仪一样套在躯干上；按深度拆分前后半圈，近处粗而亮。
     for (var _layer = 0; _layer < 3; _layer++)
     {

@@ -696,6 +696,25 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
     var px = lerp(fx.sx, fx.tx, travel_ease);
     var py = lerp(fx.sy, fx.ty, travel_ease);
 
+    // 尘的演出：统一补上起势（环境压暗）与余韵（上升余烬）；已自带这两段的演出不再重复
+    if (string_pos("chen_", fx.kind) > 0)
+    {
+        var chen_self_staged = (fx.kind == "chen_comet" || fx.kind == "chen_falling_star"
+            || fx.kind == "chen_star_beam" || fx.kind == "chen_supernova"
+            || fx.kind == "chen_white_tiger");
+
+        if (!chen_self_staged && t < 0.2)
+            fx_stage_dim(fx.sx, fx.sy - 60, 170, alpha * (1 - t / 0.2) * 0.7);
+
+        if (!chen_self_staged && t > 0.62)
+            fx_afterglow_embers(fx.tx, min(fx.ty + 150, room_height - 330), t * 3,
+                12, 200, make_color_rgb(255, 214, 130), alpha * (1 - (t - 0.62) / 0.38) * 0.8);
+
+        // 传说卡：额外叠一层金色星辉
+        if (chen_legend_kind(fx.kind))
+            fx_legend_flourish(fx.tx, fx.ty, t * 6, alpha);
+    }
+
     switch (fx.kind)
     {
         // 以下演出统一放在 scr_fx 脚本里
@@ -5729,18 +5748,22 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
 
         case 144: // 群星因你我而相连：星链把尘与每名友方连在一起
             fx_chen_star_bond(state_x, state_owner.y, state_fx_draw.timer / 60, state_pulse, 0.85);
+            fx_legend_flourish(state_x, state_owner.y, state_fx_draw.timer / 60, 0.4);
             break;
 
         case 147: // 群星回响：同心回声环层层荡开
             fx_chen_echo_rings(state_x, state_owner.y, state_fx_draw.timer / 60, state_pulse, 0.85);
+            fx_legend_flourish(state_x, state_owner.y, state_fx_draw.timer / 60, 0.4);
             break;
 
         case 149: // 此夜无人独行：星穹罩住全队
             fx_chen_night_dome(state_x, state_owner.y, state_fx_draw.timer / 60, state_pulse, 0.85);
+            fx_legend_flourish(state_x, state_owner.y, state_fx_draw.timer / 60, 0.4);
             break;
 
         case 152: // 漫步繁星之畔：脚下的星光栈道
             fx_chen_star_path(state_x, state_owner.y, state_fx_draw.timer / 60, state_pulse, 0.85);
+            fx_legend_flourish(state_x, state_owner.y, state_fx_draw.timer / 60, 0.4);
             break;
 
         case 153: // 许愿星：绕身飞行的许愿星

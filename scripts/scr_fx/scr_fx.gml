@@ -786,12 +786,14 @@ function fx_resonance_spirits(_x, _y, _time, _pulse, _a, _front)
             : ((i == 1) ? make_color_rgb(218, 245, 255)
             : ((i == 2) ? make_color_rgb(220, 255, 225) : make_color_rgb(242, 222, 255)));
 
-        // 柔和投影让灵体从角色轮廓上分离
-        draw_set_alpha(_a * 0.18);
-        draw_set_color(make_color_rgb(22, 30, 42));
-        draw_ellipse(ex - 16, ey + 18, ex + 18, ey + 24, false);
+        // 空间层次：近处更亮、远处更暗；投影落在真正的地面上，离地越高越淡
+        var spirit_k = fx_depth_k(dz);
+        var spirit_a = fx_depth_a(dz);
+        var spirit_gy = min(_y + 150, room_height - 330);
+        fx_ground_shadow(ex, spirit_gy, 15 * spirit_k, 5 * spirit_k,
+            _a * (0.5 + 0.5 * spirit_a), max(0, spirit_gy - ey));
 
-        draw_set_alpha(_a * 0.88);
+        draw_set_alpha(_a * 0.88 * spirit_a);
 
         if (i == 0)
         {
@@ -1875,129 +1877,137 @@ function fx_witch_runes(_x, _y, _time, _pulse, _a)
 // 尘（星星的孩子）卡牌演出
 // ============================================================
 
-// 彗星：带分叉长尾的彗星划弧砸向目标，命中后星芒与冲击环炸开
+// 彗星：起势（头顶汇聚）→ 展开（彗核拉出尾迹）→ 高潮（划弧坠落，逼近时变大、地面投影变实）
+//       → 命中（焦痕与冲击环）→ 余韵（冷却的焦痕与上升余烬）
 function fx_chen_comet(_sx, _sy, _tx, _ty, _t, _a)
 {
-    var blue = make_color_rgb(96, 176, 255);
-    var deep = make_color_rgb(52, 104, 190);
-    var pale = make_color_rgb(226, 246, 255);
-    var gold = make_color_rgb(255, 218, 140);
+    var blue = make_color_rgb(104, 188, 255);
+    var deep = make_color_rgb(54, 100, 196);
+    var pale = make_color_rgb(234, 248, 255);
+    var gold = make_color_rgb(255, 214, 130);
+    var gold2 = make_color_rgb(255, 246, 200);
 
-    var fly = clamp(_t / 0.55, 0, 1);
-    var fly_e = fly * fly * (3 - 2 * fly);
-    var hit = clamp((_t - 0.55) / 0.45, 0, 1);
+    var gy = min(_ty + 150, room_height - 330);
 
-    // 起点在施法者头顶上方，落点在目标胸口
-    var ox = _sx + 20;
-    var oy = _sy - 150;
+    var gather = clamp(_t / 0.18, 0, 1);        // 起势
+    var fly = clamp((_t - 0.18) / 0.42, 0, 1);  // 展开 + 高潮
+    var fly_e = fly * fly;
+    var hit = clamp((_t - 0.60) / 0.40, 0, 1);  // 命中 + 余韵
+    var fade = clamp((1 - _t) / 0.15, 0, 1);
+    var live = _a * fade;
+
+    var ox = _sx + 60;
+    var oy = _sy - 300;
+    var cx = (_sx + _tx) * 0.5 + 40;
+    var cy = min(oy, _ty) - 260;
     var ex = _tx;
-    var ey = _ty - 20;
-    var cx = (ox + ex) * 0.5;
-    var cy = min(oy, ey) - 230;
+    var ey = _ty - 10;
 
-    if (fly < 1)
+    // ---- 起势：环境压暗，让后面的高潮更亮 ----
+    if (gather < 1) fx_stage_dim(ox, oy, 150, live * (1 - gather) * 0.8);
+
+    // ---- 彗核位置（贝塞尔弧线）与逼近程度 ----
+    var hx = lerp(lerp(ox, cx, fly_e), lerp(cx, ex, fly_e), fly_e);
+    var hy = lerp(lerp(oy, cy, fly_e), lerp(cy, ey, fly_e), fly_e);
+    var height = max(0, gy - hy);
+    var near = clamp(1 - height / 520, 0, 1);
+    var head_k = 0.7 + 0.6 * near;
+
+    // ---- 地面投影：越近越实 ----
+    if (fly > 0 && hit < 0.2)
+        fx_ground_shadow(hx, gy, 46 * head_k, 13 * head_k, live * (0.35 + 0.65 * near), height);
+
+    gpu_set_blendmode(1);
+
+    // ---- 起势：收缩环 + 汇聚光点 ----
+    if (gather < 1 || fly <= 0)
     {
-        // ---- 尾迹：沿路径向后取 16 个采样点，逐段变细变淡 ----
-        gpu_set_blendmode(1);
-        var prev_x = ox;
-        var prev_y = oy;
-        for (var s = 0; s <= 16; s++)
+        for (var gr = 0; gr < 3; gr++)
         {
-            var u = clamp(fly_e - s * 0.028, 0, 1);
-            var bx = lerp(lerp(ox, cx, u), lerp(cx, ex, u), u);
-            var by = lerp(lerp(oy, cy, u), lerp(cy, ey, u), u);
-
-            if (s > 0)
-            {
-                var k = 1 - s / 16;
-                draw_set_alpha(_a * 0.16 * k);
-                draw_set_color(deep);
-                draw_line_width(prev_x, prev_y, bx, by, 26 * k + 4);
-                draw_set_alpha(_a * 0.42 * k);
-                draw_set_color(blue);
-                draw_line_width(prev_x, prev_y, bx, by, 13 * k + 2);
-                draw_set_alpha(_a * 0.75 * k);
-                draw_set_color(pale);
-                draw_line_width(prev_x, prev_y, bx, by, 4.5 * k + 0.8);
-            }
-
-            prev_x = bx;
-            prev_y = by;
+            var gp = frac(gather * 1.7 + gr * 0.33);
+            draw_set_alpha(live * 0.5 * (1 - gp) * gather);
+            draw_set_color(blue);
+            draw_circle(ox, oy, 110 * (1 - gp) + 8, true);
         }
-
-        var hx = lerp(lerp(ox, cx, fly_e), lerp(cx, ex, fly_e), fly_e);
-        var hy = lerp(lerp(oy, cy, fly_e), lerp(cy, ey, fly_e), fly_e);
-
-        // ---- 分叉尾梢：两条更细的侧向气流 ----
-        for (var f = 0; f < 2; f++)
+        for (var gm = 0; gm < 12; gm++)
         {
-            var side = (f == 0) ? -1 : 1;
-            var fx1 = hx;
-            var fy1 = hy;
-            for (var fs = 1; fs <= 7; fs++)
-            {
-                var fu = clamp(fly_e - fs * 0.03, 0, 1);
-                var fbx = lerp(lerp(ox, cx, fu), lerp(cx, ex, fu), fu) + side * fs * 2.6;
-                var fby = lerp(lerp(oy, cy, fu), lerp(cy, ey, fu), fu) + side * fs * 1.4;
-                draw_set_alpha(_a * 0.34 * (1 - fs / 7));
-                draw_set_color(blue);
-                draw_line_width(fx1, fy1, fbx, fby, 2.4 - fs * 0.25);
-                fx1 = fbx;
-                fy1 = fby;
-            }
+            var ga = gm * 30 + gather * 240;
+            var gd = 120 * (1 - gather);
+            draw_set_alpha(live * 0.85 * gather);
+            draw_set_color((gm mod 3 == 0) ? gold : pale);
+            draw_circle(ox + lengthdir_x(gd, ga), oy + lengthdir_y(gd, ga), 2.2, false);
         }
-
-        // ---- 彗核：十字星芒缓慢旋转 ----
-        for (var r = 0; r < 4; r++)
-        {
-            var ra = _t * 420 + r * 90;
-            var rl = (r mod 2 == 0) ? 34 : 22;
-            draw_set_alpha(_a * 0.85);
-            draw_set_color(pale);
-            draw_line_width(hx - lengthdir_x(rl, ra), hy - lengthdir_y(rl, ra),
-                hx + lengthdir_x(rl, ra), hy + lengthdir_y(rl, ra), 2);
-        }
-        draw_set_alpha(_a);
-        draw_set_color(c_white);
-        draw_circle(hx, hy, 5.5, false);
-
-        // ---- 甩出的星屑：沿途散落并缓慢下坠 ----
-        for (var d = 0; d < 12; d++)
-        {
-            var du = clamp(fly_e - d * 0.045 - 0.02, 0, 1);
-            var dpx = lerp(lerp(ox, cx, du), lerp(cx, ex, du), du);
-            var dpy = lerp(lerp(oy, cy, du), lerp(cy, ey, du), du);
-            var wob = sin(d * 2.7 + _t * 30) * (6 + d * 1.6);
-            var fall = (fly - du) * 46 + d * 1.2;
-            draw_set_alpha(_a * 0.7 * (1 - d / 12));
-            draw_set_color((d mod 3 == 0) ? gold : pale);
-            draw_circle(dpx + wob, dpy + fall, 1.6 + (d mod 2), false);
-        }
-        gpu_set_blendmode(0);
-
-        fx_glow(hx, hy, 30, pale, _a * 0.85);
     }
 
-    // ---- 命中：地面焦痕、冲击环、星芒与闪光 ----
+    // ---- 尾迹：三层渐细 + 分叉尾梢 ----
+    if (fly > 0 && hit < 0.5)
+    {
+        var tail_len = 16;
+        var prev_x = hx;
+        var prev_y = hy;
+        for (var s = 1; s <= tail_len; s++)
+        {
+            var tu = clamp(fly_e - s * 0.028, 0, 1);
+            var k = 1 - s / tail_len;
+            var tx2 = lerp(lerp(ox, cx, tu), lerp(cx, ex, tu), tu);
+            var ty2 = lerp(lerp(oy, cy, tu), lerp(cy, ey, tu), tu);
+            var w = (6 + 22 * k) * head_k * k;
+
+            draw_set_alpha(live * 0.14 * k);
+            draw_set_color(deep);
+            draw_line_width(prev_x, prev_y, tx2, ty2, w * 2.4);
+            draw_set_alpha(live * 0.4 * k);
+            draw_set_color(blue);
+            draw_line_width(prev_x, prev_y, tx2, ty2, w * 1.2);
+            draw_set_alpha(live * 0.8 * k);
+            draw_set_color(gold);
+            draw_line_width(prev_x, prev_y, tx2, ty2, w * 0.45);
+
+            prev_x = tx2;
+            prev_y = ty2;
+        }
+
+        // 分叉尾梢
+        var back_dir = point_direction(hx, hy, prev_x, prev_y);
+        for (var f = 0; f < 2; f++)
+        {
+            var fdir = back_dir + ((f == 0) ? -18 : 18);
+            var fl2 = 90 * head_k;
+            draw_set_alpha(live * 0.4);
+            draw_set_color(blue);
+            draw_line_width(hx, hy, hx + lengthdir_x(fl2, fdir), hy + lengthdir_y(fl2, fdir), 5);
+        }
+    }
+
+    // ---- 彗核：菱形弧边星 ----
+    if (fly > 0 || gather >= 1)
+    {
+        fx_star_shape(hx, hy, 22 * head_k, _t * 300, gold, live * 0.95);
+        fx_star_shape(hx, hy, 11 * head_k, _t * 300, gold2, live);
+    }
+
+    // ---- 命中：焦痕与闪光 ----
     if (hit > 0)
     {
-        var gi = min(_ty + 150, room_height - 330);
-
-        draw_set_alpha(_a * (1 - hit) * 0.26);
+        var hl = 1 - hit;
+        draw_set_alpha(live * hl * 0.45);
         draw_set_color(deep);
-        draw_ellipse(ex - 90 - hit * 40, gi - 16, ex + 90 + hit * 40, gi + 20, false);
-
-        fx_ring(ex, gi, 40 + hit * 150, (40 + hit * 150) * 0.30, blue, _a * (1 - hit) * 0.8, 3);
-        fx_ring(ex, gi, 20 + hit * 90, (20 + hit * 90) * 0.30, pale, _a * (1 - hit) * 0.6, 2);
-
-        gpu_set_blendmode(1);
-        draw_set_alpha(_a * (1 - hit) * 0.55);
+        draw_ellipse(_tx - 130, gy - 32, _tx + 130, gy + 38, false);
+        draw_set_alpha(live * hl * 0.5);
         draw_set_color(pale);
-        draw_circle(ex, ey, 56 * (1 - hit) + 8, false);
-        gpu_set_blendmode(0);
+        draw_circle(_tx, _ty - 10, 56 * hl + 8, false);
+    }
 
-        fx_rays(ex, ey, 10, 12, 60 + hit * 110, _t * 200, pale, _a * (1 - hit) * 0.85, 2.4);
-        fx_sparks(ex, ey, 16, 2.1, hit, 16, 130, blue, pale, _a, 3.2);
+    gpu_set_blendmode(0);
+
+    if (hit > 0)
+    {
+        fx_ring(_tx, gy, 50 + hit * 160, (50 + hit * 160) * 0.28, blue, live * (1 - hit) * 0.8, 3);
+        fx_rays(_tx, _ty - 10, 10, 12, 50 + hit * 100, _t * 160, pale, live * (1 - hit) * 0.85, 2.4);
+        fx_sparks(_tx, _ty - 10, 18, 2.5, hit, 18, 150, blue, pale, live, 3.4);
+
+        // 余韵：缓慢上升的余烬
+        fx_afterglow_embers(_tx, gy, _t, 16, 220, gold, live * (1 - hit * 0.5));
     }
 
     draw_set_alpha(1);
@@ -2810,6 +2820,14 @@ function fx_chen_star_beam(_sx, _sy, _tx, _ty, _t, _a)
     var tip_x = bx + lengthdir_x(len, dir);
     var tip_y = by + lengthdir_y(len, dir);
 
+    // 枪身在地面的投影：离地越高越淡，逼近目标时变实
+    if (charge > 0 && after < 0.3)
+    {
+        var spear_mid_y = (by + tip_y) * 0.5;
+        fx_ground_shadow(lerp(bx, tip_x, 0.5), gy, 170, 24,
+            spear_a * (0.35 + 0.65 * fly_e), max(0, gy - spear_mid_y));
+    }
+
     gpu_set_blendmode(1);
 
     // ---- 蓄势：向枪身汇聚的光点 ----
@@ -2974,6 +2992,9 @@ function fx_chen_star_beam(_sx, _sy, _tx, _ty, _t, _a)
         draw_set_alpha(live * al * 0.5);
         draw_set_color(pale);
         draw_circle(_tx, _ty - 20, 80 * (1 - after) + 10, false);
+
+        // 余韵：贯穿后的地面上升起缓慢冷却的余烬
+        fx_afterglow_embers(_tx, gy, _t, 18, 320, gold, live * (1 - after * 0.5));
     }
 
     gpu_set_blendmode(0);
@@ -3421,7 +3442,8 @@ function fx_chen_wish_mist(_cx, _cy, _time, _a)
     draw_set_color(c_white);
 }
 
-// 落星：一颗拖着长焰的大流星砸向目标，落地砸出环形坑；星光越多，坑边迸出的星屑越多
+// 落星：起势（夜空亮起）→ 高潮（大流星拖着长焰砸下，逼近时变大、地面投影变实）
+//       → 命中（环形坑与裂纹）→ 余韵（冷却的坑与上升余烬）
 function fx_chen_falling_star(_tx, _ty, _t, _a, _count)
 {
     var blue = make_color_rgb(110, 190, 255);
@@ -3431,9 +3453,10 @@ function fx_chen_falling_star(_tx, _ty, _t, _a, _count)
     var gold2 = make_color_rgb(255, 246, 200);
 
     var gy = min(_ty + 150, room_height - 330);
-    var fall = clamp(_t / 0.45, 0, 1);
+    var form = clamp(_t / 0.15, 0, 1);          // 起势
+    var fall = clamp((_t - 0.12) / 0.36, 0, 1); // 高潮
     var fall_e = fall * fall;
-    var hit = clamp((_t - 0.45) / 0.55, 0, 1);
+    var hit = clamp((_t - 0.48) / 0.52, 0, 1);  // 命中 + 余韵
     var fade = clamp((1 - _t) / 0.15, 0, 1);
     var live = _a * fade;
 
@@ -3441,14 +3464,25 @@ function fx_chen_falling_star(_tx, _ty, _t, _a, _count)
     var ey = _ty - 10;
     var sx0 = ex - 260;
     var sy0 = ey - 620;
+    var hx = lerp(sx0, ex, fall_e);
+    var hy = lerp(sy0, ey, fall_e);
+    var height = max(0, gy - hy);
+    var near = clamp(1 - height / 560, 0, 1);
+    var head_k = 0.7 + 0.6 * near;
+    var fall_dir = point_direction(sx0, sy0, ex, ey);
 
-    // ---- 坠落的大流星：三层长焰 + 菱形弧边星核 ----
+    // ---- 起势：夜空被照亮前先压暗 ----
+    if (form < 1) fx_stage_dim(sx0, sy0, 170, live * (1 - form) * 0.8);
+
+    // ---- 地面投影 ----
+    if (fall > 0 && fall < 1)
+        fx_ground_shadow(hx, gy, 54 * head_k, 15 * head_k, live * (0.35 + 0.65 * near), height);
+
+    gpu_set_blendmode(1);
+
+    // ---- 坠落的大流星：三层长焰 + 带侧面的实体 + 菱形星核 ----
     if (fall < 1)
     {
-        var hx = lerp(sx0, ex, fall_e);
-        var hy = lerp(sy0, ey, fall_e);
-
-        gpu_set_blendmode(1);
         var prev_x = hx;
         var prev_y = hy;
         for (var s = 1; s <= 16; s++)
@@ -3460,30 +3494,27 @@ function fx_chen_falling_star(_tx, _ty, _t, _a, _count)
 
             draw_set_alpha(live * 0.16 * k);
             draw_set_color(deep);
-            draw_line_width(prev_x, prev_y, tx2, ty2, 46 * k + 4);
+            draw_line_width(prev_x, prev_y, tx2, ty2, (46 * k + 4) * head_k);
             draw_set_alpha(live * 0.42 * k);
             draw_set_color(blue);
-            draw_line_width(prev_x, prev_y, tx2, ty2, 24 * k + 2);
+            draw_line_width(prev_x, prev_y, tx2, ty2, (24 * k + 2) * head_k);
             draw_set_alpha(live * 0.75 * k);
             draw_set_color(gold);
-            draw_line_width(prev_x, prev_y, tx2, ty2, 9 * k + 1);
+            draw_line_width(prev_x, prev_y, tx2, ty2, (9 * k + 1) * head_k);
 
             prev_x = tx2;
             prev_y = ty2;
         }
 
-        fx_star_shape(hx, hy, 32, _t * 300, gold, live * 0.95);
-        fx_star_shape(hx, hy, 17, _t * 300, gold2, live);
-        gpu_set_blendmode(0);
-
-        fx_glow(hx, hy, 48, pale, live * 0.7);
+        // 流星本体：带侧面的实体（正面亮、侧面暗）
+        fx_shard3d(hx, hy, 74 * head_k, 22 * head_k, fall_dir, gold2, gold, c_white, live);
+        fx_star_shape(hx, hy, 26 * head_k, _t * 300, gold, live * 0.95);
+        fx_star_shape(hx, hy, 13 * head_k, _t * 300, gold2, live);
     }
     else
     {
-        // ---- 落地：环形坑 + 放射裂纹 + 迸出的星屑（数量随星光） ----
+        // ---- 命中：环形坑 + 放射裂纹 + 迸出的星屑 ----
         var hl = 1 - hit;
-
-        gpu_set_blendmode(1);
 
         draw_set_alpha(live * 0.4 * hl);
         draw_set_color(deep);
@@ -3506,17 +3537,25 @@ function fx_chen_falling_star(_tx, _ty, _t, _a, _count)
             var sd = 30 + hit * (70 + (sp mod 4) * 26);
             var sx2 = ex + lengthdir_x(sd, sa);
             var sy2 = gy + lengthdir_y(sd * 0.4, sa) - sin(hit * pi) * (40 + (sp mod 3) * 22);
-            fx_star_shape(sx2, sy2, 4 + (sp mod 3) * 2, _t * 260 + sp * 30,
-                (sp mod 2 == 0) ? gold : gold2, live * hl);
+            var dz = 0.3 + 0.7 * frac(sp * 0.613);
+            fx_star_shape(sx2, sy2, (4 + (sp mod 3) * 2) * fx_depth_k(dz), _t * 260 + sp * 30,
+                (sp mod 2 == 0) ? gold : gold2, live * hl * fx_depth_a(dz));
         }
 
         draw_set_alpha(live * hl * 0.5);
         draw_set_color(pale);
         draw_circle(ex, ey, 64 * hl + 8, false);
-        gpu_set_blendmode(0);
+    }
 
-        fx_ring(ex, gy, 60 + hit * 190, (60 + hit * 190) * 0.28, blue, live * hl * 0.8, 3);
-        fx_rays(ex, ey, 10, 12, 60 + hit * 110, _t * 160, pale, live * hl * 0.85, 2.4);
+    gpu_set_blendmode(0);
+
+    if (fall >= 1)
+    {
+        fx_ring(ex, gy, 60 + hit * 190, (60 + hit * 190) * 0.28, blue, live * (1 - hit) * 0.8, 3);
+        fx_rays(ex, ey, 10, 12, 60 + hit * 110, _t * 160, pale, live * (1 - hit) * 0.85, 2.4);
+
+        // 余韵：坑边缓慢上升的余烬
+        fx_afterglow_embers(ex, gy, _t, 18, 260, gold, live * (1 - hit * 0.5));
     }
 
     draw_set_alpha(1);
@@ -5436,6 +5475,9 @@ function fx_chen_white_tiger(_sx, _sy, _tx, _ty, _t, _a)
     var ox = _sx + 10;
     var oy = _sy - 240;
 
+    // 起势：星链亮起前先压暗环境
+    if (form < 1) fx_stage_dim(ox, oy, 180, live * (1 - form) * 0.8);
+
     gpu_set_blendmode(1);
 
     // ---- 七宿星链：奎娄胃昴毕觜参 ----
@@ -5492,6 +5534,9 @@ function fx_chen_white_tiger(_sx, _sy, _tx, _ty, _t, _a)
     {
         fx_ring(_tx, gy, 70 + after * 200, (70 + after * 200) * 0.28, blue, live * (1 - after) * 0.8, 3);
         fx_sparks(_tx, _ty - 20, 18, 2.9, after, 20, 160, blue, pale, live, 3.4);
+
+        // 余韵：爪痕撕开后地面升起余烬
+        fx_afterglow_embers(_tx, gy, _t, 16, 240, gold, live * (1 - after * 0.5));
     }
 
     draw_set_alpha(1);
@@ -6308,6 +6353,9 @@ function fx_chen_supernova(_sx, _sy, _tx, _ty, _t, _a)
     var cx = _tx;
     var cy = _ty - 40;
 
+    // 起势：坍缩前先把周围压暗，爆发时反差更大
+    if (collapse < 1) fx_stage_dim(cx, cy, 190, live * (1 - collapse) * 0.85);
+
     gpu_set_blendmode(1);
 
     // ---- 坍缩：向中心收缩的环与光点 ----
@@ -6379,6 +6427,9 @@ function fx_chen_supernova(_sx, _sy, _tx, _ty, _t, _a)
     {
         fx_ring(cx, gy, 80 + boom * 260, (80 + boom * 260) * 0.28, blue, live * (1 - boom) * 0.8, 3);
         fx_sparks(cx, cy, 22, 3.1, boom, 30, 220, blue, pale, live, 3.6);
+
+        // 余韵：爆发后的残骸余烬缓慢上升
+        fx_afterglow_embers(_tx, gy, _t, 20, 300, gold, live * (1 - boom * 0.6));
     }
 
     draw_set_alpha(1);
@@ -7667,6 +7718,177 @@ function fx_chen_million_wishes(_x, _y, _t, _a)
 
         fx_star_shape(px, py, 20, _t * 180, gold, live * 0.95);
         fx_star_shape(px, py, 10, _t * 180, gold2, live);
+    }
+
+    gpu_set_blendmode(0);
+
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+}
+
+// ============================================================
+// 空间层次工具：深度缩放、地面投影、带侧面的实体碎片
+// ============================================================
+
+// 按深度（-1 远 ~ 1 近）返回缩放系数
+function fx_depth_k(_dz)
+{
+    return 0.72 + 0.28 * (_dz * 0.5 + 0.5);
+}
+
+// 按深度返回亮度系数：远处更暗
+function fx_depth_a(_dz)
+{
+    return 0.55 + 0.45 * (_dz * 0.5 + 0.5);
+}
+
+// 地面投影：飞行物越高，影子越大越淡（调用前不要开加法混合）
+function fx_ground_shadow(_x, _gy, _w, _h, _a, _height)
+{
+    var k = clamp(1 - _height / 640, 0.2, 1);
+    var spread = 1.5 - 0.5 * k;
+
+    draw_set_alpha(_a * 0.45 * k);
+    draw_set_color(make_color_rgb(6, 10, 24));
+    draw_ellipse(_x - _w * spread, _gy - _h * spread, _x + _w * spread, _gy + _h * spread, false);
+}
+
+// 带侧面的实体碎片：正面 + 侧切面 + 棱线高光（亮度区分前后）
+function fx_shard3d(_x, _y, _len, _wid, _dir, _col_face, _col_side, _col_edge, _a)
+{
+    var px = lengthdir_x(1, _dir + 90);
+    var py = lengthdir_y(1, _dir + 90);
+    var tx = _x + lengthdir_x(_len, _dir);
+    var ty = _y + lengthdir_y(_len, _dir);
+    var bx = _x - lengthdir_x(_len * 0.35, _dir);
+    var by = _y - lengthdir_y(_len * 0.35, _dir);
+    var mx = _x + lengthdir_x(_len * 0.25, _dir);
+    var my = _y + lengthdir_y(_len * 0.25, _dir);
+    var off = _wid * 0.45;
+
+    // 侧面：向一侧偏移的切面
+    draw_set_alpha(_a * 0.5);
+    draw_set_color(_col_side);
+    draw_triangle(mx, my, mx + px * off, my + py * off, tx, ty, false);
+    draw_triangle(bx, by, mx, my, mx + px * off, my + py * off, false);
+
+    // 正面
+    draw_set_alpha(_a * 0.85);
+    draw_set_color(_col_face);
+    draw_triangle(bx, by, mx - px * _wid, my - py * _wid, tx, ty, false);
+    draw_triangle(mx - px * _wid, my - py * _wid, tx, ty, mx + px * _wid * 0.3, my + py * _wid * 0.3, false);
+
+    // 棱线高光
+    draw_set_alpha(_a);
+    draw_set_color(_col_edge);
+    draw_line_width(bx, by, tx, ty, 1.8);
+    draw_line_width(mx - px * _wid, my - py * _wid, tx, ty, 1.2);
+}
+
+// 演出节奏工具：起势阶段的环境压暗（让高潮更亮）
+function fx_stage_dim(_cx, _cy, _radius, _a)
+{
+    draw_set_alpha(_a * 0.5);
+    draw_set_color(make_color_rgb(4, 8, 22));
+    draw_circle(_cx, _cy, _radius, false);
+    draw_set_alpha(_a * 0.28);
+    draw_circle(_cx, _cy, _radius * 1.6, false);
+}
+
+// 余韵：缓慢上升的余烬
+function fx_afterglow_embers(_x, _gy, _t, _count, _spread, _col, _a)
+{
+    for (var e = 0; e < _count; e++)
+    {
+        var eu = frac(_t * 0.7 + e * 0.091);
+        var ex = _x + (frac(e * 0.371) - 0.5) * _spread + sin(eu * 5 + e) * 10;
+        var ey = _gy - eu * 170;
+        var dz = 0.4 + 0.6 * frac(e * 0.613);
+        draw_set_alpha(_a * (1 - eu) * fx_depth_a(dz));
+        draw_set_color(_col);
+        draw_circle(ex, ey, (1.6 + (e mod 3)) * fx_depth_k(dz), false);
+    }
+}
+
+// ============================================================
+// 传说卡（金卡）加重演出 + 连携点缀
+// ============================================================
+
+// 尘的传说卡演出种类
+function chen_legend_kind(_kind)
+{
+    switch (_kind)
+    {
+        case "chen_pretty": case "chen_milky_way": case "chen_assist_star":
+        case "chen_night_river": case "chen_wish_star": case "chen_supernova":
+        case "chen_dawn": case "chen_first_page": case "chen_voyage":
+        case "chen_cheer": case "chen_galaxy": case "chen_tomorrow":
+        case "chen_million_wishes":
+            return true;
+    }
+    return false;
+}
+
+// 传说卡的额外金色星辉：双层刻度金环 + 环绕金羽（带深度）+ 顶部星冠 + 地面金色涟漪
+function fx_legend_flourish(_x, _y, _time, _a)
+{
+    var gold = make_color_rgb(255, 206, 110);
+    var gold2 = make_color_rgb(255, 240, 190);
+    var gy = min(_y + 150, room_height - 330);
+
+    gpu_set_blendmode(1);
+
+    // 双层反向旋转的刻度金环
+    for (var r = 0; r < 2; r++)
+    {
+        var rr = 96 + r * 34;
+        var dir = (r == 0) ? 1 : -1;
+        for (var k = 0; k < 16; k++)
+        {
+            var a0 = _time * 40 * dir + k * 22.5;
+            var a1 = a0 + 14;
+            draw_set_alpha(_a * (0.5 - r * 0.15));
+            draw_set_color((k mod 2 == 0) ? gold : gold2);
+            draw_line_width(_x + lengthdir_x(rr, a0), _y - 70 + lengthdir_y(rr * 0.42, a0),
+                _x + lengthdir_x(rr, a1), _y - 70 + lengthdir_y(rr * 0.42, a1), 2.2);
+        }
+    }
+
+    // 环绕的金羽：六道带拖尾的光羽，近处更粗更亮
+    for (var f = 0; f < 6; f++)
+    {
+        var fa = _time * 70 + f * 60;
+        var fr = 120;
+        var dz = sin(degtorad(fa));
+        var fxp = _x + lengthdir_x(fr, fa);
+        var fyp = _y - 70 + lengthdir_y(fr * 0.42, fa);
+
+        draw_set_alpha(_a * 0.7 * fx_depth_a(dz));
+        draw_set_color(gold2);
+        draw_line_width(fxp, fyp, _x + lengthdir_x(fr, fa - 26), _y - 70 + lengthdir_y(fr * 0.42, fa - 26),
+            3 * fx_depth_k(dz));
+        fx_star_shape(fxp, fyp, 6 * fx_depth_k(dz), _time * 120 + f * 30, gold, _a * fx_depth_a(dz));
+    }
+
+    // 顶部星冠
+    for (var c = 0; c < 5; c++)
+    {
+        var ca = -90 + (c - 2) * 24;
+        draw_set_alpha(_a * 0.8);
+        draw_set_color(gold);
+        draw_line_width(_x + lengthdir_x(26, ca), _y - 170 + lengthdir_y(26, ca),
+            _x + lengthdir_x(58, ca), _y - 170 + lengthdir_y(58, ca), 2.4);
+        fx_star_shape(_x + lengthdir_x(58, ca), _y - 170 + lengthdir_y(58, ca), 6, _time * 90 + c * 40, gold2, _a);
+    }
+
+    // 地面金色涟漪
+    for (var g = 0; g < 3; g++)
+    {
+        var gp = frac(_time * 0.5 + g * 0.33);
+        var gr = 60 + gp * 150;
+        draw_set_alpha(_a * 0.4 * (1 - gp));
+        draw_set_color(gold);
+        draw_ellipse(_x - gr, gy - gr * 0.26, _x + gr, gy + gr * 0.26, true);
     }
 
     gpu_set_blendmode(0);
