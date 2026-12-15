@@ -1892,7 +1892,8 @@ function fx_chen_comet(_sx, _sy, _tx, _ty, _t, _a)
     var gather = clamp(_t / 0.18, 0, 1);        // 起势
     var fly = clamp((_t - 0.18) / 0.42, 0, 1);  // 展开 + 高潮
     var fly_e = fly * fly;
-    var hit = clamp((_t - 0.60) / 0.40, 0, 1);  // 命中 + 余韵
+    var hit_at = chen_hit_time("chen_comet");   // 与粒子触发共用同一个命中时刻
+    var hit = clamp((_t - hit_at) / (1 - hit_at), 0, 1);  // 命中 + 余韵
     var fade = clamp((1 - _t) / 0.15, 0, 1);
     var live = _a * fade;
 
@@ -2793,7 +2794,8 @@ function fx_chen_star_beam(_sx, _sy, _tx, _ty, _t, _a)
 
     var charge = clamp(_t / 0.3, 0, 1);
     var fly = clamp((_t - 0.3) / 0.25, 0, 1);
-    var after = clamp((_t - 0.55) / 0.45, 0, 1);
+    var after_at = chen_hit_time("chen_star_beam");  // 与粒子触发共用同一个命中时刻
+    var after = clamp((_t - after_at) / (1 - after_at), 0, 1);
     var fade = clamp((1 - _t) / 0.15, 0, 1);
     var live = _a * fade;
 
@@ -3456,7 +3458,8 @@ function fx_chen_falling_star(_tx, _ty, _t, _a, _count)
     var form = clamp(_t / 0.15, 0, 1);          // 起势
     var fall = clamp((_t - 0.12) / 0.36, 0, 1); // 高潮
     var fall_e = fall * fall;
-    var hit = clamp((_t - 0.48) / 0.52, 0, 1);  // 命中 + 余韵
+    var hit_at = chen_hit_time("chen_falling_star");  // 与粒子触发共用同一个命中时刻
+    var hit = clamp((_t - hit_at) / (1 - hit_at), 0, 1);  // 命中 + 余韵
     var fade = clamp((1 - _t) / 0.15, 0, 1);
     var live = _a * fade;
 
@@ -7786,13 +7789,21 @@ function fx_shard3d(_x, _y, _len, _wid, _dir, _col_face, _col_side, _col_edge, _
 }
 
 // 演出节奏工具：起势阶段的环境压暗（让高潮更亮）
+// 用多圈渐隐 + 轻微全屏压暗，避免出现一块实心暗圆
 function fx_stage_dim(_cx, _cy, _radius, _a)
 {
-    draw_set_alpha(_a * 0.5);
     draw_set_color(make_color_rgb(4, 8, 22));
-    draw_circle(_cx, _cy, _radius, false);
-    draw_set_alpha(_a * 0.28);
-    draw_circle(_cx, _cy, _radius * 1.6, false);
+
+    for (var i = 0; i < 7; i++)
+    {
+        var k = i / 6;
+        draw_set_alpha(_a * 0.11 * (1 - k * 0.75));
+        draw_circle(_cx, _cy, _radius * (0.45 + 1.55 * k), false);
+    }
+
+    // 轻微的全屏压暗，让反差落在整个画面上而不是一个圆盘
+    draw_set_alpha(_a * 0.16);
+    draw_rectangle(0, 0, room_width, room_height, false);
 }
 
 // 余韵：缓慢上升的余烬
@@ -7889,6 +7900,342 @@ function fx_legend_flourish(_x, _y, _time, _a)
         draw_set_alpha(_a * 0.4 * (1 - gp));
         draw_set_color(gold);
         draw_ellipse(_x - gr, gy - gr * 0.26, _x + gr, gy + gr * 0.26, true);
+    }
+
+    gpu_set_blendmode(0);
+
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+}
+
+// ============================================================
+// 演出同步与分类工具（主体动画与粒子共用同一份时间）
+// ============================================================
+
+// 主体动画的高潮时刻（0~1）：演出函数与粒子触发共用这一份数值，
+// 以后调整动画速度时粒子不会再错位。返回 -1 表示这张牌没有"命中"粒子。
+function chen_hit_time(_kind)
+{
+    switch (_kind)
+    {
+        case "chen_comet":          return 0.60;   // 彗星落地
+        case "chen_falling_star":   return 0.48;   // 大流星砸地
+        case "chen_star_beam":      return 0.55;   // 星枪贯穿完成
+        case "chen_star_needle":    return 0.40;   // 星针钉入
+        case "chen_supernova":      return 0.30;   // 坍缩结束、开始爆发
+        case "chen_white_tiger":    return 0.62;   // 三道爪痕撕完
+        case "chen_dipper_strike":  return 0.55;   // 光枪命中
+        case "chen_bow":            return 0.62;   // 光矢命中
+        case "chen_judge_eye":      return 0.70;   // 裁决光束落地
+        case "chen_star_extinguish": return 0.60;  // 星被掐灭
+        case "chen_polar_star":     return 0.24;   // 光柱落下
+        case "chen_guest_star":     return 0.80;   // 新星光丝落地
+        case "chen_star_seal":      return 0.66;   // 印记压下
+        case "chen_moon_pull":      return 0.58;   // 月牙斩命中
+        case "chen_star_dots":      return 0.76;   // 光束命中
+    }
+    return -1;
+}
+
+// 余韵配色：按卡牌主题区分，不再统一金色
+function chen_theme_color(_kind)
+{
+    switch (_kind)
+    {
+        // 紫：封印、掐灭、咒文
+        case "chen_star_seal": case "chen_star_extinguish": case "chen_witch_rune":
+            return make_color_rgb(170, 150, 255);
+
+        // 粉：欢呼、祈愿、愿望
+        case "chen_cheer": case "chen_wish_star": case "chen_million_wishes":
+            return make_color_rgb(255, 170, 210);
+
+        // 暖金：晨光、寿星、明日、书页
+        case "chen_dawn": case "chen_longevity_star": case "chen_tomorrow": case "chen_first_page":
+            return make_color_rgb(255, 214, 130);
+
+        // 青：星水、天河、栈道
+        case "chen_clear_water": case "chen_milky_way": case "chen_star_path":
+            return make_color_rgb(140, 230, 255);
+
+        default:
+            return make_color_rgb(190, 220, 255);
+    }
+}
+
+// 传说卡的额外演出：按卡牌自己的视觉语言给不同的点缀，不共用同一套装饰
+function fx_legend_accent(_kind, _x, _y, _time, _a)
+{
+    var gold = make_color_rgb(255, 206, 110);
+    var gold2 = make_color_rgb(255, 240, 190);
+    var blue = make_color_rgb(120, 196, 255);
+    var gy = min(_y + 150, room_height - 330);
+
+    gpu_set_blendmode(1);
+
+    switch (_kind)
+    {
+        case "chen_milky_way": case "chen_galaxy": case "chen_night_river":
+            // 星河类：一条横跨头顶的星云带
+            for (var b = 0; b < 2; b++)
+            {
+                var prev_x = _x - 260;
+                var prev_y = _y - 250 + b * 40;
+                for (var s = 1; s <= 22; s++)
+                {
+                    var u = s / 22;
+                    var px = _x - 260 + u * 520;
+                    var py = _y - 250 + b * 40 - sin(u * pi) * 70 + sin(u * 7 + _time) * 8;
+                    draw_set_alpha(_a * 0.16);
+                    draw_set_color(blue);
+                    draw_line_width(prev_x, prev_y, px, py, 34);
+                    draw_set_alpha(_a * 0.4);
+                    draw_set_color(gold2);
+                    draw_line_width(prev_x, prev_y, px, py, 2);
+                    prev_x = px;
+                    prev_y = py;
+                }
+            }
+            for (var st = 0; st < 18; st++)
+            {
+                var su = (st + 0.5) / 18;
+                var tw = 0.5 + 0.5 * abs(sin(_time * 2 + st * 1.7));
+                fx_star_shape(_x - 260 + su * 520, _y - 250 - sin(su * pi) * 70 + (st mod 3) * 16,
+                    4 + tw * 5, _time * 30 + st * 20, (st mod 3 == 0) ? gold : gold2, _a * (0.6 + 0.4 * tw));
+            }
+            break;
+
+        case "chen_supernova":
+            // 爆发类：坍缩前的收缩光环 + 爆发后的长余辉
+            for (var r = 0; r < 3; r++)
+            {
+                var rp = frac(_time * 0.6 + r * 0.33);
+                draw_set_alpha(_a * 0.5 * (1 - rp));
+                draw_set_color((r == 1) ? gold2 : blue);
+                draw_circle(_x, _y - 40, 60 + rp * 220, true);
+            }
+            for (var ray = 0; ray < 12; ray++)
+            {
+                var ra = ray * 30 + _time * 20;
+                draw_set_alpha(_a * 0.4);
+                draw_set_color(gold);
+                draw_line_width(_x + lengthdir_x(70, ra), _y - 40 + lengthdir_y(70, ra),
+                    _x + lengthdir_x(230, ra), _y - 40 + lengthdir_y(230, ra), 2.4);
+            }
+            break;
+
+        case "chen_tomorrow": case "chen_dawn":
+            // 明日类：地平线上升起的晨辉
+            for (var h = 0; h < 14; h++)
+            {
+                var hu = h / 13;
+                var hx = _x - 300 + hu * 600;
+                draw_set_alpha(_a * 0.3);
+                draw_set_color((h mod 2 == 0) ? gold : gold2);
+                draw_line_width(hx, gy, hx + sin(_time + h) * 14, gy - 120 - (h mod 3) * 50, 2.4);
+            }
+            draw_set_alpha(_a * 0.35);
+            draw_set_color(gold);
+            draw_ellipse(_x - 300, gy - 30, _x + 300, gy + 30, true);
+            break;
+
+        case "chen_cheer": case "chen_assist_star":
+            // 欢庆类：彩色星屑雨
+            for (var c = 0; c < 22; c++)
+            {
+                var cu = frac(_time * 0.7 + c * 0.083);
+                var cxp = _x + (frac(c * 0.371) - 0.5) * 520 + sin(cu * 6 + c) * 12;
+                var cyp = _y - 330 + cu * 360;
+                var ccol = (c mod 3 == 0) ? make_color_rgb(255, 150, 200)
+                    : ((c mod 3 == 1) ? gold : blue);
+                fx_star_shape(cxp, cyp, 4 + (c mod 3) * 2, _time * 150 + c * 20, ccol, _a * sin(cu * pi));
+            }
+            break;
+
+        case "chen_wish_star": case "chen_million_wishes": case "chen_pretty": case "chen_first_page":
+            // 许愿类：三道不同角度的许愿流星
+            for (var m = 0; m < 3; m++)
+            {
+                var mu = frac(_time * 0.5 + m * 0.33);
+                var mdir = 20 + m * 28;
+                var mx = _x - 300 + mu * 600;
+                var my = _y - 320 + mu * 160 - sin(mu * pi) * 40;
+                var prev_x2 = mx;
+                var prev_y2 = my;
+                for (var t = 1; t <= 9; t++)
+                {
+                    var tu = clamp(mu - t * 0.03, 0, 1);
+                    var tx = _x - 300 + tu * 600;
+                    var ty = _y - 320 + tu * 160 - sin(tu * pi) * 40;
+                    draw_set_alpha(_a * 0.6 * (1 - t / 9));
+                    draw_set_color(gold2);
+                    draw_line_width(prev_x2, prev_y2, tx, ty, 5 - t * 0.45);
+                    prev_x2 = tx;
+                    prev_y2 = ty;
+                }
+                fx_star_shape(mx, my, 9, _time * 200 + m * 60, gold, _a * 0.9);
+            }
+            break;
+
+        case "chen_voyage":
+            // 远航类：星舟拖出的长尾迹
+            var prev_x3 = _x + 260;
+            var prev_y3 = _y - 220;
+            for (var v = 1; v <= 24; v++)
+            {
+                var vu = v / 24;
+                var vx = _x + 260 - vu * 520;
+                var vy = _y - 220 + sin(vu * 6 + _time * 2) * 22;
+                draw_set_alpha(_a * 0.4 * (1 - vu * 0.5));
+                draw_set_color((v mod 2 == 0) ? gold : blue);
+                draw_line_width(prev_x3, prev_y3, vx, vy, 4);
+                prev_x3 = vx;
+                prev_y3 = vy;
+            }
+            fx_star_shape(prev_x3, prev_y3, 12, _time * 180, gold2, _a);
+            break;
+
+        default:
+            // 其余传说卡：只给一圈轻量金环，不抢主体
+            for (var k = 0; k < 12; k++)
+            {
+                var a0 = _time * 30 + k * 30;
+                var a1 = a0 + 18;
+                draw_set_alpha(_a * 0.4);
+                draw_set_color(gold);
+                draw_line_width(_x + lengthdir_x(110, a0), _y - 70 + lengthdir_y(46, a0),
+                    _x + lengthdir_x(110, a1), _y - 70 + lengthdir_y(46, a1), 2);
+            }
+            break;
+    }
+
+    gpu_set_blendmode(0);
+
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+}
+
+// 传说状态卡的常驻点缀：轻量金环 + 三颗星
+function fx_legend_halo(_x, _y, _time, _a)
+{
+    var gold = make_color_rgb(255, 206, 110);
+    var gold2 = make_color_rgb(255, 240, 190);
+
+    gpu_set_blendmode(1);
+
+    for (var k = 0; k < 14; k++)
+    {
+        var a0 = _time * 24 + k * (360 / 14);
+        var a1 = a0 + 16;
+        draw_set_alpha(_a * 0.4);
+        draw_set_color(gold);
+        draw_line_width(_x + lengthdir_x(120, a0), _y - 70 + lengthdir_y(50, a0),
+            _x + lengthdir_x(120, a1), _y - 70 + lengthdir_y(50, a1), 2);
+    }
+
+    for (var s = 0; s < 3; s++)
+    {
+        var sa = _time * 40 + s * 120;
+        var dz = sin(degtorad(sa));
+        fx_star_shape(_x + lengthdir_x(120, sa), _y - 70 + lengthdir_y(50, sa),
+            6 * fx_depth_k(dz), _time * 90 + s * 40, gold2, _a * fx_depth_a(dz));
+    }
+
+    gpu_set_blendmode(0);
+
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+}
+
+// 连携点缀的颜色：按连携角色逐个区分
+function link_accent_color(_owner)
+{
+    if (!instance_exists(obj_hand_controller)) return make_color_rgb(190, 220, 255);
+    if (_owner == obj_hand_controller.char_1) return make_color_rgb(255, 140, 70);   // 苏灵兮：元素火
+    if (_owner == obj_hand_controller.char_2) return make_color_rgb(255, 214, 130);  // 尘：星
+    if (_owner == obj_hand_controller.char_3) return make_color_rgb(120, 220, 200);  // 三号位：青风
+    return make_color_rgb(170, 140, 255);                                             // 四号位：紫
+}
+
+// 连携点缀：每张卡的形态都不同，颜色取连携角色的元素
+function fx_link_accent(_card_id, _x, _y, _t, _a, _col)
+{
+    var gy = min(_y + 150, room_height - 330);
+    var form = clamp(_t / 0.35, 0, 1);
+    var fade = clamp((1 - _t) / 0.25, 0, 1);
+    var live = _a * fade;
+
+    gpu_set_blendmode(1);
+
+    switch (_card_id)
+    {
+        case 158:
+            // 星垂人间：元素自地面螺旋升起，缠上目标
+            for (var s = 0; s < 3; s++)
+            {
+                var prev_x = _x + (s - 1) * 40;
+                var prev_y = gy;
+                for (var k = 1; k <= 14; k++)
+                {
+                    var u = (k / 14) * form;
+                    var ang = s * 120 + u * 320 + _t * 60;
+                    var rr = 70 * (1 - u * 0.6);
+                    var px = _x + lengthdir_x(rr, ang);
+                    var py = gy - u * 210;
+                    draw_set_alpha(live * 0.5 * (1 - u * 0.4));
+                    draw_set_color(_col);
+                    draw_line_width(prev_x, prev_y, px, py, 5 - u * 3);
+                    prev_x = px;
+                    prev_y = py;
+                }
+                fx_star_shape(prev_x, prev_y, 9, _t * 200, _col, live);
+            }
+            break;
+
+        case 159:
+            // 摘星入梦：元素星屑绕目标旋成一圈梦环（带远近）
+            for (var d = 0; d < 14; d++)
+            {
+                var da = d * 25.7 + _t * 120;
+                var dr = 110 * form;
+                var dz = sin(degtorad(da));
+                fx_star_shape(_x + lengthdir_x(dr, da), _y - 70 + lengthdir_y(dr * 0.4, da),
+                    (4 + (d mod 3) * 2) * fx_depth_k(dz), _t * 160 + d * 30,
+                    _col, live * fx_depth_a(dz));
+            }
+            break;
+
+        case 160:
+            // 星笺：元素印章盖在目标身上，化为护甲纹
+            var sx = _x;
+            var sy = _y - 90;
+            for (var e = 0; e < 6; e++)
+            {
+                var a0 = _t * 40 + e * 60;
+                var a1 = _t * 40 + (e + 1) * 60;
+                draw_set_alpha(live * 0.8 * form);
+                draw_set_color(_col);
+                draw_line_width(sx + lengthdir_x(46 * form, a0), sy + lengthdir_y(46 * form, a0),
+                    sx + lengthdir_x(46 * form, a1), sy + lengthdir_y(46 * form, a1), 2.4);
+            }
+            draw_set_alpha(live * 0.35 * form);
+            draw_set_color(_col);
+            draw_circle(sx, sy, 30 * form, true);
+            fx_star_shape(sx, sy, 14 * form, _t * 120, _col, live * 0.95);
+            break;
+
+        default:
+            // 许下你的明天：元素光带从连携角色流向尘
+            for (var b = 0; b < 10; b++)
+            {
+                var bu = (b / 10) * form;
+                draw_set_alpha(live * 0.6 * (1 - bu * 0.5));
+                draw_set_color(_col);
+                draw_circle(lerp(_x, _x - 260, bu), _y - 70 - sin(bu * pi) * 80,
+                    3 + (b mod 2) * 2, false);
+            }
+            fx_star_shape(_x - 260 * form, _y - 70 - sin(form * pi) * 80, 10, _t * 200, _col, live);
+            break;
     }
 
     gpu_set_blendmode(0);

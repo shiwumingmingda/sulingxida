@@ -3873,10 +3873,8 @@ function card_play_effects(_card, _target, _enemy)
             }
             obj_hand_controller.card_vfx_add("chen_star_descend", descend_to);
 
-            // 连携：带上对方角色的元素点缀
-            if (descend_to != obj_hand_controller.char_2)
-                obj_hand_controller.card_vfx_add(descend_to == obj_hand_controller.char_1
-                    ? "element_ember" : "star_spark", descend_to);
+            // 连携点缀：每回合最多一次，形态按卡牌区分
+            obj_hand_controller.link_accent_play(158, descend_to);
         }
         break;
 
@@ -3895,23 +3893,19 @@ function card_play_effects(_card, _target, _enemy)
             }
             obj_hand_controller.card_vfx_add("chen_star_letter", letter_to);
 
-            // 连携：带上对方角色的元素点缀
-            if (letter_to != obj_hand_controller.char_2)
-                obj_hand_controller.card_vfx_add(letter_to == obj_hand_controller.char_1
-                    ? "element_ember" : "star_spark", letter_to);
+            // 连携点缀：每回合最多一次，形态按卡牌区分
+            obj_hand_controller.link_accent_play(160, letter_to);
         }
         break;
 
         case 161:
             obj_hand_controller.card_vfx_add("chen_tomorrow", obj_hand_controller.char_2);
 
-            // 连携：带上对方角色的元素点缀
+            // 连携点缀：每回合最多一次，形态按卡牌区分
             if (card_combo_condition_met(_card, -1))
             {
                 var tomorrow_link = card_get_owner_instance(obj_hand_controller.combo_previous_card_id);
-                if (instance_exists(tomorrow_link) && tomorrow_link != obj_hand_controller.char_2)
-                    obj_hand_controller.card_vfx_add(tomorrow_link == obj_hand_controller.char_1
-                        ? "element_ember" : "star_spark", tomorrow_link);
+                obj_hand_controller.link_accent_play(161, tomorrow_link);
             }
             break;
 

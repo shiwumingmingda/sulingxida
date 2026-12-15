@@ -10,17 +10,38 @@ if (!variable_global_exists("chinese_font"))
 vfx_particles = [];
 
 // 发射单个粒子的通用函数
-vfx_spawn_particle = function(_x, _y, _vx, _vy, _life, _size, _type, _color, _gravity = 0)
+vfx_spawn_particle = function(_x, _y, _vx, _vy, _life, _size, _type, _color, _gravity = 0, _pri = 1)
 {
-    // 全场粒子总量上限：大型演出叠加时不再无限生成，保证不掉帧
-    if (array_length(vfx_particles) >= 340) return;
+    var total = array_length(vfx_particles);
+
+    if (total >= 340)
+    {
+        // 满了：普通粒子直接放弃；高优先级（命中爆发）可以顶掉一个快消失的低优先级粒子
+        if (_pri < 2) return;
+
+        var replace_index = -1;
+        var replace_life = 999999;
+        for (var pri_i = 0; pri_i < total; pri_i++)
+        {
+            var cand = vfx_particles[pri_i];
+            var cand_pri = variable_struct_exists(cand, "pri") ? cand.pri : 1;
+            if (cand_pri < _pri && cand.life < replace_life)
+            {
+                replace_life = cand.life;
+                replace_index = pri_i;
+            }
+        }
+        if (replace_index < 0) return;
+        array_delete(vfx_particles, replace_index, 1);
+    }
 
     var p = {
         x: _x, y: _y,
         vx: _vx, vy: _vy,
         life: _life, max_life: _life,
         size: _size, type: _type,
-        color: _color, gravity: _gravity
+        color: _color, gravity: _gravity,
+        pri: _pri
     };
     vfx_particles[array_length(vfx_particles)] = p;
 };
@@ -579,6 +600,7 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
     if (_kind == "chen_star_letter") duration = 62;
     if (_kind == "chen_tomorrow") duration = 66;
     if (_kind == "chen_million_wishes") duration = 68;
+    if (_kind == "chen_link_accent") duration = 56;
 
     // 尘的演出整体放慢一倍
     if (string_pos("chen_", _kind) > 0) duration *= 2;
@@ -615,6 +637,17 @@ vfx_blocking_frames = function()
             left = max(left, v.duration - v.timer);
     }
     return left;
+};
+
+// 连携点缀：每回合最多播一次（不要一直播），每张卡的形态不同，颜色取连携角色的元素
+link_accent_last_turn = -1;
+link_accent_play = function(_card_id, _owner)
+{
+    if (!instance_exists(_owner) || _owner == char_2) return;
+    if (link_accent_last_turn == turn_serial) return;
+
+    link_accent_last_turn = turn_serial;
+    card_vfx_add("chen_link_accent", _owner, noone, false, 0, _card_id);
 };
 
 // ============================================================
@@ -1443,9 +1476,8 @@ scry_finish = function()
             add_armor(link_owner, ArmorType.GENERAL, 1 + get_status(link_owner, StatusType.DEXTERITY));
             card_vfx_add("chen_star_gift", link_owner);
 
-            // 连携：带上对方角色的元素点缀
-            if (link_owner != char_2)
-                card_vfx_add(link_owner == char_1 ? "element_ember" : "star_spark", link_owner);
+            // 连携点缀：每回合最多一次，形态按卡牌区分
+            link_accent_play(159, link_owner);
         }
 
         scry_link_bonus = false;

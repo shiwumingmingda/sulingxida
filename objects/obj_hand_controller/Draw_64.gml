@@ -708,11 +708,11 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
 
         if (!chen_self_staged && t > 0.62)
             fx_afterglow_embers(fx.tx, min(fx.ty + 150, room_height - 330), t * 3,
-                12, 200, make_color_rgb(255, 214, 130), alpha * (1 - (t - 0.62) / 0.38) * 0.8);
+                12, 200, chen_theme_color(fx.kind), alpha * (1 - (t - 0.62) / 0.38) * 0.8);
 
-        // 传说卡：额外叠一层金色星辉
+        // 传说卡：按卡牌自己的视觉语言给不同的点缀，不共用同一套装饰
         if (chen_legend_kind(fx.kind))
-            fx_legend_flourish(fx.tx, fx.ty, t * 6, alpha);
+            fx_legend_accent(fx.kind, fx.tx, fx.ty, t * 6, alpha);
     }
 
     switch (fx.kind)
@@ -789,6 +789,7 @@ for (var vfx_draw_index = 0; vfx_draw_index < array_length(card_vfx); vfx_draw_i
         case "chen_star_letter":     fx_chen_star_letter(fx.sx, fx.sy, fx.tx, fx.ty, t, alpha); break;
         case "chen_tomorrow":        fx_chen_tomorrow(fx.tx, fx.ty, t, alpha); break;
         case "chen_million_wishes":  fx_chen_million_wishes(fx.tx, fx.ty, t, alpha); break;
+        case "chen_link_accent":     fx_link_accent(fx.card_id, fx.tx, fx.ty, t, alpha, link_accent_color(fx.target)); break;
 
         // 构筑禁咒：封印结构从脚下逐层刻入空间，像一座正在完成的禁忌仪式。
         case "forbidden_construct":
@@ -5748,22 +5749,22 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
 
         case 144: // 群星因你我而相连：星链把尘与每名友方连在一起
             fx_chen_star_bond(state_x, state_owner.y, state_fx_draw.timer / 60, state_pulse, 0.85);
-            fx_legend_flourish(state_x, state_owner.y, state_fx_draw.timer / 60, 0.4);
+            fx_legend_halo(state_x, state_owner.y, state_fx_draw.timer / 60, 0.45);
             break;
 
         case 147: // 群星回响：同心回声环层层荡开
             fx_chen_echo_rings(state_x, state_owner.y, state_fx_draw.timer / 60, state_pulse, 0.85);
-            fx_legend_flourish(state_x, state_owner.y, state_fx_draw.timer / 60, 0.4);
+            fx_legend_halo(state_x, state_owner.y, state_fx_draw.timer / 60, 0.45);
             break;
 
         case 149: // 此夜无人独行：星穹罩住全队
             fx_chen_night_dome(state_x, state_owner.y, state_fx_draw.timer / 60, state_pulse, 0.85);
-            fx_legend_flourish(state_x, state_owner.y, state_fx_draw.timer / 60, 0.4);
+            fx_legend_halo(state_x, state_owner.y, state_fx_draw.timer / 60, 0.45);
             break;
 
         case 152: // 漫步繁星之畔：脚下的星光栈道
             fx_chen_star_path(state_x, state_owner.y, state_fx_draw.timer / 60, state_pulse, 0.85);
-            fx_legend_flourish(state_x, state_owner.y, state_fx_draw.timer / 60, 0.4);
+            fx_legend_halo(state_x, state_owner.y, state_fx_draw.timer / 60, 0.45);
             break;
 
         case 153: // 许愿星：绕身飞行的许愿星
@@ -5855,8 +5856,9 @@ if (forbidden_storm_active && !vfx_hidden)
 
 // 粒子系统绘制（在 card_vfx 之后）
 // 使用加法混合模式实现真正的发光效果
+// 全屏界面打开时与主体特效一起隐藏，保持"暂停 + 不画"的一致规则
 // ============================================================
-if (array_length(vfx_particles) > 0)
+if (array_length(vfx_particles) > 0 && !vfx_hidden)
 {
     // 先绘制发光类型的粒子（加法混合模式）
     gpu_set_blendmode(1);
