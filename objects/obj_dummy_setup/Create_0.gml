@@ -17,3 +17,5 @@ for (var i = 0; i < 3; i++)
 }
 start_rect = [760, 850, 1120, 930];
 back_rect = [120, 850, 460, 930];
+setup_tip = "";
+setup_tip_timer = 0;
