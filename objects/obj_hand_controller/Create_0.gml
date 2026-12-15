@@ -1051,7 +1051,11 @@ enemy_slot_x = [room_width * 0.64, room_width * 0.84, room_width * 0.84];
 enemy_slot_y = [room_height * 0.55, room_height * 0.40, room_height * 0.70];
 
 // 没经过地图、直接运行战斗房间时，随机一个弱怪遭遇，方便测试
-if (!variable_global_exists("encounter") || is_undefined(global.encounter))
+if (variable_global_exists("dummy_mode") && global.dummy_mode)
+{
+    global.encounter = { start: [], reinf: [] };
+}
+else if (!variable_global_exists("encounter") || is_undefined(global.encounter))
 {
     global.encounter = encounter_generate(0);
 }
@@ -1083,6 +1087,8 @@ else
     for (var ei = 0; ei < array_length(global.encounter.start); ei++)
         enemies[ei] = spawn_enemy(global.encounter.start[ei], ei);
 }
+if (variable_global_exists("dummy_mode") && global.dummy_mode && array_length(enemies) == 0)
+    battle_victory_pending = true;
 
 // 战斗回合数（第几个我方回合）
 battle_round = 1;
