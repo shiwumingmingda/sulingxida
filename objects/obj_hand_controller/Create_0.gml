@@ -1025,7 +1025,7 @@ battle_won = function()
     if (variable_global_exists("dummy_mode") && global.dummy_mode)
     {
         global.dummy_mode = false;
-        room_goto(Room2);
+        room_goto(rm_dummy_setup);
         return;
     }
     party_save_hp();
@@ -1039,7 +1039,7 @@ battle_lost = function()
     if (variable_global_exists("dummy_mode") && global.dummy_mode)
     {
         global.dummy_mode = false;
-        room_goto(Room2);
+        room_goto(rm_dummy_setup);
     }
 };
 
