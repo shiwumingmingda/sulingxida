@@ -2217,7 +2217,8 @@ function fx_chen_star_seal(_x, _y, _t, _a)
     var gy = min(_y + 150, room_height - 330);
 
     var form = clamp(_t / 0.35, 0, 1);
-    var drop = clamp((_t - 0.35) / 0.3, 0, 1);
+    var hit_at = chen_hit_time("chen_star_seal");
+    var drop = clamp((_t - 0.35) / max(hit_at - 0.35, 0.01), 0, 1);
     var drop_e = drop * drop;
     var stamp = clamp((_t - 0.65) / 0.35, 0, 1);
 
@@ -2336,7 +2337,8 @@ function fx_chen_guest_star(_sx, _sy, _tx, _ty, _t, _a, _boost)
 
     var form = clamp(_t / 0.35, 0, 1);
     var collapse = clamp((_t - 0.35) / 0.2, 0, 1);
-    var strike = clamp((_t - 0.55) / 0.3, 0, 1);
+    var strike_at = chen_hit_time("chen_guest_star");
+    var strike = clamp((_t - 0.55) / max(strike_at - 0.55, 0.01), 0, 1);
     var fade = clamp((1 - _t) / 0.15, 0, 1);
     var live = _a * fade;
 
@@ -2433,7 +2435,8 @@ function fx_chen_polar_star(_x, _y, _t, _a)
     var gold = make_color_rgb(255, 222, 150);
     var gy = min(_y + 150, room_height - 330);
 
-    var fall = clamp(_t / 0.28, 0, 1);
+    var fall_at = chen_hit_time("chen_polar_star");
+    var fall = clamp(_t / fall_at, 0, 1);
     var fade = clamp((1 - _t) / 0.25, 0, 1);
     var live = _a * fade;
     var w = 46 * fall;
@@ -2688,7 +2691,8 @@ function fx_chen_star_dots(_sx, _sy, _tx, _ty, _t, _a, _count)
     var n = clamp(_count, 1, 8);
     var light = clamp(_t / 0.4, 0, 1);
     var link = clamp((_t - 0.28) / 0.25, 0, 1);
-    var beam = clamp((_t - 0.5) / 0.25, 0, 1);
+    var beam_at = chen_hit_time("chen_star_dots");
+    var beam = clamp((_t - 0.5) / max(beam_at - 0.5, 0.01), 0, 1);
     var fade = clamp((1 - _t) / 0.2, 0, 1);
     var live = _a * fade;
 
@@ -2782,7 +2786,8 @@ function fx_chen_star_dots(_sx, _sy, _tx, _ty, _t, _a, _count)
     draw_set_color(c_white);
 }
 
-// 星贯：一杆星辉长枪在身前凝成、蓄势后贯穿战场（枪头、护手、枪身、缨穗与碎光）
+// 星贯：一杆星辉长枪在身前凝成、蓄势后贯穿战场
+// 枪头是明确的长枪刃（尖端细长、自枪尖向后逐渐变宽、根部收成枪座），命中体现穿刺而不是圆形光球
 function fx_chen_star_beam(_sx, _sy, _tx, _ty, _t, _a)
 {
     var blue = make_color_rgb(104, 188, 255);
@@ -2808,14 +2813,14 @@ function fx_chen_star_beam(_sx, _sy, _tx, _ty, _t, _a)
     var dist = point_distance(ox, oy, ex, ey);
 
     // 枪身总长（3 费卡：做得很大）
-    var len = 580;
-    var head_len = 180;
-    var head_w = 54;
-    var shaft_w = 15;
+    var len = 600;
+    var head_len = 210;
+    var head_w = 40;
+    var shaft_w = 14;
 
     // 蓄势时枪在身前凝成并后拉，刺出时从身前贯穿到目标身后
     var fly_e = fly * fly * (3 - 2 * fly);
-    var base_d = lerp(-160, dist + 300, fly_e);
+    var base_d = lerp(-160, dist + 320, fly_e);
     var bx = ox + lengthdir_x(base_d, dir);
     var by = oy + lengthdir_y(base_d, dir);
     var spear_a = live * charge;
@@ -2850,7 +2855,7 @@ function fx_chen_star_beam(_sx, _sy, _tx, _ty, _t, _a)
     // ---- 枪身柔光 ----
     draw_set_alpha(spear_a * 0.16);
     draw_set_color(deep);
-    draw_line_width(bx, by, tip_x, tip_y, 52);
+    draw_line_width(bx, by, tip_x, tip_y, 48);
 
     // ---- 缨穗：枪尾三条飘带 ----
     for (var rb = 0; rb < 3; rb++)
@@ -2872,7 +2877,7 @@ function fx_chen_star_beam(_sx, _sy, _tx, _ty, _t, _a)
         }
     }
 
-    // ---- 枪身：三层 + 凹槽 + 节环 ----
+    // ---- 枪杆：三层 + 凹槽 + 节环 ----
     var shaft_end_x = bx + lengthdir_x(len - head_len, dir);
     var shaft_end_y = by + lengthdir_y(len - head_len, dir);
     draw_set_alpha(spear_a * 0.3);
@@ -2905,25 +2910,21 @@ function fx_chen_star_beam(_sx, _sy, _tx, _ty, _t, _a)
             gx + lengthdir_x(shaft_w * 0.85, perp), gy2 + lengthdir_y(shaft_w * 0.85, perp), 2.4);
     }
 
-    // ---- 护手：枪头根部的翼状装饰 ----
-    for (var wg = 0; wg < 2; wg++)
+    // ---- 枪座：枪杆与枪头之间的连接环 ----
+    for (var sk = 0; sk < 3; sk++)
     {
-        var sgn = (wg == 0) ? -1 : 1;
-        var wx1 = shaft_end_x + lengthdir_x(shaft_w * 1.2, perp * sgn);
-        var wy1 = shaft_end_y + lengthdir_y(shaft_w * 1.2, perp * sgn);
-        var wx2 = shaft_end_x + lengthdir_x(head_w * 0.8, perp * sgn) - lengthdir_x(30, dir);
-        var wy2 = shaft_end_y + lengthdir_y(head_w * 0.8, perp * sgn) - lengthdir_y(30, dir);
-        draw_set_alpha(spear_a * 0.85);
-        draw_set_color(gold);
-        draw_triangle(wx1, wy1, wx2, wy2,
-            shaft_end_x + lengthdir_x(20, dir), shaft_end_y + lengthdir_y(20, dir), false);
+        var sk_d = -6 + sk * 9;
+        var sk_x = shaft_end_x + lengthdir_x(sk_d, dir);
+        var sk_y = shaft_end_y + lengthdir_y(sk_d, dir);
+        var sk_w = shaft_w * (1.5 - sk * 0.25);
+        draw_set_alpha(spear_a * 0.9);
+        draw_set_color((sk == 1) ? pale : gold);
+        draw_line_width(sk_x - lengthdir_x(sk_w, perp), sk_y - lengthdir_y(sk_w, perp),
+            sk_x + lengthdir_x(sk_w, perp), sk_y + lengthdir_y(sk_w, perp), 3);
     }
-    draw_set_alpha(spear_a * 0.9);
-    draw_set_color(gold2);
-    draw_circle(shaft_end_x, shaft_end_y, 10, false);
 
-    // ---- 枪头：柳叶形，中脊 + 星纹 ----
-    var hsteps = 14;
+    // ---- 枪头：长枪刃。尖端细长，自枪尖向后逐渐变宽，根部收成枪座；两侧切面明暗不同 ----
+    var hsteps = 18;
     for (var hs = 0; hs < hsteps; hs++)
     {
         var u0 = hs / hsteps;
@@ -2932,8 +2933,10 @@ function fx_chen_star_beam(_sx, _sy, _tx, _ty, _t, _a)
         var c0y = shaft_end_y + lengthdir_y(head_len * u0, dir);
         var c1x = shaft_end_x + lengthdir_x(head_len * u1, dir);
         var c1y = shaft_end_y + lengthdir_y(head_len * u1, dir);
-        var w0 = head_w * power(max(sin(u0 * pi), 0), 0.7) * (1 - 0.25 * u0);
-        var w1 = head_w * power(max(sin(u1 * pi), 0), 0.7) * (1 - 0.25 * u1);
+
+        // 宽度：根部 0.5 → 0.25 处最宽 → 尖端收成 0（尖锐）
+        var w0 = head_w * ((u0 < 0.25) ? lerp(0.5, 1.0, u0 / 0.25) : power(max(1 - (u0 - 0.25) / 0.75, 0), 0.9));
+        var w1 = head_w * ((u1 < 0.25) ? lerp(0.5, 1.0, u1 / 0.25) : power(max(1 - (u1 - 0.25) / 0.75, 0), 0.9));
 
         for (var sgn2 = -1; sgn2 <= 1; sgn2 += 2)
         {
@@ -2942,28 +2945,31 @@ function fx_chen_star_beam(_sx, _sy, _tx, _ty, _t, _a)
             var e1x = c1x + lengthdir_x(w1, perp * sgn2);
             var e1y = c1y + lengthdir_y(w1, perp * sgn2);
 
-            draw_set_alpha(spear_a * 0.85);
-            draw_set_color((sgn2 < 0) ? gold2 : pale);
+            draw_set_alpha(spear_a * (sgn2 < 0 ? 0.9 : 0.6));
+            draw_set_color((sgn2 < 0) ? gold2 : gold);
             draw_triangle(c0x, c0y, e0x, e0y, e1x, e1y, false);
             draw_triangle(c0x, c0y, e1x, e1y, c1x, c1y, false);
         }
     }
 
+    // 中脊与枪尖高光
     draw_set_alpha(spear_a * 0.95);
     draw_set_color(c_white);
-    draw_line_width(shaft_end_x, shaft_end_y, tip_x, tip_y, 2.6);
+    draw_line_width(shaft_end_x, shaft_end_y, tip_x, tip_y, 2.2);
+    draw_line_width(tip_x - lengthdir_x(46, dir), tip_y - lengthdir_y(46, dir), tip_x, tip_y, 3.4);
 
-    var em_x = shaft_end_x + lengthdir_x(head_len * 0.42, dir);
-    var em_y = shaft_end_y + lengthdir_y(head_len * 0.42, dir);
-    fx_star_shape(em_x, em_y, head_w * 0.55, _t * 90, c_white, spear_a);
+    // 枪刃上的星纹
+    var em_x = shaft_end_x + lengthdir_x(head_len * 0.3, dir);
+    var em_y = shaft_end_y + lengthdir_y(head_len * 0.3, dir);
+    fx_star_shape(em_x, em_y, head_w * 0.45, _t * 90, c_white, spear_a);
 
     // ---- 枪尖划出的碎光 ----
     for (var sh = 0; sh < 10; sh++)
     {
         var su = frac(_t * 2.4 + sh * 0.137);
         var sd = 40 + su * 320;
-        var sx2 = tip_x - lengthdir_x(sd, dir) + lengthdir_x(sin(sh * 2.3 + _t * 12) * 34, perp);
-        var sy2 = tip_y - lengthdir_y(sd, dir) + lengthdir_y(sin(sh * 2.3 + _t * 12) * 34, perp);
+        var sx2 = tip_x - lengthdir_x(sd, dir) + lengthdir_x(sin(sh * 2.3 + _t * 12) * 30, perp);
+        var sy2 = tip_y - lengthdir_y(sd, dir) + lengthdir_y(sin(sh * 2.3 + _t * 12) * 30, perp);
         fx_star_shape(sx2, sy2, 5 + (sh mod 3) * 3, _t * 200 + sh * 40,
             (sh mod 2 == 0) ? gold : make_color_rgb(255, 246, 200), spear_a * 0.85 * (1 - su));
     }
@@ -2979,7 +2985,7 @@ function fx_chen_star_beam(_sx, _sy, _tx, _ty, _t, _a)
         draw_line_width(ox, oy, ex, ey, 4);
     }
 
-    // ---- 命中：星芒、冲击环、地面灼痕 ----
+    // ---- 命中：沿枪的方向拉出贯穿光带（穿刺感），地面留下灼痕 ----
     if (after > 0)
     {
         var al = 1 - after;
@@ -2991,9 +2997,19 @@ function fx_chen_star_beam(_sx, _sy, _tx, _ty, _t, _a)
         draw_set_color(pale);
         draw_line_width(_tx - 170 * al, gy, _tx + 170 * al, gy, 2.6);
 
-        draw_set_alpha(live * al * 0.5);
+        // 贯穿光带：沿枪的方向前后延伸，而不是圆形光球
+        draw_set_alpha(live * al * 0.35);
+        draw_set_color(blue);
+        draw_line_width(_tx - lengthdir_x(240 * al, dir), _ty - 20 - lengthdir_y(240 * al, dir),
+            _tx + lengthdir_x(300 * al, dir), _ty - 20 + lengthdir_y(300 * al, dir), 18);
+        draw_set_alpha(live * al * 0.6);
         draw_set_color(pale);
-        draw_circle(_tx, _ty - 20, 80 * (1 - after) + 10, false);
+        draw_line_width(_tx - lengthdir_x(190 * al, dir), _ty - 20 - lengthdir_y(190 * al, dir),
+            _tx + lengthdir_x(250 * al, dir), _ty - 20 + lengthdir_y(250 * al, dir), 7);
+        draw_set_alpha(live * al * 0.95);
+        draw_set_color(c_white);
+        draw_line_width(_tx - lengthdir_x(140 * al, dir), _ty - 20 - lengthdir_y(140 * al, dir),
+            _tx + lengthdir_x(200 * al, dir), _ty - 20 + lengthdir_y(200 * al, dir), 2.6);
 
         // 余韵：贯穿后的地面上升起缓慢冷却的余烬
         fx_afterglow_embers(_tx, gy, _t, 18, 320, gold, live * (1 - after * 0.5));
@@ -3005,7 +3021,6 @@ function fx_chen_star_beam(_sx, _sy, _tx, _ty, _t, _a)
     {
         var al2 = 1 - after;
         fx_ring(_tx, gy, 60 + after * 200, (60 + after * 200) * 0.28, blue, live * al2 * 0.8, 3);
-        fx_rays(_tx, _ty - 20, 12, 14, 80 + after * 130, _t * 160, pale, live * al2 * 0.85, 2.6);
         fx_sparks(_tx, _ty - 20, 20, 2.7, after, 20, 170, blue, pale, live, 3.6);
     }
 
@@ -3244,7 +3259,8 @@ function fx_chen_moon_pull(_tx, _ty, _t, _a)
 
     var form = clamp(_t / 0.25, 0, 1);
     var pull = clamp((_t - 0.2) / 0.35, 0, 1);
-    var slash = clamp((_t - 0.55) / 0.3, 0, 1);
+    var slash_at = chen_hit_time("chen_moon_pull");
+    var slash = clamp((_t - slash_at) / (1 - slash_at), 0, 1);
     var fade = clamp((1 - _t) / 0.15, 0, 1);
     var live = _a * fade;
 
@@ -4291,6 +4307,17 @@ function fx_chen_star_rain(_tx, _ty, _t, _a, _kill)
         {
             var ip = clamp((_t - delay - 0.34) / 0.25, 0, 1);
             if (ip >= 1) continue;
+            // 每颗星独立的命中粒子（由演出函数自己发射，保证与主体同步）
+            if (ip < 0.035 && instance_exists(obj_hand_controller))
+            {
+                for (var hp = 0; hp < 5; hp++)
+                {
+                    var ha = random(360);
+                    obj_hand_controller.vfx_spawn_particle(ex, ey - 4,
+                        lengthdir_x(random_range(1, 3.2), ha), lengthdir_y(random_range(1, 3.2), ha) - 1,
+                        random_range(12, 20), random_range(2, 4), "glow", make_color_rgb(255, 222, 150), -0.02, 2);
+                }
+            }
 
             gpu_set_blendmode(1);
             draw_set_alpha(_a * (1 - ip) * 0.45);
@@ -4327,6 +4354,19 @@ function fx_chen_star_rain(_tx, _ty, _t, _a, _kill)
         }
     }
 
+    // 最后一颗星命中后的整体余韵
+    var last_hit = 13 * 0.045 + 0.34;
+    if (_t > last_hit)
+    {
+        var lp = clamp((_t - last_hit) / max(1 - last_hit, 0.01), 0, 1);
+        gpu_set_blendmode(1);
+        draw_set_alpha(_a * (1 - lp) * 0.4);
+        draw_set_color(pale);
+        draw_ellipse(_tx - 90 - lp * 150, gy - 24 - lp * 20, _tx + 90 + lp * 150, gy + 28 + lp * 24, true);
+        gpu_set_blendmode(0);
+        fx_afterglow_embers(_tx, gy, _t, 16, 300, gold, _a * (1 - lp * 0.5));
+    }
+    
     draw_set_alpha(1);
     draw_set_color(c_white);
 }
@@ -4601,7 +4641,8 @@ function fx_chen_dipper_strike(_sx, _sy, _tx, _ty, _t, _a)
 
     var form = clamp(_t / 0.3, 0, 1);
     var fire = clamp((_t - 0.3) / 0.2, 0, 1);
-    var hit = clamp((_t - 0.5) / 0.35, 0, 1);
+    var hit_at = chen_hit_time("chen_dipper_strike");
+    var hit = clamp((_t - hit_at) / (1 - hit_at), 0, 1);
     var fade = clamp((1 - _t) / 0.2, 0, 1);
     var live = _a * fade;
 
@@ -4977,7 +5018,8 @@ function fx_chen_bow(_sx, _sy, _tx, _ty, _t, _a)
     var form = clamp(_t / 0.25, 0, 1);
     var draw_back = clamp((_t - 0.2) / 0.2, 0, 1);
     var fly = clamp((_t - 0.42) / 0.18, 0, 1);
-    var hit = clamp((_t - 0.6) / 0.3, 0, 1);
+    var hit_at = chen_hit_time("chen_bow");
+    var hit = clamp((_t - hit_at) / (1 - hit_at), 0, 1);
     var fade = clamp((1 - _t) / 0.2, 0, 1);
     var live = _a * fade;
 
@@ -5415,7 +5457,8 @@ function fx_chen_star_needle(_tx, _ty, _t, _a)
 
     var fly = clamp(_t / 0.4, 0, 1);
     var fly_e = fly * fly;
-    var hit = clamp((_t - 0.4) / 0.6, 0, 1);
+    var hit_at = chen_hit_time("chen_star_needle");
+    var hit = clamp((_t - hit_at) / (1 - hit_at), 0, 1);
     var fade = clamp((1 - _t) / 0.2, 0, 1);
     var live = _a * fade;
 
@@ -5471,7 +5514,8 @@ function fx_chen_white_tiger(_sx, _sy, _tx, _ty, _t, _a)
 
     var form = clamp(_t / 0.35, 0, 1);
     var claw = clamp((_t - 0.4) / 0.3, 0, 1);
-    var after = clamp((_t - 0.7) / 0.3, 0, 1);
+    var after_at = chen_hit_time("chen_white_tiger");
+    var after = clamp((_t - after_at) / (1 - after_at), 0, 1);
     var fade = clamp((1 - _t) / 0.15, 0, 1);
     var live = _a * fade;
 
@@ -5642,7 +5686,8 @@ function fx_chen_star_extinguish(_tx, _ty, _t, _a)
     var gold2 = make_color_rgb(255, 246, 200);
 
     var form = clamp(_t / 0.25, 0, 1);
-    var choke = clamp((_t - 0.25) / 0.4, 0, 1);
+    var choke_at = chen_hit_time("chen_star_extinguish");
+    var choke = clamp((_t - 0.25) / max(choke_at - 0.25, 0.01), 0, 1);
     var fade = clamp((1 - _t) / 0.2, 0, 1);
     var live = _a * fade;
     var cy = _ty - 190;
@@ -5848,7 +5893,8 @@ function fx_chen_judge_eye(_tx, _ty, _t, _a)
 
     var open = clamp(_t / 0.35, 0, 1);
     var open_e = open * open * (3 - 2 * open);
-    var judge = clamp((_t - 0.4) / 0.3, 0, 1);
+    var judge_at = chen_hit_time("chen_judge_eye");
+    var judge = clamp((_t - 0.4) / max(judge_at - 0.4, 0.01), 0, 1);
     var fade = clamp((1 - _t) / 0.2, 0, 1);
     var live = _a * fade;
     var ey = _ty - 200;
@@ -6347,7 +6393,8 @@ function fx_chen_supernova(_sx, _sy, _tx, _ty, _t, _a)
     var gold2 = make_color_rgb(255, 246, 200);
 
     var collapse = clamp(_t / 0.3, 0, 1);
-    var boom = clamp((_t - 0.3) / 0.3, 0, 1);
+    var boom_at = chen_hit_time("chen_supernova");
+    var boom = clamp((_t - boom_at) / 0.3, 0, 1);
     var freeze = clamp((_t - 0.55) / 0.45, 0, 1);
     var fade = clamp((1 - _t) / 0.15, 0, 1);
     var live = _a * fade;
@@ -6759,7 +6806,8 @@ function fx_chen_voyage(_x, _y, _t, _a)
     draw_set_color(c_white);
 }
 
-// 此夜无人独行（常驻）：一片星穹罩住全队，受击时星穹落下一层护甲光幕
+// 此夜无人独行（常驻）：每名友方头顶悬一盏守夜灯，灯与灯之间连着细线；
+// 受击时那盏灯亮起并落下一片护甲。体量小、不遮挡后场角色，也不再用通用光环/星轨
 function fx_chen_night_dome(_x, _y, _time, _pulse, _a)
 {
     var blue = make_color_rgb(110, 196, 255);
@@ -6768,70 +6816,80 @@ function fx_chen_night_dome(_x, _y, _time, _pulse, _a)
     var gold2 = make_color_rgb(255, 246, 200);
 
     var breathe = 0.5 + 0.5 * sin(_time * 1.0);
-    var live = _a * (0.7 + breathe * 0.2 + _pulse * 0.5);
+    var live = _a * (0.75 + breathe * 0.2 + _pulse * 0.5);
 
-    var left = _x - 200;
-    var right = _x + 200;
-    var top = _y - 330;
-
+    // 队伍成员
+    var members = [];
     if (instance_exists(obj_hand_controller))
     {
-        var lo = 99999;
-        var hi = -99999;
         for (var i = 0; i < array_length(obj_hand_controller.party_insts); i++)
         {
             var ally = obj_hand_controller.party_insts[i];
-            if (!instance_exists(ally) || !char_is_alive(ally)) continue;
-            lo = min(lo, ally.x);
-            hi = max(hi, ally.x);
-        }
-        if (lo < hi)
-        {
-            left = lo - 110;
-            right = hi + 110;
+            if (instance_exists(ally) && char_is_alive(ally)) members[array_length(members)] = ally;
         }
     }
 
     gpu_set_blendmode(1);
 
-    // 穹顶弧线：三层
-    for (var r = 0; r < 3; r++)
+    // ---- 灯与灯之间的细线 ----
+    var prev_lx = 0;
+    var prev_ly = 0;
+    for (var m = 0; m < array_length(members); m++)
     {
-        var prev_x = left;
-        var prev_y = top + 120 + r * 26;
-        for (var s = 1; s <= 24; s++)
+        var mem = members[m];
+        if (!instance_exists(mem)) continue;
+
+        var lx = mem.x;
+        var ly = mem.y - 210 + sin(_time * 1.3 + m * 1.7) * 5;
+        if (m > 0)
         {
-            var u = s / 24;
-            var px = left + u * (right - left);
-            var py = top + 120 + r * 26 - sin(u * pi) * (90 - r * 18);
-            draw_set_alpha(live * (0.5 - r * 0.12));
-            draw_set_color((r == 1) ? pale : blue);
-            draw_line_width(prev_x, prev_y, px, py, 2.2 - r * 0.4);
-            prev_x = px;
-            prev_y = py;
+            draw_set_alpha(live * 0.22);
+            draw_set_color(blue);
+            draw_line_width(prev_lx, prev_ly, lx, ly, 1.4);
         }
+        prev_lx = lx;
+        prev_ly = ly;
     }
 
-    // 穹顶上的星
-    for (var st = 0; st < 14; st++)
+    // ---- 每盏守夜灯：小灯罩 + 提梁 + 灯芯星 + 微弱光晕 ----
+    for (var m2 = 0; m2 < array_length(members); m2++)
     {
-        var su = (st + 0.5) / 14;
-        var sx = left + su * (right - left);
-        var sy = top + 110 - sin(su * pi) * 84 + (st mod 3) * 14;
-        var tw = 0.5 + 0.5 * abs(sin(_time * 2 + st * 1.7));
-        fx_star_shape(sx, sy, 4 + tw * 4, _time * 30 + st * 20, (st mod 3 == 0) ? gold : gold2, live * (0.6 + 0.4 * tw));
-    }
+        var mem2 = members[m2];
+        if (!instance_exists(mem2)) continue;
 
-    // 触发时落下的护甲光幕
-    if (_pulse > 0)
-    {
-        for (var p = 0; p < 10; p++)
+        var lx2 = mem2.x;
+        var ly2 = mem2.y - 210 + sin(_time * 1.3 + m2 * 1.7) * 5;
+        var flare = (m2 == 0) ? _pulse : _pulse * 0.4;
+
+        // 灯罩：上窄下宽的小梯形
+        draw_set_alpha(live * 0.35);
+        draw_set_color(blue);
+        draw_line_width(lx2 - 9, ly2 - 12, lx2 - 6, ly2 + 10, 2);
+        draw_line_width(lx2 + 9, ly2 - 12, lx2 + 6, ly2 + 10, 2);
+        draw_line_width(lx2 - 9, ly2 - 12, lx2 + 9, ly2 - 12, 2);
+        draw_line_width(lx2 - 6, ly2 + 10, lx2 + 6, ly2 + 10, 2);
+
+        // 提梁
+        draw_set_alpha(live * 0.3);
+        draw_set_color(pale);
+        draw_line_width(lx2, ly2 - 12, lx2, ly2 - 22, 1.4);
+
+        // 灯芯星
+        fx_star_shape(lx2, ly2, 7 + flare * 7, _time * 60 + m2 * 40, gold, live * 0.95);
+        fx_star_shape(lx2, ly2, 3.5 + flare * 3.5, _time * 60 + m2 * 40, gold2, live);
+
+        // 光晕
+        draw_set_alpha(live * (0.12 + flare * 0.3));
+        draw_set_color(gold);
+        draw_circle(lx2, ly2, 16 + flare * 14, false);
+
+        // 受击时落下的护甲片
+        if (flare > 0)
         {
-            var pu = p / 9;
-            var px2 = left + pu * (right - left);
-            draw_set_alpha(live * _pulse * 0.35);
+            draw_set_alpha(live * flare * 0.5);
             draw_set_color(pale);
-            draw_line_width(px2, top + 40, px2, top + 260, 3);
+            draw_line_width(lx2 - 22, ly2 + 34, lx2 + 22, ly2 + 34, 2);
+            draw_line_width(lx2 - 16, ly2 + 42, lx2 + 16, ly2 + 42, 1.6);
         }
     }
 
@@ -7015,10 +7073,11 @@ function fx_chen_galaxy(_x, _y, _t, _a)
     draw_set_color(c_white);
 }
 
-// 漫步繁星之畔（常驻）：脚下铺开一条通向远方的星光栈道
+// 漫步繁星之畔（常驻）：角色身周是一片疏密有致的星空，而不是一条铺好的路
 function fx_chen_star_path(_x, _y, _time, _pulse, _a)
 {
     var blue = make_color_rgb(110, 196, 255);
+    var deep = make_color_rgb(58, 110, 200);
     var pale = make_color_rgb(238, 250, 255);
     var gold = make_color_rgb(255, 214, 130);
     var gold2 = make_color_rgb(255, 246, 200);
@@ -7029,58 +7088,60 @@ function fx_chen_star_path(_x, _y, _time, _pulse, _a)
 
     gpu_set_blendmode(1);
 
-    // 栈道：向远处收窄的透视光带
-    var far_x = _x + 320;
-    var far_y = gy - 150;
-    var prev_l_x = _x - 70;
-    var prev_l_y = gy;
-    var prev_r_x = _x + 70;
-    var prev_r_y = gy;
-
-    for (var s = 1; s <= 16; s++)
+    // ---- 星云：几团缓慢漂移的柔光，制造纵深 ----
+    for (var n = 0; n < 5; n++)
     {
-        var u = s / 16;
-        var cxp = lerp(_x, far_x, u);
-        var cyp = lerp(gy, far_y, u);
-        var hw = lerp(70, 16, u);
-        var lx = cxp - hw;
-        var rx = cxp + hw;
+        var nu = frac(n * 0.21 + _time * 0.02);
+        var nx = _x - 260 + nu * 520 + sin(_time * 0.3 + n * 1.7) * 24;
+        var ny = gy - 40 - frac(n * 0.37) * 150 + cos(_time * 0.25 + n) * 14;
+        var nr = 70 + (n mod 3) * 40;
 
-        draw_set_alpha(live * (0.5 - u * 0.3));
-        draw_set_color((s mod 2 == 0) ? pale : blue);
-        draw_line_width(lx, cyp, rx, cyp, 2 - u);
-
-        draw_set_alpha(live * 0.6);
-        draw_set_color(blue);
-        draw_line_width(prev_l_x, prev_l_y, lx, cyp, 1.8);
-        draw_line_width(prev_r_x, prev_r_y, rx, cyp, 1.8);
-
-        prev_l_x = lx;
-        prev_l_y = cyp;
-        prev_r_x = rx;
-        prev_r_y = cyp;
+        draw_set_alpha(live * 0.05);
+        draw_set_color((n mod 2 == 0) ? blue : deep);
+        draw_circle(nx, ny, nr, false);
+        draw_set_alpha(live * 0.035);
+        draw_circle(nx, ny, nr * 1.7, false);
     }
 
-    // 栈道两侧的星
-    for (var st = 0; st < 12; st++)
+    // ---- 星点：远处更密更小，近处更疏更大；各自闪烁并缓慢漂移 ----
+    for (var s = 0; s < 34; s++)
     {
-        var su = frac(st * 0.083 + _time * 0.12);
-        var cxp2 = lerp(_x, far_x, su);
-        var cyp2 = lerp(gy, far_y, su);
-        var hw2 = lerp(70, 16, su);
-        var side = (st mod 2 == 0) ? -1 : 1;
-        var tw = 0.5 + 0.5 * abs(sin(_time * 2.4 + st * 1.9));
-        fx_star_shape(cxp2 + side * (hw2 + 14), cyp2 - 6, (4 + tw * 4) * (1 - su * 0.5),
-            _time * 40 + st * 20, (st mod 3 == 0) ? gold : gold2, live * (0.6 + 0.4 * tw) * (1 - su * 0.5));
+        var sdepth = frac(s * 0.613);              // 0 近 ~ 1 远
+        var sx = _x + (frac(s * 0.371) - 0.5) * lerp(560, 760, sdepth);
+        var sy = gy + 30 - sdepth * 230 + (frac(s * 0.137) - 0.5) * 60;
+        var drift_x = sin(_time * (0.25 + sdepth * 0.2) + s * 1.3) * (6 + sdepth * 10);
+        var drift_y = cos(_time * (0.2 + sdepth * 0.15) + s * 2.1) * (4 + sdepth * 8);
+        var tw = 0.45 + 0.55 * abs(sin(_time * (1.2 + sdepth) + s * 1.9));
+        var size = lerp(7.5, 3.2, sdepth) * (0.7 + 0.5 * tw);
+
+        fx_star_shape(sx + drift_x, sy + drift_y, size, _time * 20 + s * 20,
+            (s mod 4 == 0) ? gold : gold2, live * (0.45 + 0.5 * tw) * lerp(1.0, 0.6, sdepth));
     }
 
-    // 触发时栈道亮起
+    // ---- 偶有星屑横向飘过（方向各不相同） ----
+    for (var d = 0; d < 8; d++)
+    {
+        var du = frac(_time * 0.18 + d * 0.125);
+        var ddir = (d mod 2 == 0) ? 1 : -1;
+        var dx = _x + ddir * (-260 + du * 520);
+        var dy = gy - 30 - frac(d * 0.43) * 190 + sin(du * 6 + d) * 16;
+
+        draw_set_alpha(live * 0.5 * sin(du * pi));
+        draw_set_color(pale);
+        draw_line_width(dx, dy, dx - ddir * 16, dy - 3, 1.6);
+    }
+
+    // ---- 触发时：整片星空亮一下 ----
     if (_pulse > 0)
     {
-        draw_set_alpha(live * _pulse * 0.4);
-        draw_set_color(pale);
-        draw_line_width(_x - 70, gy, far_x - 16, far_y, 10);
-        draw_line_width(_x + 70, gy, far_x + 16, far_y, 10);
+        for (var p = 0; p < 10; p++)
+        {
+            var pa = _time * 0.6 + p * 0.628;
+            var pr = 60 + (p mod 3) * 50;
+            draw_set_alpha(live * _pulse * 0.5);
+            draw_set_color(gold2);
+            draw_circle(_x + lengthdir_x(pr, pa), gy - 90 + lengthdir_y(pr * 0.4, pa), 2.4, false);
+        }
     }
 
     gpu_set_blendmode(0);
@@ -7923,16 +7984,16 @@ function chen_hit_time(_kind)
         case "chen_star_beam":      return 0.55;   // 星枪贯穿完成
         case "chen_star_needle":    return 0.40;   // 星针钉入
         case "chen_supernova":      return 0.30;   // 坍缩结束、开始爆发
-        case "chen_white_tiger":    return 0.62;   // 三道爪痕撕完
-        case "chen_dipper_strike":  return 0.55;   // 光枪命中
-        case "chen_bow":            return 0.62;   // 光矢命中
+        case "chen_white_tiger":    return 0.70;   // 三道爪痕撕完
+        case "chen_dipper_strike":  return 0.50;   // 光枪命中
+        case "chen_bow":            return 0.60;   // 光矢命中
         case "chen_judge_eye":      return 0.70;   // 裁决光束落地
-        case "chen_star_extinguish": return 0.60;  // 星被掐灭
-        case "chen_polar_star":     return 0.24;   // 光柱落下
-        case "chen_guest_star":     return 0.80;   // 新星光丝落地
-        case "chen_star_seal":      return 0.66;   // 印记压下
-        case "chen_moon_pull":      return 0.58;   // 月牙斩命中
-        case "chen_star_dots":      return 0.76;   // 光束命中
+        case "chen_star_extinguish": return 0.65;  // 星被掐灭
+        case "chen_polar_star":     return 0.28;   // 光柱落下
+        case "chen_guest_star":     return 0.85;   // 新星光丝落地
+        case "chen_star_seal":      return 0.65;   // 印记压下
+        case "chen_moon_pull":      return 0.60;   // 月牙斩命中
+        case "chen_star_dots":      return 0.75;   // 光束命中
     }
     return -1;
 }
@@ -8096,15 +8157,16 @@ function fx_legend_accent(_kind, _x, _y, _time, _a)
             break;
 
         default:
-            // 其余传说卡：只给一圈轻量金环，不抢主体
-            for (var k = 0; k < 12; k++)
+            // 没有专属点缀的传说卡：只给几颗按主题色缓慢漂移的星，不套金色光环
+            for (var k = 0; k < 8; k++)
             {
-                var a0 = _time * 30 + k * 30;
-                var a1 = a0 + 18;
-                draw_set_alpha(_a * 0.4);
-                draw_set_color(gold);
-                draw_line_width(_x + lengthdir_x(110, a0), _y - 70 + lengthdir_y(46, a0),
-                    _x + lengthdir_x(110, a1), _y - 70 + lengthdir_y(46, a1), 2);
+                var ks = frac(k * 0.137 + _time * 0.12);
+                var ka = k * 45 + _time * 25;
+                var kr = 90 + (k mod 3) * 30;
+                var kdz = sin(degtorad(ka));
+                fx_star_shape(_x + lengthdir_x(kr, ka), _y - 70 + lengthdir_y(kr * 0.42, ka),
+                    (4 + (k mod 3) * 2) * fx_depth_k(kdz), _time * 60 + k * 30,
+                    chen_theme_color(_kind), _a * fx_depth_a(kdz) * (0.5 + 0.5 * ks));
             }
             break;
     }
@@ -8235,6 +8297,131 @@ function fx_link_accent(_card_id, _x, _y, _t, _a, _col)
                     3 + (b mod 2) * 2, false);
             }
             fx_star_shape(_x - 260 * form, _y - 70 - sin(form * pi) * 80, 10, _t * 200, _col, live);
+            break;
+    }
+
+    gpu_set_blendmode(0);
+
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+}
+
+// ============================================================
+// 状态动态层：给每种状态持续的运动，避免状态看起来像静态贴图
+//   1 防御：表面流光 + 间歇光泽   2 强化：能量聚集 + 周期性亮起
+//   3 星辰：星点缓慢移动、远近闪烁   4 寒冷：冰晶生长 + 霜雾扩散
+//   5 火焰：火苗跳动             6 风：不规则气流 + 轻盈粒子
+// ============================================================
+function fx_state_ambient(_card_id, _x, _y, _time, _pulse, _a, _col)
+{
+    var kind = 2;
+
+    switch (_card_id)
+    {
+        case 23: kind = 5; break;                                   // 星火与燎原
+        case 44: kind = 6; break;                                   // 风息庭
+        case 57: case 123: case 149: kind = 1; break;               // 友谊、星幕、此夜无人独行
+        case 7: case 120: case 144: case 147: case 152: case 153: case 155: kind = 3; break;
+        default: kind = 2; break;
+    }
+
+    var live = _a * (0.75 + _pulse * 0.4);
+    var cy = _y - 60;
+
+    gpu_set_blendmode(1);
+
+    switch (kind)
+    {
+        case 1:
+            // 防御：表面流光 + 间歇光泽
+            for (var g = 0; g < 2; g++)
+            {
+                var gu = frac(_time * 0.25 + g * 0.5);
+                var ga = -60 + gu * 120;
+                draw_set_alpha(live * 0.35 * sin(gu * pi));
+                draw_set_color(_col);
+                draw_line_width(_x + lengthdir_x(46, ga), cy + lengthdir_y(60, ga),
+                    _x + lengthdir_x(46, ga + 14), cy + lengthdir_y(60, ga + 14), 3);
+            }
+            draw_set_alpha(live * 0.12 * (0.5 + 0.5 * sin(_time * 1.6)));
+            draw_set_color(_col);
+            draw_ellipse(_x - 50, cy - 62, _x + 50, cy + 62, true);
+            break;
+
+        case 2:
+            // 强化：能量逐渐聚集 + 周期性亮起
+            for (var m = 0; m < 8; m++)
+            {
+                var mu = frac(_time * 0.3 + m * 0.125);
+                var ma = m * 45 + _time * 30;
+                var mr = 90 * (1 - mu);
+                draw_set_alpha(live * 0.5 * sin(mu * pi));
+                draw_set_color(_col);
+                draw_circle(_x + lengthdir_x(mr, ma), cy + lengthdir_y(mr * 0.6, ma),
+                    2 + (m mod 2), false);
+            }
+            draw_set_alpha(live * 0.16 * power(abs(sin(_time * 0.9)), 3));
+            draw_set_color(_col);
+            draw_circle(_x, cy, 54, true);
+            break;
+
+        case 3:
+            // 星辰：星点缓慢移动、远近闪烁
+            for (var s = 0; s < 10; s++)
+            {
+                var sdz = sin(degtorad(s * 36 + _time * 20));
+                var sa = s * 36 + _time * 14;
+                var sr = 70 + (s mod 3) * 26;
+                var tw = 0.4 + 0.6 * abs(sin(_time * (1.0 + (s mod 4) * 0.4) + s * 1.9));
+                fx_star_shape(_x + lengthdir_x(sr, sa), cy + lengthdir_y(sr * 0.5, sa),
+                    (3.5 + (s mod 3) * 2) * fx_depth_k(sdz), _time * 25 + s * 20,
+                    _col, live * tw * fx_depth_a(sdz) * 0.9);
+            }
+            break;
+
+        case 4:
+            // 寒冷：冰晶生长 + 霜雾扩散
+            for (var c = 0; c < 6; c++)
+            {
+                var cu = frac(_time * 0.22 + c * 0.167);
+                var ca = c * 60 + 20;
+                var cr = 44 + (c mod 2) * 18;
+                var icx = _x + lengthdir_x(cr, ca);
+                var icy = cy + lengthdir_y(cr * 0.7, ca);
+                draw_set_alpha(live * 0.55 * sin(cu * pi));
+                draw_set_color(make_color_rgb(210, 240, 255));
+                draw_line_width(icx - 6 * cu, icy, icx + 6 * cu, icy, 1.6);
+                draw_line_width(icx, icy - 8 * cu, icx, icy + 8 * cu, 1.6);
+            }
+            draw_set_alpha(live * 0.1);
+            draw_set_color(make_color_rgb(200, 230, 255));
+            draw_circle(_x + sin(_time * 0.4) * 14, cy, 60, false);
+            break;
+
+        case 5:
+            // 火焰：火苗跳动
+            for (var f = 0; f < 6; f++)
+            {
+                var fu = frac(_time * 1.4 + f * 0.167);
+                var fx0 = _x + (f - 2.5) * 16;
+                var fh = 16 + 12 * abs(sin(_time * 3.1 + f * 1.7));
+                draw_set_alpha(live * 0.5 * (1 - fu));
+                draw_set_color(_col);
+                draw_line_width(fx0, cy + 40, fx0 + sin(_time * 4 + f) * 3, cy + 40 - fh * fu, 3);
+            }
+            break;
+
+        default:
+            // 风：不规则气流 + 轻盈粒子
+            for (var w = 0; w < 5; w++)
+            {
+                var wu = frac(_time * 0.5 + w * 0.2);
+                var wy = cy - 50 + w * 24;
+                var wx = _x - 60 + wu * 120;
+                draw_set_alpha(live * 0.4 * sin(wu * pi));
+                draw_set_color(_col);
+                draw_line_width(wx, wy, wx + 22 + sin(wu * 6) * 8, wy - 4, 1.6);
+            }
             break;
     }
 

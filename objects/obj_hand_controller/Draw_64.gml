@@ -5603,7 +5603,7 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
 {
     var state_fx_draw = state_card_vfx[state_draw_i];
     if (!instance_exists(state_fx_draw.owner)) continue;
-    if (discover_active) continue; // 发现界面的黑幕必须压住持续状态光效。
+    if (vfx_hidden) continue; // 全屏界面打开时，持续状态特效与主体演出、粒子统一隐藏。
 
     // 施放演出还在播放时，先不画对应的常驻特效，避免两套叠在一起。
     if (state_fx_draw.card_id == 23 || state_fx_draw.card_id == 44)
@@ -5651,6 +5651,9 @@ for (var state_draw_i = 0; state_draw_i < array_length(state_card_vfx); state_dr
 
     var state_strength = 0.68 + state_breathe * 0.12 + state_pulse * 0.45;
     var state_rot = state_t * 0.55;
+
+    // 状态动态层：按状态含义给持续的运动，避免状态看起来像静态贴图
+    fx_state_ambient(state_fx_draw.card_id, state_x, state_y, state_t, state_pulse, 0.8, state_color);
 
     // 友谊的轨道、元素共鸣的灵体由角色 Draw 事件分前后层绘制，这里不再叠加通用拖痕。
     if (state_fx_draw.card_id != 57 && state_fx_draw.card_id != 7)

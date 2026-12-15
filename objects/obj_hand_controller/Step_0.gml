@@ -304,11 +304,11 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
         }
     }
     // ============================================================
-    // 尘的演出粒子：按动作与视觉结构分类，命中时刻统一读 chen_hit_time()，
-    // 以后改动画速度不会再出现"粒子先爆、主体还在飞"的两套时间
+    // 尘的演出粒子：按动作与视觉结构分类，命中时刻统一读 chen_hit_time()
     //   1 陨星余烬   2 星盘轨道   3 星链点亮   4 星云扩散
     //   5 星爆       6 收束压印   7 斩击       8 贯穿
-    //   9 上升       10 光柱垂落
+    //   9 上升       10 光柱垂落  11 护盾环绕  12 散射
+    //   13 地面浮尘  14 牌影伴随  15 斜落星屑  0 不加粒子（自带描写的演出）
     // ============================================================
     if (string_pos("chen_", active_vfx.kind) > 0)
     {
@@ -341,19 +341,19 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
                 chen_col = make_color_rgb(255, 226, 170);
                 break;
 
-            // ---- 6 收束压印：印记压下、星被掐灭（向内收拢，不爆炸） ----
+            // ---- 6 收束压印：印记压下、星被掐灭 ----
             case "chen_star_seal": case "chen_star_extinguish":
                 chen_mode = 6;
                 chen_col = make_color_rgb(170, 150, 255);
                 break;
 
-            // ---- 7 斩击：月牙斩、爪痕（沿刀路飞散） ----
+            // ---- 7 斩击：月牙斩、爪痕 ----
             case "chen_moon_pull": case "chen_white_tiger":
                 chen_mode = 7;
                 chen_col = make_color_rgb(220, 240, 255);
                 break;
 
-            // ---- 8 贯穿：星枪、光枪、光矢（沿弹道前冲） ----
+            // ---- 8 贯穿：星枪、光枪、光矢 ----
             case "chen_star_beam": case "chen_dipper_strike": case "chen_bow":
                 chen_mode = 8;
                 chen_col = make_color_rgb(255, 214, 130);
@@ -372,7 +372,39 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
                 chen_mode = 10;
                 break;
 
-            // ---- 其余归入星云 ----
+            // ---- 11 护盾环绕：护甲星盾贴身环绕 ----
+            case "chen_star_shield":
+                chen_mode = 11;
+                break;
+
+            // ---- 12 散射：星屑散弹的扇形迸发 ----
+            case "chen_scatter":
+                chen_mode = 12;
+                chen_col = make_color_rgb(255, 220, 150);
+                break;
+
+            // ---- 13 地面浮尘：脚下缓缓升起的星尘 ----
+            case "chen_grand_opening": case "chen_dawn": case "chen_galaxy":
+            case "chen_showmanship": case "chen_cheer":
+                chen_mode = 13;
+                chen_col = make_color_rgb(255, 220, 150);
+                break;
+
+            // ---- 14 牌影伴随：牌影周围的横向漂移光点 ----
+            case "chen_divide": case "chen_self_mark": case "chen_swap_deck": case "chen_voyage":
+                chen_mode = 14;
+                break;
+
+            // ---- 15 斜落星屑：从高处斜落的小星屑 ----
+            case "chen_pleiades": case "chen_night_river":
+                chen_mode = 15;
+                break;
+
+            // ---- 0 不加粒子：连携点缀自己已经画完整 ----
+            case "chen_link_accent":
+                chen_mode = 0;
+                break;
+
             default:
                 chen_mode = 4;
                 break;
@@ -393,6 +425,9 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
 
         switch (chen_mode)
         {
+            case 0:
+                break;
+
             case 1:
             {
                 // 陨星：星如雨是多颗分批命中，所以整段都撒余烬、不做单次命中爆发
@@ -461,7 +496,7 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
                 break;
 
             case 5:
-                // 星爆：高潮瞬间向外扩张的冲击与碎冰
+                // 星爆：高潮瞬间向外扩张的冲击与碎冰（关键演出，优先级最高）
                 if (chen_hit_now)
                 {
                     for (var bb = 0; bb < 26; bb++)
@@ -469,14 +504,14 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
                         var ba = random(360);
                         var bs = random_range(2.5, 9);
                         vfx_spawn_particle(chen_tx, chen_ty - 20, lengthdir_x(bs, ba), lengthdir_y(bs, ba),
-                            random_range(18, 40), random_range(3, 8), "glow", chen_col, -0.02, 2);
+                            random_range(18, 40), random_range(3, 8), "glow", chen_col, -0.02, 3);
                     }
                     for (var bi = 0; bi < 12; bi++)
                     {
                         var ia = random(360);
                         var ispd = random_range(1.5, 5);
                         vfx_spawn_particle(chen_tx, chen_ty - 20, lengthdir_x(ispd, ia), lengthdir_y(ispd, ia),
-                            random_range(22, 42), random_range(2, 6), "ice", c_white, 0, 2);
+                            random_range(22, 42), random_range(2, 6), "ice", c_white, 0, 3);
                     }
                 }
                 break;
@@ -557,6 +592,66 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
                             lengthdir_y(random_range(1, 3.5), da) - 1,
                             random_range(16, 28), random_range(2, 5), "glow", chen_col, -0.02, 2);
                     }
+                }
+                break;
+
+            case 11:
+                // 护盾环绕：贴身一圈缓慢环绕的光点
+                if (chen_can_emit && active_vfx.timer mod 6 == 0)
+                {
+                    var sh_a = floor(active_vfx.timer / 6) * 53 + active_vfx.timer * 1.2;
+                    vfx_spawn_particle(chen_tx + lengthdir_x(58, sh_a),
+                        chen_ty - 60 + lengthdir_y(58 * 0.9, sh_a),
+                        lengthdir_x(0.4, sh_a + 90), lengthdir_y(0.4, sh_a + 90),
+                        random_range(40, 60), random_range(2, 4), "glow", chen_col, 0, 1);
+                    active_vfx.emitted += 1;
+                }
+                break;
+
+            case 12:
+                // 散射：自施法者向目标方向扇形迸发
+                if (chen_can_emit && active_vfx.timer mod 4 == 0 && chen_prog < 0.6)
+                {
+                    var sc_dir = point_direction(chen_sx, chen_sy - 60, chen_tx, chen_ty - 20)
+                        + random_range(-32, 32);
+                    vfx_spawn_particle(chen_sx + 30, chen_sy - 60,
+                        lengthdir_x(random_range(3, 6), sc_dir), lengthdir_y(random_range(3, 6), sc_dir),
+                        random_range(12, 22), random_range(2, 4), "glow", chen_col, 0, 1);
+                    active_vfx.emitted += 1;
+                }
+                break;
+
+            case 13:
+                // 地面浮尘：脚下缓缓升起的星尘
+                if (chen_can_emit && active_vfx.timer mod 6 == 0)
+                {
+                    vfx_spawn_particle(chen_sx + random_range(-110, 110), chen_sy + 130,
+                        random_range(-0.2, 0.2), random_range(-1.1, -0.5),
+                        random_range(56, 86), random_range(2, 4), "glow", chen_col, 0, 1);
+                    active_vfx.emitted += 1;
+                }
+                break;
+
+            case 14:
+                // 牌影伴随：牌影附近横向漂移的光点
+                if (chen_can_emit && active_vfx.timer mod 6 == 0)
+                {
+                    var cd = (floor(active_vfx.timer / 6) mod 2 == 0) ? 1 : -1;
+                    vfx_spawn_particle(chen_sx + random_range(-60, 60), chen_sy - 110,
+                        cd * random_range(0.4, 1.1), random_range(-0.3, 0.2),
+                        random_range(44, 66), random_range(2, 4), "glow", chen_col, 0, 1);
+                    active_vfx.emitted += 1;
+                }
+                break;
+
+            case 15:
+                // 斜落星屑：从高处斜落的小星屑
+                if (chen_can_emit && active_vfx.timer mod 4 == 0)
+                {
+                    vfx_spawn_particle(chen_tx + random_range(-90, 60), chen_ty - 330,
+                        random_range(1.2, 2.4), random_range(3.5, 6),
+                        random_range(30, 48), random_range(2, 4), "glow", chen_col, 0, 1);
+                    active_vfx.emitted += 1;
                 }
                 break;
         }
@@ -2551,6 +2646,14 @@ for (var b = 0; b < array_length(back_chars); b++)
         bc.y = lerp(bc.y, back_slot_y[b], 0.18);
     }
 }
+// 上场计时：角色从后场走到前场期间，攻击特效先不开始
+for (var ap_i = 1; ap_i <= 4; ap_i++)
+{
+    var ap_char = variable_instance_get(id, "char_" + string(ap_i));
+    if (instance_exists(ap_char) && variable_instance_exists(ap_char, "approach_timer") && ap_char.approach_timer > 0)
+        ap_char.approach_timer -= 1;
+}
+
 // 阵亡的角色：第 1 个在后场下方，第 2 个在后场上方
 for (var di = 0; di < array_length(dead_chars); di++)
 {

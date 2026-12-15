@@ -25,7 +25,8 @@ vfx_spawn_particle = function(_x, _y, _vx, _vy, _life, _size, _type, _color, _gr
         {
             var cand = vfx_particles[pri_i];
             var cand_pri = variable_struct_exists(cand, "pri") ? cand.pri : 1;
-            if (cand_pri < _pri && cand.life < replace_life)
+            var allow_equal = (_pri >= 3);   // 关键演出可以顶掉同级里快消失的粒子
+            if ((cand_pri < _pri || (allow_equal && cand_pri == _pri)) && cand.life < replace_life)
             {
                 replace_life = cand.life;
                 replace_index = pri_i;
@@ -465,6 +466,15 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
 
     var sx = instance_exists(caster) ? caster.x : room_width * 0.36;
     var sy = instance_exists(caster) ? caster.y : room_height * 0.55;
+
+    // 攻击牌：所属角色刚从后场上场时，起点取前场站位，并等角色到位后再开始
+    var start_delay = 0;
+    if (instance_exists(caster) && variable_instance_exists(caster, "approach_timer") && caster.approach_timer > 0)
+    {
+        sx = front_x;
+        sy = front_y;
+        start_delay = caster.approach_timer;
+    }
     var tx = instance_exists(_target) ? _target.x : sx;
     var ty = instance_exists(_target) ? _target.y : sy;
 
@@ -616,7 +626,7 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
         complex: _complex,
         merge_level: _merge_level,
         card_id: _card_id,
-        timer: 0,
+        timer: -start_delay,
         duration: duration,
         // 必须先播完的演出：打开发现等全屏界面前要等它结束
         block_ui: (_kind == "chen_wish_star" || _kind == "chen_pluck_star"
@@ -968,6 +978,9 @@ bring_to_front = function(_char)
 
     // 3. 目标上场
     front_char = _char;
+
+    // 上场需要一小段时间：期间攻击特效先不开始，等角色到位再播
+    _char.approach_timer = 16;
 };
 
 // 阵亡的角色，按阵亡顺序排列

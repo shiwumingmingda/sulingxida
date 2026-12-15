@@ -9,7 +9,10 @@
   "managed":true,
   "name":"obj_dummy_setup",
   "overriddenProperties":[],
-  "parent":{"name":"肉鸽","path":"肉鸽.yyp",},
+  "parent":{
+    "name":"肉鸽",
+    "path":"肉鸽.yyp",
+  },
   "parentObjectId":null,
   "persistent":false,
   "physicsAngularDamping":0.1,
