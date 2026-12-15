@@ -6064,8 +6064,9 @@ draw_set_halign(fa_left);
 draw_set_valign(fa_top);
 
 // ---------------------------------
-// 木桩调试面板（测试用）：画在最上层，不受屏幕震动影响
+// 木桩调试面板仅在木桩测试模式显示
 // ---------------------------------
+if (variable_global_exists("dummy_mode") && global.dummy_mode)
 {
     var dbg_mx = device_mouse_x_to_gui(0);
     var dbg_my = device_mouse_y_to_gui(0);
@@ -6123,6 +6124,7 @@ draw_set_valign(fa_top);
     draw_set_color(c_white);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
+}
 }
 
 // ---------------------------------
