@@ -1,6 +1,7 @@
 /// 木桩测试配置交互
 var mx = device_mouse_x_to_gui(0);
 var my = device_mouse_y_to_gui(0);
+if (setup_tip_timer > 0) setup_tip_timer--;
 if (!mouse_check_button_pressed(mb_left)) exit;
 if (point_in_rectangle(mx, my, back_rect[0], back_rect[1], back_rect[2], back_rect[3]))
 {
@@ -10,6 +11,15 @@ if (point_in_rectangle(mx, my, back_rect[0], back_rect[1], back_rect[2], back_re
 }
 if (point_in_rectangle(mx, my, start_rect[0], start_rect[1], start_rect[2], start_rect[3]))
 {
+    var has_enemy = false;
+    for (var check_i = 0; check_i < 3; check_i++)
+        if (global.dummy_enemy_setup[check_i] != -1) has_enemy = true;
+    if (!has_enemy)
+    {
+        setup_tip = "至少选择一个敌人";
+        setup_tip_timer = 90;
+        exit;
+    }
     global.dummy_mode = true;
     global.card_collection = build_card_pool(global.party);
     global.encounter = { start: [], reinf: [] };
