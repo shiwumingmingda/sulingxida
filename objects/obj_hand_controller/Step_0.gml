@@ -128,6 +128,26 @@ for (var exhaust_i = array_length(exhaust_anims) - 1; exhaust_i >= 0; exhaust_i-
 var vfx_paused_now = discover_active || scry_active || discard_choice_active || pile_view_active
     || turn_state == "reward";
 
+// 地面残留不进入 card_vfx，不参与出牌、倒计时和胜利等待。
+if (!vfx_paused_now)
+{
+    for (var wi=array_length(su_guard_trails)-1;wi>=0;wi--)
+    {
+        var trail=su_guard_trails[wi];
+        trail.age++;
+        if (trail.age>=trail.life) array_delete(su_guard_trails,wi,1);
+    }
+    su_ward_hit=max(0,su_ward_hit-1);
+    if (char_is_alive(char_1) && get_status(char_1,StatusType.LAVA_WARD)>0)
+        su_ward_age++;
+    else su_ward_age=-1;
+    for (var gi=array_length(su_ground_fx)-1;gi>=0;gi--)
+    {
+        var patch_fx=su_ground_fx[gi];
+        patch_fx.age++;
+        if (patch_fx.age >= patch_fx.life) array_delete(su_ground_fx,gi,1);
+    }
+}
 for (var vi = array_length(vfx_particles) - 1; vi >= 0; vi--)
 {
     if (vfx_paused_now) break;
@@ -229,6 +249,36 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
     }
 
     active_vfx.timer += 1;
+    if (active_vfx.kind=="wind_wall" || active_vfx.kind=="lava_ward")
+    {
+        var ward_owner=active_vfx.target;
+        if (instance_exists(ward_owner))
+        {
+            active_vfx.tx=ward_owner.x;
+            active_vfx.ty=ward_owner.y;
+            if (active_vfx.timer==1 && active_vfx.kind=="lava_ward") su_ward_age=1;
+            if (active_vfx.timer==active_vfx.duration && active_vfx.kind=="wind_wall")
+                array_push(su_guard_trails,{kind:"leaf",age:0,life:round(2*game_get_speed(gamespeed_fps)),
+                    sx:ward_owner.x,sy:ward_owner.y,rw:clamp(ward_owner.sprite_width*0.39,48,117),
+                    rh:clamp(ward_owner.sprite_height*0.5,80,205)});
+        }
+    }
+    if ((active_vfx.kind=="frost_fall" || (active_vfx.kind=="fireball" && active_vfx.merge_level>=2))
+        && active_vfx.timer==active_vfx.contact)
+    {
+        var ice_patch=active_vfx.kind=="frost_fall";
+        var ground_y=min(room_height-285,active_vfx.ground_y);
+        // 同一落点的旧残留渐隐，避免连续施法叠得过亮。
+        for (var gi=0;gi<array_length(su_ground_fx);gi++)
+        {
+            var old_patch=su_ground_fx[gi];
+            if (old_patch.ice==ice_patch && old_patch.age>22
+                && point_distance(old_patch.cx,old_patch.gy,active_vfx.tx,ground_y)<48)
+                old_patch.life=min(old_patch.life,old_patch.age+45);
+        }
+        array_push(su_ground_fx,{ice:ice_patch,age:0,life:22+round(game_get_speed(gamespeed_fps)*3.8),
+            cx:active_vfx.tx,cy:active_vfx.ty,gy:ground_y,phase:active_vfx.phase,tier:active_vfx.merge_level});
+    }
 
     if (active_vfx.kind == "frost_chain" && instance_exists(active_vfx.target))
     {
@@ -241,29 +291,6 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
     // 特效关键时机：发射粒子（加强版！）
     // ============================================================
     var fx_t = clamp(active_vfx.timer / active_vfx.duration, 0, 1);
-    
-    // 火球特效：持续发射拖尾粒子，命中时大爆炸 + 连续脉冲
-    if (active_vfx.kind == "fireball")
-    {
-        if (active_vfx.timer mod 2 == 0 && fx_t < 0.68)
-        {
-            var p_x = lerp(active_vfx.sx, active_vfx.tx, fx_t / 0.68);
-            var p_y = lerp(active_vfx.sy, active_vfx.ty, fx_t / 0.68);
-            vfx_burst_fire(p_x, p_y, 4, 0.8);
-        }
-        // 命中瞬间 + 连续脉冲
-        var hit_frame = floor(active_vfx.duration * 0.68);
-        if (active_vfx.timer == hit_frame)
-        {
-            vfx_burst_explosion(active_vfx.tx, active_vfx.ty, 40, "fire");
-            vfx_burst_glow(active_vfx.tx, active_vfx.ty, 20, c_orange);
-        }
-        // 命中后 4 帧再来一波
-        if (active_vfx.timer == hit_frame + 4)
-        {
-            vfx_burst_explosion(active_vfx.tx, active_vfx.ty, 18, "fire");
-        }
-    }
     
     // scr_fx 里的演出：在各自的高潮帧补一层发光粒子（都是无伤害的技能，不震屏）
     if (active_vfx.kind == "focus_aura" || active_vfx.kind == "spell_echo"
@@ -658,45 +685,6 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
 
         card_vfx[vfx_update_index] = active_vfx;
     }
-    // 风刃特效：沿路径发射风粒子
-    if (active_vfx.kind == "wind_blade")
-    {
-        if (fx_t < 0.5 && active_vfx.timer mod 2 == 0)
-        {
-            var w_x = lerp(active_vfx.sx, active_vfx.tx, fx_t * 2);
-            var w_y = lerp(active_vfx.sy, active_vfx.ty, fx_t * 2);
-            var w_ang = point_direction(active_vfx.sx, active_vfx.sy, active_vfx.tx, active_vfx.ty);
-            vfx_burst_wind(w_x, w_y, 4, w_ang, 3);
-        }
-        if (active_vfx.timer == floor(active_vfx.duration * 0.5))
-        {
-            vfx_burst_wind(active_vfx.tx, active_vfx.ty, 28, 0, 6);
-            vfx_burst_glow(active_vfx.tx, active_vfx.ty, 14, make_color_rgb(135, 250, 255));
-        }
-    }
-    
-    // 霜落：冰枪尾迹 + 命中爆炸（加大加强！）
-    if (active_vfx.kind == "frost_fall")
-    {
-        if (active_vfx.timer mod 2 == 0 && fx_t < 0.72)
-        {
-            var f_x = lerp(active_vfx.sx, active_vfx.tx, fx_t / 0.72);
-            var f_y = lerp(active_vfx.sy, active_vfx.ty, fx_t / 0.72);
-            vfx_burst_ice(f_x, f_y, 2);
-        }
-        var frost_hit_frame = floor(active_vfx.duration * 0.74);
-        if (active_vfx.timer == frost_hit_frame)
-        {
-            vfx_burst_explosion(active_vfx.tx, active_vfx.ty, 35, "ice");
-            vfx_burst_glow(active_vfx.tx, active_vfx.ty, 18, make_color_rgb(100, 210, 255));
-        }
-        // 冰爆脉冲 2
-        if (active_vfx.timer == frost_hit_frame + 5)
-        {
-            vfx_burst_explosion(active_vfx.tx, active_vfx.ty, 16, "ice");
-        }
-    }
-    
     // 引燃（小火球）
     if (active_vfx.kind == "ignite")
     {
@@ -1069,7 +1057,7 @@ for (var vfx_update_index = array_length(card_vfx) - 1; vfx_update_index >= 0; v
 
 // 倒计时逐项释放：前一项的演出结束后才结算下一项，避免多个倒计时同帧爆发。
 if (countdown_fire_delay > 0) countdown_fire_delay--;
-if (array_length(countdown_fire_queue) > 0
+if (turn_state!="turn_intro" && array_length(countdown_fire_queue) > 0
 && countdown_fire_delay <= 0
 && array_length(card_vfx) == 0
 && !selection_active && !discover_active && !scry_active && !pile_view_active)
@@ -1415,44 +1403,48 @@ if (turn_state == "enemy")
         enemy_timer = 0;
 
         if (enemy_phase == "attack")
-{
-    // 当前前场的敌人行动
-    var attacker = (array_length(enemies) > 0) ? enemies[0] : noone;
-
-    if (instance_exists(attacker))
-    {
-        monster_take_turn(attacker);
-    }
-
-    enemy_phase = "rotate";
-}
+        {
+            // 前场被锁定或中途减员时，已行动者不能重复出手。
+            for (var ai=0;ai<array_length(enemies);ai++)
+            {
+                var attacker=enemies[ai];
+                if (!instance_exists(attacker) || attacker.has_acted) continue;
+                monster_take_turn(attacker);
+                break;
+            }
+            enemy_phase="rotate";
+        }
         else if (enemies_any_pending())
         {
-            // 还有敌人没出手：前场退到后场下方，上方进前场，下方挪到上方
-            var rot_en = enemies[0];
-            array_delete(enemies, 0, 1);
-            enemies[array_length(enemies)] = rot_en;
-
-            // 贯索锁定的敌人离开前场后，立即重新回到前场。
-            for (var lock_i = 0; lock_i < array_length(enemies); lock_i++)
-            {
-                var lock_enemy = enemies[lock_i];
-                if (!instance_exists(lock_enemy)) continue;
-                if (variable_instance_exists(lock_enemy, "force_front") && lock_enemy.force_front)
-                {
-                    array_delete(enemies, lock_i, 1);
-                    array_insert(enemies, 0, lock_enemy);
-                    break;
-                }
-            }
-
-            enemy_phase = "attack";
+            rotate_enemy_clockwise();
+            enemy_phase="attack";
         }
-        // 只有所有敌人都行动完毕，才开始新一轮玩家回合
-        if (!enemies_any_pending())
+        // 最后一击后继续更新特效，不再执行敌方攻击或轮换。
+        if (turn_state=="enemy" && !battle_victory_pending && !enemies_any_pending())
         {
-            turn_state = "player";
+            turn_state="turn_intro";
+            turn_intro_frame=0;
+        }
+    }
+}
+else if (turn_state=="turn_intro" && !battle_victory_pending
+    && !vfx_paused_now && !selection_active && !dbg_picker_active)
+{
+    if (turn_intro_frame < turn_rest_frames)
+        turn_intro_frame++;
+    else
+    {
+        var ember_pending=false;
+        for (var trail_i=0;trail_i<array_length(su_guard_trails);trail_i++)
+            if (su_guard_trails[trail_i].kind=="ember") ember_pending=true;
+        if (!ember_pending && array_length(pending_effects)==0) turn_intro_frame++;
+    }
+}
 
+if (turn_state=="turn_intro" && !battle_victory_pending
+    && turn_intro_frame>=turn_rest_frames+turn_banner_frames)
+{
+    turn_state="player";
 // 战斗回合数 +1，按遭遇表让增援入场
 battle_round++;
 
@@ -1538,6 +1530,13 @@ with (obj_character_1)
     }
 
     clear_status(id, StatusType.TEMP_MAGIC);
+    if (get_status(id,StatusType.LAVA_WARD)>0)
+    {
+        array_push(obj_hand_controller.su_guard_trails,{kind:"cool",age:0,life:29,sx:x,sy:y,
+            rw:clamp(sprite_width*0.39,48,117),rh:clamp(sprite_height*0.5,80,205)});
+        obj_hand_controller.su_ward_age=-1;
+        obj_hand_controller.su_ward_hit=0;
+    }
     clear_status(id, StatusType.LAVA_WARD);
     clear_status(id, StatusType.ROCK_WALL);
 }
@@ -1655,12 +1654,6 @@ countdown_tick();
 
 if (char_is_alive(char_1))
 {
-    // 元素共鸣：每回合开始，倒计时1：将一张随机的元素牌洗入抽牌堆（每层一个）
-    repeat (get_status(char_1, StatusType.RESONANCE))
-    {
-        countdown_add(1, 1, [ { type: EffectType.SHUFFLE_ELEMENT, amount: 1 } ], "元素共鸣");
-    }
-
     // 阅读不是战斗永久状态，会被下一张普通状态牌替换；每回合只触发一次。
     if (get_status(char_1, StatusType.READING) > 0 && !reading_flip_pending && !reading_flip_active)
     {
@@ -1706,8 +1699,6 @@ else
     draw_after_scry = 0;
     draw_cards(5);
 }
-        }
-    }
 }
 
 // 吟唱禁咒的展开动画结束后，才打开四选一，避免选择界面遮住施法过程。
@@ -2579,6 +2570,11 @@ if (count > 0)
             card.y = lerp(card.deal_start_y, target_y, deal_ease) - deal_arc;
             card.image_angle = target_angle + sin(deal_t * 3.14159) * 9;
             var deal_scale = 0.88 + 0.12 * deal_ease;
+            if (variable_instance_exists(card, "resonance_deal") && card.resonance_deal)
+            {
+                deal_scale = 0.12 + 0.88 * deal_ease;
+                if (deal_t >= 1) card.resonance_deal = false;
+            }
             card.image_xscale = card.hand_base_xscale * deal_scale;
             card.image_yscale = card.hand_base_yscale * deal_scale;
 
@@ -2673,8 +2669,7 @@ for (var ei = 0; ei < array_length(enemies); ei++)
 
     if (instance_exists(en))
     {
-        var eslot = (variable_global_exists("dummy_mode") && global.dummy_mode
-            && variable_instance_exists(en, "dummy_slot")) ? en.dummy_slot : ei;
+        var eslot = ei < array_length(training_slots) ? training_slots[ei] : ei;
         en.x = lerp(en.x, enemy_slot_x[eslot], 0.18);
         en.y = lerp(en.y, enemy_slot_y[eslot], 0.18);
     }

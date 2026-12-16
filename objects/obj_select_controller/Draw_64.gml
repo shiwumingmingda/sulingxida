@@ -1,118 +1,73 @@
-/// obj_select_controller - Draw GUI
-
-var mx = device_mouse_x_to_gui(0);
-var my = device_mouse_y_to_gui(0);
-
 draw_set_font(global.chinese_font);
 draw_set_halign(fa_center);
 draw_set_valign(fa_middle);
-
-// 背景
-draw_set_color(make_color_rgb(25, 30, 45));
-draw_rectangle(0, 0, room_width, room_height, false);
-
-// 标题
-draw_set_color(c_white);
-draw_text_transformed(
-    room_width * 0.4, 50,
-    "选择出战角色  " + string(array_length(global.party)) + "/" + string(max_party),
-    1.5, 1.5, 0
-);
-
-// 四个角色
-for (var i = 0; i < array_length(char_objs); i++)
-{
-    var spr = object_get_sprite(char_objs[i]);
-    var r = get_char_rect(i);
-
-    var chosen = is_chosen(i);
-    var hovered = (abs(mx - r[0]) <= r[2] * 0.5 && abs(my - r[1]) <= r[3] * 0.5);
-
-    // 悬停时略微放大
-    var s = char_scale * ((hovered && !chosen) ? 1.05 : 1);
-
-    // 按精灵原点换算，保证图片中心落在 (r[0], r[1])
-    var dx = r[0] - (sprite_get_width(spr)  * 0.5 - sprite_get_xoffset(spr)) * s;
-    var dy = r[1] - (sprite_get_height(spr) * 0.5 - sprite_get_yoffset(spr)) * s;
-
-    // 已选的角色变暗
-    draw_sprite_ext(spr, 0, dx, dy, s, s, 0,
-        chosen ? c_gray : c_white, chosen ? 0.5 : 1);
-
-    // 已选标记：显示是第几个选的（1 = 前场，2 = 后场上方，3 = 后场下方）
-    if (chosen)
-    {
-        for (var k = 0; k < array_length(global.party); k++)
-        {
-            if (global.party[k] == char_objs[i])
-            {
-                draw_set_color(c_white);
-                draw_text_transformed(r[0], r[1], string(k + 1), 3, 3, 0);
-            }
+moon_scene(spr_ui_bg,screen_id==3?0.59:0.1);
+if(screen_id!=0) moon_button(140,80,180,64,"返回",true);
+if(screen_id!=3){
+    var _titles=["肉  鸽","模式选择","选  项","","退出游戏"];
+    var _items=[["开始游戏","选  项","退出游戏"],["正常模式","训练模式","敬请期待"],
+        [window_get_fullscreen()?"全屏显示    开":"全屏显示    关",global.moon_motion?"界面流光    开":"界面流光    关","完成"],[],
+        ["确认退出","取消"]];
+    draw_set_font(global.moon_title_font);
+    ui_text(465,295,_titles[screen_id],screen_id==0?1.25:0.8,UI_GOLD_HI,UI_BG_DEEP,3);
+    draw_set_font(global.chinese_font);
+    draw_set_color(UI_GOLD);
+    draw_line(220,392,710,392);
+    moon_gem(465,392,8,UI_GOLD_HI);
+    for(var _i=0;_i<array_length(_items[screen_id]);_i++)
+        moon_button(465,495+120*_i,460,84,_items[screen_id][_i],screen_id!=1 || _i!=2);
+    if(screen_id==1) ui_text(465,840,"正常模式  1 至 2 人     /     训练模式  1 至 3 人",0.82,UI_TEXT,UI_BG_DEEP,2);
+} else {
+    var _count=array_length(global.party);
+    ui_title(960,80,training?"训练模式   /   选择角色":"正常模式   /   选择角色",1.1);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    if(selected<0){
+        ui_text(960,450,"点击下方头像查看角色",1.45,UI_GOLD_HI,UI_BG_DEEP,3);
+        ui_text(960,524,"选择一至"+(training?"三":"两")+"名角色，按入队顺序出战",0.92,UI_TEXT,UI_BG_DEEP,2);
+    } else {
+        var _spr=portraits[selected];
+        var _sw=sprite_get_width(_spr);
+        var _sh=sprite_get_height(_spr);
+        var _sc=min(670/_sw,640/_sh);
+        draw_set_color(UI_GOLD);
+        draw_set_alpha(0.42);
+        draw_circle(550,455,310,true);
+        draw_circle(550,455,318,true);
+        draw_set_alpha(1);
+        if(selected==3) ui_panel(254,127,846,783,1);
+        draw_sprite_ext(_spr,0,550-_sw*_sc/2+sprite_get_xoffset(_spr)*_sc,455-_sh*_sc/2+sprite_get_yoffset(_spr)*_sc,_sc,_sc,0,c_white,1);
+        ui_panel(940,190,1720,720,0.91);
+        draw_set_font(global.moon_title_font);
+        ui_text(1330,285,hero_names[selected],0.66,UI_TEXT,UI_BG_DEEP,2);
+        draw_set_font(global.chinese_font);
+        ui_title(1330,380,"天  赋",0.92);
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_middle);
+        ui_text(1330,490,gifts[selected],0.93,UI_TEXT,UI_BG_DEEP,1);
+        var _in=party_index(selected)>=0;
+        moon_button(1330,635,360,76,selected==3?"暂未开放":(_in?"移出队伍":(_count>=max_party?"队伍已满":"加入队伍")),selected<3 && (_in || _count<max_party));
+    }
+    ui_panel(42,805,1878,1050,0.94);
+    ui_text(292,904,"出战队伍",1.07,UI_GOLD_HI,UI_BG_DEEP,1);
+    ui_text(292,962,string(_count)+"   /   "+string(max_party),1,UI_TEXT,UI_BG_DEEP,1);
+    for(var _j=0;_j<4;_j++){
+        var _x=654+204*_j;
+        var _f=faces[_j];
+        var _pos=party_index(_j);
+        var _lit=selected==_j || inside_ui(_x,928,164,164);
+        ui_round_fill(_x-82,846,_x+82,1010,6,UI_LINE,UI_BG);
+        draw_sprite_part_ext(portraits[_j],0,_f[0],_f[1],_f[2],_f[2],_x-78,850,156/_f[2],156/_f[2],c_white,_lit || _pos>=0?1:0.76);
+        ui_round_line(_x-82,846,_x+82,1010,6,_lit?UI_GOLD_HI:(_pos>=0?UI_ENERGY:UI_LINE));
+        if(selected==_j) moon_gem(_x,830,7,UI_GOLD_HI);
+        if(_pos>=0){
+            draw_set_color(UI_BG);
+            draw_circle(_x+62,990,22,false);
+            ui_text(_x+62,990,string(_pos+1),0.9,UI_ENERGY_HI,UI_BG_DEEP,1);
         }
     }
-
-    // 选中框
-    if (i == selected)
-    {
-        draw_set_color(make_color_rgb(255, 220, 80));
-
-        for (var o = 0; o < 3; o++)
-        {
-            draw_rectangle(
-                r[0] - r[2] * 0.5 - 6 - o, r[1] - r[3] * 0.5 - 6 - o,
-                r[0] + r[2] * 0.5 + 6 + o, r[1] + r[3] * 0.5 + 6 + o,
-                true
-            );
-        }
-    }
+    moon_button(1640,928,360,86,training?"确认并设置木桩":"确认出发",_count>0);
 }
-
-// 确定按钮（选中角色后才出现）
-if (selected != -1)
-{
-    draw_set_color(make_color_rgb(60, 150, 80));
-    draw_rectangle(confirm_x1, confirm_y1, confirm_x2, confirm_y2, false);
-
-    draw_set_color(c_white);
-    draw_rectangle(confirm_x1, confirm_y1, confirm_x2, confirm_y2, true);
-    draw_text((confirm_x1 + confirm_x2) * 0.5, (confirm_y1 + confirm_y2) * 0.5, "确定");
-}
-
-// 开始游戏按钮（队伍为空时是灰色）
-var can_start = (array_length(global.party) >= 1);
-
-draw_set_color(can_start ? make_color_rgb(45, 105, 170) : make_color_rgb(70, 70, 70));
-draw_rectangle(start_x1, start_y1, start_x2, start_y2, false);
-
-draw_set_color(c_white);
-draw_rectangle(start_x1, start_y1, start_x2, start_y2, true);
-draw_text((start_x1 + start_x2) * 0.5, (start_y1 + start_y2) * 0.5, "开始游戏");
-
-// 木桩测试入口
-var test_x1 = start_x1 - 205;
-var test_x2 = start_x1 - 15;
-draw_set_color(array_length(global.party) >= 1 ? make_color_rgb(112, 88, 156) : make_color_rgb(70, 70, 70));
-draw_rectangle(test_x1, start_y1, test_x2, start_y2, false);
-draw_set_color(c_white);
-draw_rectangle(test_x1, start_y1, test_x2, start_y2, true);
-draw_text((test_x1 + test_x2) * 0.5, (start_y1 + start_y2) * 0.5, "木桩测试");
-
-// 底部说明
-draw_set_color(make_color_rgb(180, 190, 210));
-draw_text(room_width * 0.5, room_height - 40,
-    "最多选择3人。出场顺序：第1个在前场，第2个在后场上方，第3个在后场下方");
-
-// 提示（最后 30 帧渐隐）
-if (tip_timer > 0)
-{
-    draw_set_alpha(clamp(tip_timer / 30, 0, 1));
-    draw_set_color(make_color_rgb(255, 110, 110));
-    draw_text(room_width * 0.5, room_height * 0.8, tip_text);
-    draw_set_alpha(1);
-}
-
-// 恢复默认设置
 draw_set_color(c_white);
 draw_set_halign(fa_left);
 draw_set_valign(fa_top);

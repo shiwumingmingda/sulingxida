@@ -3,24 +3,24 @@
 /// 整套战斗 UI 共用这里的配色和画法，改风格只改这一个文件。
 
 // ---------- 配色：墨色底 + 金色描边 + 暖白文字 ----------
-#macro UI_BG_DEEP    make_color_rgb(9, 13, 22)
-#macro UI_BG         make_color_rgb(18, 25, 40)
-#macro UI_BG_LIGHT   make_color_rgb(34, 46, 72)
-#macro UI_LINE       make_color_rgb(92, 110, 148)
-#macro UI_GOLD       make_color_rgb(206, 168, 96)
+#macro UI_BG_DEEP    make_color_rgb(5, 16, 29)
+#macro UI_BG         make_color_rgb(10, 32, 47)
+#macro UI_BG_LIGHT   make_color_rgb(22, 57, 72)
+#macro UI_LINE       make_color_rgb(87, 140, 151)
+#macro UI_GOLD       make_color_rgb(222, 181, 109)
 #macro UI_GOLD_HI    make_color_rgb(246, 226, 172)
 #macro UI_GOLD_LO    make_color_rgb(110, 84, 40)
 #macro UI_TEXT       make_color_rgb(246, 241, 228)
-#macro UI_TEXT_DIM   make_color_rgb(162, 174, 200)
+#macro UI_TEXT_DIM   make_color_rgb(176, 202, 210)
 #macro UI_HP         make_color_rgb(226, 72, 92)
 #macro UI_HP_HI      make_color_rgb(255, 150, 160)
 #macro UI_HP_LO      make_color_rgb(120, 30, 44)
 #macro UI_ARMOR      make_color_rgb(150, 190, 236)
 #macro UI_ARMOR_PHY  make_color_rgb(244, 186, 78)
 #macro UI_ARMOR_MAG  make_color_rgb(172, 128, 236)
-#macro UI_ENERGY     make_color_rgb(64, 170, 246)
+#macro UI_ENERGY     make_color_rgb(53, 205, 215)
 #macro UI_ENERGY_HI  make_color_rgb(176, 234, 255)
-#macro UI_ENERGY_LO  make_color_rgb(20, 58, 116)
+#macro UI_ENERGY_LO  make_color_rgb(12, 68, 96)
 
 // ---------- 基础形状 ----------
 
@@ -509,5 +509,111 @@ function ui_energy_orb(_x, _y, _energy, _max)
 
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
+    draw_set_color(c_white);
+}
+
+function moon_gem(_x,_y,_r,_col){
+    draw_set_color(_col);
+    draw_triangle(_x-_r,_y,_x,_y-_r*1.6,_x+_r,_y,false);
+    draw_triangle(_x-_r,_y,_x,_y+_r*1.6,_x+_r,_y,false);
+}
+function moon_scene(_spr,_shade){
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+    draw_sprite_stretched(_spr,0,0,0,room_width,room_height);
+    ui_dim(_shade);
+    if(variable_global_exists("moon_motion") && global.moon_motion){
+        var _t=current_time*0.001;
+        for(var _k=0;_k<42;_k++){
+            var _px=(_k*733 mod room_width)+18*sin(_t*0.5+_k);
+            var _py=room_height-((_k*439+_t*(8+_k mod 12)) mod room_height);
+            draw_set_alpha(0.43+0.37*sin(_t*1.5+_k*7));
+            moon_gem(_px,_py,1+_k mod 3,UI_GOLD_HI);
+        }
+    }
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+}
+function moon_button(_cx,_cy,_w,_h,_label,_enabled){
+    var _hot=_enabled && abs(device_mouse_x_to_gui(0)-_cx)<=_w/2 && abs(device_mouse_y_to_gui(0)-_cy)<=_h/2;
+    var _left=_cx-_w/2;
+    var _right=_cx+_w/2;
+    var _top=_cy-_h/2;
+    var _bot=_cy+_h/2;
+    var _ink=_enabled?(_hot?UI_GOLD_HI:UI_GOLD):UI_LINE;
+    draw_set_alpha(_hot?1:0.86);
+    ui_round_fill(_left,_top,_right,_bot,8,_hot?make_color_rgb(28,103,111):UI_BG_LIGHT,UI_BG_DEEP);
+    draw_set_alpha(1);
+    ui_round_line(_left,_top,_right,_bot,8,_ink);
+    if(_hot) ui_round_line(_left+5,_top+5,_right-5,_bot-5,5,UI_GOLD_LO);
+    moon_gem(_left+22,_cy,_hot?6:3,_ink);
+    moon_gem(_right-22,_cy,_hot?6:3,_ink);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    ui_text(_cx,_cy,_label,_h/80,_enabled?UI_TEXT:UI_TEXT_DIM,UI_BG_DEEP,1);
+}
+
+// 每场战斗只生成一次底图，文字按当前字体与实际轮次绘制。
+function ui_turn_banner_create()
+{
+    var surf=surface_create(800,144);
+    if (!surface_exists(surf)) return -1;
+    var old_col=draw_get_color();
+    var old_a=draw_get_alpha();
+    surface_set_target(surf);
+    draw_clear_alpha(c_black,0);
+    for (var side=-1;side<=1;side+=2)
+    {
+        for (var i=0;i<100;i++)
+        {
+            var u=i/100;
+            var bx=400+side*i*4;
+            var edge=clamp((1-u)/0.53,0,1);
+            var half_h=55-12*sqr(u);
+            draw_set_alpha(edge*0.96);
+            draw_rectangle_color(min(bx,bx+side*4),72-half_h,max(bx,bx+side*4),72+half_h,
+                UI_BG_LIGHT,UI_BG_LIGHT,UI_BG_DEEP,UI_BG_DEEP,false);
+            draw_set_alpha(edge);
+            draw_set_color(merge_color(UI_GOLD_HI,UI_GOLD_LO,u));
+            for (var sy=-1;sy<=1;sy+=2)
+                draw_line_width(bx,72+sy*half_h,bx+side*4,72+sy*half_h,1.6);
+        }
+        draw_set_alpha(1);
+        draw_set_color(UI_GOLD);
+        var tip=400+side*157;
+        draw_line_color(tip,72,tip+side*139,72,UI_GOLD,UI_BG);
+        for (var j=0;j<3;j++)
+        {
+            var dx=tip+side*(j*19);
+            var r=7-j*2;
+            draw_triangle_color(dx-r,72,dx,72-r,dx+r,72,UI_GOLD,UI_GOLD_HI,UI_GOLD,false);
+            draw_triangle_color(dx-r,72,dx,72+r,dx+r,72,UI_GOLD,UI_GOLD_LO,UI_GOLD,false);
+        }
+    }
+    surface_reset_target();
+    var spr=sprite_create_from_surface(surf,0,0,800,144,false,false,400,72);
+    surface_free(surf);
+    draw_set_color(old_col);
+    draw_set_alpha(old_a);
+    return spr;
+}
+
+function ui_turn_banner_draw(_spr,_p,_round)
+{
+    var cx=room_width*0.5;
+    var cy=room_height*0.36;
+    var fade=clamp(min(_p/0.19,(1-_p)/0.24),0,1);
+    var ease=fade*fade*(3-2*fade);
+    if (_spr!=-1) draw_sprite_ext(_spr,0,cx,cy,0.80+0.20*ease,1,0,c_white,ease);
+    draw_set_font(global.chinese_font);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    draw_set_alpha(ease);
+    var title_scale=44/max(1,string_height("回合开始"));
+    ui_text(cx,cy-13,"回 合 开 始",title_scale,UI_GOLD_HI,UI_BG_DEEP,2);
+    ui_text(cx,cy+27,"第 "+string(_round)+" 回合",title_scale*0.51,UI_TEXT_DIM,UI_BG_DEEP,1);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    draw_set_alpha(1);
     draw_set_color(c_white);
 }

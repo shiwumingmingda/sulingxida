@@ -7,18 +7,20 @@ var mmx = device_mouse_x_to_gui(0);
 var mmy = device_mouse_y_to_gui(0);
 
 // ---------- 背景 ----------
-draw_rectangle_colour(0, 0, room_width, room_height,
-    make_color_rgb(22, 30, 48), make_color_rgb(22, 30, 48), UI_BG_DEEP, UI_BG_DEEP, false);
-
-// 地图底板
-ui_panel(area_x1 - 40, area_y1 - 52, area_x2 + 40, area_y2 + 44, 0.55);
-
+moon_scene(spr_ui_map,0.24);
+var _cx=cell_x(2);
+var _cy=(cell_y(0)+cell_y(n-1))*0.5;
+draw_set_color(UI_GOLD_HI);
+draw_set_alpha(0.24);
+draw_circle(_cx,_cy,spacing*2.75,true);
+draw_circle(_cx,_cy,spacing*2.79,true);
+draw_set_alpha(1);
 // ---------- 线路 ----------
 // 所有线路：细而暗
 if (show_all_lines)
 {
     draw_set_alpha(0.55);
-    draw_set_color(make_color_rgb(70, 82, 116));
+    draw_set_color(make_color_rgb(111, 157, 169));
 
     for (var i = 0; i < n; i++)
     {
@@ -80,7 +82,7 @@ for (var i = 0; i < n; i++)
 
     // 底座
     draw_set_alpha(affordable ? 0.92 : 0.75);
-    draw_set_color(affordable ? make_color_rgb(30, 40, 64) : UI_BG_DEEP);
+    draw_set_color(affordable ? make_color_rgb(12, 51, 65) : UI_BG_DEEP);
     draw_circle(px, py, rad, false);
     draw_set_alpha(1);
 
@@ -94,6 +96,10 @@ for (var i = 0; i < n; i++)
         draw_circle(px, py, rad - 1, true);
     }
 
+    if (affordable && i!=map.pos) {
+        moon_gem(px-rad,py,4,UI_GOLD_HI);
+        moon_gem(px+rad,py,4,UI_GOLD_HI);
+    }
     // 鼠标悬停
     if (i == hover_i)
     {
@@ -166,11 +172,31 @@ if (sel != -1)
     draw_circle(cell_x(sel), cell_y(sel), node_size * 0.60 + 14, true);
 }
 
+var _base=room_height-bar_h-44;
+var _names=["苏灵兮","尘","心羽","清辉"];
+var _len=array_length(global.party);
+ui_panel(32,_base-76-_len*78,320,_base,0.84);
+draw_set_halign(fa_left);
+ui_text(56,_base-38-_len*78,"同行角色",0.86,UI_GOLD_HI,UI_BG_DEEP,1);
+for(var _j=0;_j<_len;_j++){
+    var _y=_base-54-(_len-1-_j)*78;
+    var _hp=global.party_hp[_j];
+    var _maxhp=global.party_max_hp[_j];
+    ui_text(56,_y,_names[character_get_num(global.party[_j])-1],0.78,UI_TEXT,UI_BG_DEEP,1);
+    draw_set_halign(fa_right);
+    ui_text(296,_y,string(_hp)+" / "+string(_maxhp),0.74,UI_TEXT,UI_BG_DEEP,1);
+    draw_set_halign(fa_left);
+    draw_set_color(UI_LINE);
+    draw_line_width(56,_y+24,296,_y+24,4);
+    draw_set_color(UI_ENERGY_HI);
+    draw_line_width(56,_y+24,56+240*clamp(_hp/max(1,_maxhp),0,1),_y+24,4);
+}
+draw_set_halign(fa_center);
 // ---------- 右侧：行动力 ----------
 var ap_cy = bar_h + 70;
 var orb_x = side_x1 + 62;
 
-ui_panel(side_x1, bar_h + 16, side_x2, bar_h + 124, 0.95);
+ui_panel(side_x1, bar_h + 16, side_x2, bar_h + 124, 0.87);
 
 // 行动力球
 draw_set_color(UI_GOLD_LO);
@@ -181,7 +207,7 @@ draw_set_color(UI_GOLD_HI);
 draw_circle(orb_x, ap_cy, 38, true);
 draw_set_color(UI_GOLD_LO);
 draw_circle(orb_x, ap_cy, 35, false);
-draw_circle_colour(orb_x, ap_cy, 33, make_color_rgb(92, 70, 28), UI_BG_DEEP, false);
+draw_circle_colour(orb_x, ap_cy, 33, UI_BG_LIGHT, UI_BG_DEEP, false);
 
 draw_set_halign(fa_center);
 draw_set_valign(fa_middle);
@@ -198,21 +224,21 @@ draw_set_valign(fa_top);
 var desc_y1 = bar_h + 140;
 var desc_y2 = room_height - bar_h - 30;
 
-ui_panel(side_x1, desc_y1, side_x2, desc_y2, 0.95);
+ui_panel(side_x1, desc_y1, side_x2, desc_y2, 0.82);
 
 // 文字换行宽度（不含缩放：文字画 0.8 倍，所以除以 0.8）
 var wrap_px = (side_x2 - side_x1 - 40) / 0.8;
 
 if (sel == -1)
 {
-    ui_text(side_x1 + 20, desc_y1 + 22, "节点信息", 1.1, UI_GOLD_HI, UI_BG_DEEP, 1.6);
+    ui_text(side_x1 + 20, desc_y1 + 22, "探索路线", 1.1, UI_GOLD_HI, UI_BG_DEEP, 1.6);
 
     draw_set_color(UI_GOLD);
     draw_line_width(side_x1 + 20, desc_y1 + 60, side_x2 - 20, desc_y1 + 60, 1);
 
     draw_set_color(UI_TEXT_DIM);
     draw_text_transformed(side_x1 + 20, desc_y1 + 78,
-        wrap_text_pixels("点击一个节点查看描述，再次点击进入", wrap_px), 0.8, 0.8, 0);
+        wrap_text_pixels("单击节点查看详情，再次点击前往。", wrap_px), 0.8, 0.8, 0);
 }
 else
 {
@@ -270,6 +296,20 @@ else
     draw_text_transformed(side_x1 + 20, desc_y2 - 78, wrap_text_pixels(cost_text, wrap_px), 0.8, 0.8, 0);
 }
 
+if(sel==-1){
+    var _labels=["当前位置","可前往","行动力不足","首领先锋"];
+    var _cols=[UI_GOLD_HI,UI_GOLD,UI_TEXT_DIM,UI_HP];
+    for(var _k=0;_k<4;_k++){
+        var _yy=desc_y1+228+_k*62;
+        var _xx=side_x1+46;
+        draw_set_color(_cols[_k]);
+        draw_circle(_xx,_yy,13,true);
+        if(_k==0) draw_circle(_xx,_yy,17,true);
+        if(_k==1) moon_gem(_xx+13,_yy,3,UI_GOLD_HI);
+        if(_k==2) ui_text(_xx+28,_yy-14,"红色数字表示行动力不足",0.73,UI_HP_HI,UI_BG_DEEP,1);
+        else ui_text(_xx+28,_yy-14,_labels[_k],0.8,UI_TEXT,UI_BG_DEEP,1);
+    }
+}
 // ---------- 上方横条 ----------
 draw_rectangle_colour(0, 0, room_width, bar_h, UI_BG, UI_BG, UI_BG_DEEP, UI_BG_DEEP, false);
 draw_set_color(UI_GOLD_LO);

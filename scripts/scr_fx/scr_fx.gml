@@ -764,103 +764,132 @@ function fx_leisure_discard(_x, _y, _t, _a)
 }
 
 
-// 元素共鸣（常驻）：火、水、风、土四枚元素灵体在胸腹高度环绕；角速度一致，不会越转越挤
-// _front：false 只画转到身后的（会被苏灵兮遮挡），true 只画转到身前的
-function fx_resonance_spirits(_x, _y, _time, _pulse, _a, _front)
+// 火球、风刃、霜落、岩盾。时间只由 Step 推进，前后两次绘制共用同一轨道。
+function fx_resonance_spirits(_x, _y, _time, _pulse, _element, _front)
 {
-    var cy = _y - 30;
-    var breathe = 0.5 + 0.5 * sin(_time * 1.7);
-
-    for (var i = 0; i < 4; i++)
+    var old_a = draw_get_alpha();
+    var old_c = draw_get_color();
+    var u = clamp(_time / 48, 0, 1);
+    var settle = sqr(1-u);
+    var bloom = sin(pi*u);
+    var beat = sin(pi*_pulse);
+    var cy = _y + 82 - 58*settle;
+    var rx = 87 + 37*settle - 23*bloom;
+    var ry = 21 + 31*settle;
+    if (_front && (u < 1 || beat > 0))
     {
-        var ang = _time * 0.24 + i * 90 - 45;
-        var dz = sin(degtorad(ang));        // 大于 0 = 下方半圈 = 离观察者更近
-        if ((dz > 0) != _front) continue;
-
-        var ex = _x + lengthdir_x(92, ang);
-        var ey = cy + lengthdir_y(38, ang) + sin(_time * 0.72 + i * 1.7) * 5;
-        var col = (i == 0) ? make_color_rgb(255, 126, 54)
-            : ((i == 1) ? make_color_rgb(80, 177, 235)
-            : ((i == 2) ? make_color_rgb(111, 205, 150) : make_color_rgb(177, 132, 225)));
-        var hi = (i == 0) ? make_color_rgb(255, 224, 161)
-            : ((i == 1) ? make_color_rgb(218, 245, 255)
-            : ((i == 2) ? make_color_rgb(220, 255, 225) : make_color_rgb(242, 222, 255)));
-
-        // 空间层次：近处更亮、远处更暗；投影落在真正的地面上，离地越高越淡
-        var spirit_k = fx_depth_k(dz);
-        var spirit_a = fx_depth_a(dz);
-        var spirit_gy = min(_y + 150, room_height - 330);
-        fx_ground_shadow(ex, spirit_gy, 15 * spirit_k, 5 * spirit_k,
-            _a * (0.5 + 0.5 * spirit_a), max(0, spirit_gy - ey));
-
-        draw_set_alpha(_a * 0.88 * spirit_a);
-
-        if (i == 0)
-        {
-            // 火：三层向上卷起的焰瓣
-            draw_set_color(make_color_rgb(157, 43, 19));
-            draw_triangle(ex - 13, ey + 13, ex + 12, ey + 13, ex + 3, ey - 22, false);
-            draw_set_color(col);
-            draw_triangle(ex - 9, ey + 10, ex + 7, ey + 10, ex + 1, ey - 18, false);
-            draw_triangle(ex - 2, ey + 2, ex + 13, ey - 2, ex + 8, ey - 25, false);
-            draw_set_color(hi);
-            draw_line_width(ex - 2, ey + 7, ex + 2, ey - 14, 2);
-        }
-        else if (i == 1)
-        {
-            // 水：有厚度的水滴，暗侧面与折射面分开
-            draw_set_color(make_color_rgb(35, 92, 151));
-            draw_triangle(ex, ey - 24, ex - 15, ey + 5, ex + 1, ey + 17, false);
-            draw_set_color(col);
-            draw_triangle(ex, ey - 24, ex + 1, ey + 17, ex + 14, ey + 4, false);
-            draw_set_color(hi);
-            draw_line_width(ex - 2, ey - 12, ex - 8, ey + 1, 2);
-            draw_circle(ex + 4, ey + 4, 2, false);
-        }
-        else if (i == 2)
-        {
-            // 风：羽形旋片
-            draw_set_color(make_color_rgb(49, 130, 112));
-            draw_triangle(ex - 15, ey + 12, ex + 15, ey - 12, ex + 3, ey - 22, false);
-            draw_set_color(col);
-            draw_triangle(ex - 15, ey + 12, ex + 3, ey - 22, ex + 9, ey + 3, false);
-            draw_set_color(hi);
-            draw_line_width(ex - 11, ey + 10, ex + 5, ey - 17, 2);
-            draw_line_width(ex - 3, ey + 1, ex + 12, ey - 5, 1.2);
-        }
-        else
-        {
-            // 土：悬浮晶簇
-            draw_set_color(make_color_rgb(104, 79, 137));
-            draw_triangle(ex, ey - 21, ex - 15, ey + 7, ex - 2, ey + 17, false);
-            draw_set_color(col);
-            draw_triangle(ex, ey - 21, ex - 2, ey + 17, ex + 15, ey + 6, false);
-            draw_set_color(hi);
-            draw_line_width(ex, ey - 16, ex + 8, ey + 4, 1.8);
-            draw_line_width(ex, ey - 16, ex - 7, ey + 5, 1.2);
-        }
-
-        // 稳定亮核，缓慢呼吸
-        draw_set_alpha(_a * (0.72 + breathe * 0.16 + _pulse * 0.12));
-        draw_set_color(hi);
-        draw_circle(ex, ey - 2, 2.2, false);
+        var wave = u < 1 ? clamp((u-0.45)/0.55,0,1) : 1-_pulse;
+        var rad = 53 + wave*48;
+        draw_set_color(make_color_rgb(255,220,149));
+        draw_set_alpha(sin(pi*wave)*(u < 1 ? 0.43 : 0.2));
+        draw_ellipse(_x-rad,cy-rad*0.24,_x+rad,cy+rad*0.24,true);
     }
-
-    // 触发时在胸前短暂浮现交汇印记
-    if (_pulse > 0 && _front)
+    for (var k = 0; k < 4; k++)
     {
-        draw_set_alpha(_a * _pulse * 0.22);
-        draw_set_color(make_color_rgb(190, 225, 245));
-        draw_circle(_x, cy + 12, 18 + _pulse * 8, false);
-        draw_set_alpha(_a * _pulse * 0.75);
-        draw_set_color(c_white);
-        draw_circle(_x, cy + 12, 2 + _pulse * 1.5, false);
+        var theta = _time*pi/210 + k*pi/2 - 0.65 - settle*3.8;
+        var depth_z = sin(theta);
+        if ((depth_z >= 0) != _front) continue;
+        var hit = beat*(_element == k+1 ? 1 : (_element == 0 ? 0.42 : 0));
+        var phase = _time*0.11+k*2;
+        var px = _x + rx*cos(theta);
+        var py = cy + ry*depth_z + sin(phase*0.5)*4 - hit*10;
+        var size_r = 0.92 + 0.13*depth_z + 0.55*bloom + 0.38*hit;
+        var opacity = min(1,0.63+depth_z*0.12+0.08*sin(phase)+0.32*bloom+0.26*hit)*min(1,(_time+1)/6);
+        var tint = [make_color_rgb(255,102,37),make_color_rgb(69,214,158),make_color_rgb(45,162,248),make_color_rgb(209,137,59)];
+        var base_col = tint[k];
+        var light_col = merge_color(base_col,c_white,0.76);
+        draw_set_color(base_col);
+        for (var g = 1; g <= 3; g++)
+        {
+            draw_set_alpha(opacity*0.052);
+            draw_circle(px,py,(7+g*4)*size_r,false);
+        }
+        // 沿椭圆回溯，风有两缕分叉，水带有一条白色波峰。
+        var reach = (k == 1 ? 0.86 : (k == 2 ? 0.58 : 0.22)) + bloom*0.85;
+        var strands = k == 1 || k == 2 ? 2 : 1;
+        for (var strand = 0; strand < strands; strand++)
+        {
+            var lx = px;
+            var ly = py;
+            for (var n = 1; n <= 14; n++)
+            {
+                var q = n/14;
+                var ang = theta - reach*q;
+                var nx = px + rx*(cos(ang)-cos(theta));
+                var ny = py + ry*(sin(ang)-depth_z) + sin(q*pi)*(sin(phase+q*6)*4-strand*(k == 1 ? 9 : 3));
+                draw_set_color(strand == 1 ? light_col : base_col);
+                draw_set_alpha(opacity*(1-q)*(k == 3 ? 0.28 : 0.86));
+                draw_line_width(lx,ly,nx,ny,max(0.6,(strand == 1 ? 1.4 : (k == 2 ? 6 : 2.6))*size_r*(1-q)));
+                lx = nx;
+                ly = ny;
+            }
+        }
+        draw_set_alpha(opacity);
+        switch (k)
+        {
+            case 0:
+                // 三股火舌由根部向尖端逐渐收束。
+                for (var flame = -1; flame <= 1; flame++)
+                {
+                    for (var h = 0; h < 9; h++)
+                    {
+                        var p = h/9;
+                        var sway = sin(phase*2-p*4+flame)*p*4;
+                        draw_set_color(merge_color(make_color_rgb(255,226,100),base_col,p));
+                        draw_circle(px+(flame*(4+p*2)+sway)*size_r,py+(3-p*(19-abs(flame)*7))*size_r,(1-p)*(5-abs(flame)*2)*size_r,false);
+                    }
+                }
+                draw_set_color(make_color_rgb(255,249,181));
+                draw_circle(px,py+size_r,2.7*size_r,false);
+                break;
+            case 1:
+                var tilt = theta + pi/2 + sin(phase)*0.6;
+                var vx = cos(tilt)*10*size_r;
+                var vy = sin(tilt)*10*size_r;
+                draw_set_color(base_col);
+                draw_triangle(px-vx,py-vy,px+vx,py+vy,px-vy*0.45,py+vx*0.45,false);
+                draw_set_color(light_col);
+                draw_triangle(px-vx,py-vy,px+vx,py+vy,px+vy*0.32,py-vx*0.32,false);
+                break;
+            case 2:
+                for (var drop = 0; drop < 3; drop++)
+                {
+                    var dx = px-drop*9*size_r;
+                    var dy = py+sin(phase+drop*1.8)*drop*4;
+                    var radius_d = (6-drop*2)*size_r;
+                    draw_set_color(base_col);
+                    draw_circle(dx,dy,radius_d,false);
+                    draw_set_color(light_col);
+                    draw_circle(dx-radius_d*0.25,dy-radius_d*0.38,radius_d*0.38,false);
+                }
+                break;
+            case 3:
+                for (var rock = 0; rock < 2; rock++)
+                {
+                    var bx = px+rock*13*size_r;
+                    var by = py+rock*(5*sin(phase)-6);
+                    var r = (7-rock*3)*size_r;
+                    var skew = sin(phase*0.6)*r*0.48;
+                    draw_set_color(make_color_rgb(131,77,42));
+                    draw_triangle(bx-r,by-r*0.4,bx+r,by-r*0.35,bx+skew,by+r,false);
+                    draw_set_color(base_col);
+                    draw_triangle(bx-r,by-r*0.4,bx+skew,by+r,bx-r,by+r*0.46,false);
+                    draw_set_color(make_color_rgb(255,208,121));
+                    draw_triangle(bx-r,by-r*0.4,bx+r,by-r*0.35,bx+skew,by-r,false);
+                }
+                break;
+        }
+        draw_set_color(light_col);
+        for (var m = 0; m < 2+floor(5*bloom+3*hit); m++)
+        {
+            var life = frac(_time*0.026+m*0.381+k*0.21);
+            draw_set_alpha(opacity*sin(pi*life));
+            draw_circle(px+sin(m*17+phase*0.4)*(6+life*11)*size_r,py+(k == 3 ? 1 : -1)*life*(k == 0 ? 30 : 17)*size_r,1.4*size_r*(1-life*0.6),false);
+        }
     }
-
-    draw_set_alpha(1);
-    draw_set_color(c_white);
+    draw_set_alpha(old_a);
+    draw_set_color(old_c);
 }
-
 // 风助火势：风化作一缕缕短促的气流和叶片卷向身前的火核，火核被吹得三段暴涨，最后迸出火星
 function fx_fireball_enhance(_x, _y, _t, _a)
 {
@@ -1541,87 +1570,248 @@ function fx_mana_channel(_x, _y, _t, _a)
     draw_set_color(c_white);
 }
 
-// 风墙：一道弧形风墙立在角色身前（朝向敌人的一侧），风幕上不断有气流自下而上划过
-function fx_wind_wall(_x, _y, _t, _a)
+// 风墙：宽风带、细流线、白色风丝共用同一弧面。
+function fx_su_leaf(_x,_y,_rot,_size,_a)
 {
-    var wind = make_color_rgb(110, 225, 240);
-    var wind2 = make_color_rgb(215, 252, 255);
-    var wx = _x + 190;
-    var grow = clamp(_t / 0.25, 0, 1);
-    var fade = 1 - clamp((_t - 0.75) / 0.25, 0, 1);
-    var top = _y - 230;
-    var bottom = min(_y + 170, room_height - 330);
-    var h = (bottom - top) * grow;
-    var strips = 12;
+    var vx=cos(_rot)*_size;
+    var vy=sin(_rot)*_size;
+    var fold=0.13+abs(cos(_rot*1.7))*0.36;
+    var lime=make_color_rgb(206,238,125);
+    var jade=make_color_rgb(47,153,108);
+    draw_set_alpha(_a);
+    draw_triangle_color(_x-vx,_y-vy,_x+vx,_y+vy,_x-vy*fold,_y+vx*fold,jade,lime,jade,false);
+    draw_triangle_color(_x-vx,_y-vy,_x+vx,_y+vy,_x+vy*fold,_y-vx*fold,lime,jade,lime,false);
+    draw_set_color(make_color_rgb(245,255,190));
+    draw_line(_x-vx,_y-vy,_x+vx*0.6,_y+vy*0.6);
+}
 
-    // 风幕：半透明的弧形幕面，用横向条带拼成，墙面中部向敌方鼓出
-    for (var s = 0; s < strips; s++)
+function fx_wind_wall(_x,_y,_rw,_rh,_t,_a)
+{
+    var mint=make_color_rgb(106,240,190);
+    var pale=make_color_rgb(219,255,248);
+    var sea=make_color_rgb(43,187,172);
+    var grow=1-sqr(1-clamp((_t-0.09)/0.55,0,1));
+    var release=clamp((_t-0.65)/0.35,0,1);
+    var pressure=sin(release*pi);
+    var foot=_y+_rh*0.89;
+    if (_t<0.56)
     {
-        var u0 = s / strips;
-        var u1 = (s + 1) / strips;
-        var c0 = wx + 30 - 26 * sin(u0 * pi);
-        var c1 = wx + 30 - 26 * sin(u1 * pi);
-
-        draw_set_alpha(_a * 0.18 * fade);
-        draw_set_color(wind);
-        draw_primitive_begin(pr_trianglefan);
-        draw_vertex(c0, top + h * u0);
-        draw_vertex(c0 + 34, top + h * u0);
-        draw_vertex(c1 + 34, top + h * u1);
-        draw_vertex(c1, top + h * u1);
-        draw_primitive_end();
-    }
-
-    // 墙面上的气流：自下而上划过
-    for (var st = 0; st < 16; st++)
-    {
-        var ph = frac(_t * 1.6 + st * 0.113);
-        var u = 1 - ph;
-        var sy = top + h * u;
-        var sx = wx + 30 - 26 * sin(u * pi) + (st mod 4) * 8;
-        var len = 30 + (st mod 3) * 16;
-
-        draw_set_alpha(_a * sin(ph * pi) * 0.8 * fade);
-        draw_set_color((st mod 3 == 0) ? wind2 : wind);
-        draw_line_width(sx, sy, sx + 2, sy - len, 2);
-    }
-
-    // 墙缘：迎敌一侧的亮边
-    for (var e = 0; e < 24; e++)
-    {
-        var e0 = e / 24;
-        var e1 = (e + 1) / 24;
-
-        draw_set_alpha(_a * 0.9 * fade);
-        draw_set_color(wind2);
-        draw_line_width(wx + 30 - 26 * sin(e0 * pi), top + h * e0,
-            wx + 30 - 26 * sin(e1 * pi), top + h * e1, 3);
-    }
-
-    // 墙脚卷起的风旋
-    for (var ring = 0; ring < 2; ring++)
-    {
-        var rr = 54 + ring * 22;
-        var base = _t * (320 - ring * 110);
-
-        for (var seg = 0; seg < 18; seg++)
+        var p=min(1,_t/0.5);
+        for (var i=0;i<4;i++)
         {
-            if ((seg + ring) mod 6 >= 4) continue;
-
-            var a0 = base + seg * 20;
-            var a1 = a0 + 20;
-
-            draw_set_alpha(_a * (0.4 + ring * 0.2) * fade);
-            draw_set_color((seg mod 2 == 0) ? wind2 : wind);
-            draw_line_width(wx + 24 + lengthdir_x(rr, a0), bottom + lengthdir_y(rr * 0.3, a0),
-                wx + 24 + lengthdir_x(rr, a1), bottom + lengthdir_y(rr * 0.3, a1), 2.5);
+            var sy=foot-12*i;
+            fx_su_arc(_x-_rw*(1.1-p),sy-44*i*(1-p),_x+_rw*(0.7+p*0.44),sy-p*40,
+                16,22+12*i,5-i,mint,_a*(1-p)*0.9);
         }
     }
+    // 角度从脚边延伸至头顶，横向投影随曲面经度改变。
+    for (var i=0;i<22;i++)
+    {
+        var band=i<5;
+        var thin=i>=12;
+        var flow_rate=band ? 0.68 : (thin ? 2.45 : 1.32);
+        var phase=i*2.4+_t*flow_rate*4;
+        var lane=0.5+0.42*sin(phase);
+        var head=frac(i*0.618+_t*flow_rate);
+        var span=band ? 0.86 : (thin ? 0.24 : 0.5);
+        var lx=0;
+        var ly=0;
+        for (var j=0;j<=24;j++)
+        {
+            var q=j/24;
+            var u=band ? q : head+(q-0.5)*span;
+            var theta=clamp(u,0,1)*pi*grow;
+            var bend=sin(theta);
+            var rad=_rw*(0.57+lane*0.82+0.1*sin(theta*3+phase))+pressure*21;
+            var bx=_x+_rw*0.23+bend*rad+release*release*24;
+            var by=_y+cos(theta)*_rh*0.94+(lane-0.5)*27*bend-release*release*65;
+            if (j>0 && u>=0 && u<=1)
+            {
+                var fade=sin(pi*q)*min(1,bend*6);
+                draw_set_color(band ? sea : (thin ? pale : mint));
+                draw_set_alpha(_a*fade*(band ? 0.16 : (thin ? 0.9 : 0.58))*(1-release*0.72));
+                draw_line_width(lx,ly,bx,by,max(0.65,(band ? 21 : (thin ? 1.7 : 5))*sin(pi*q)));
+            }
+            lx=bx; ly=by;
+        }
+    }
+    for (var i=0;i<3;i++)
+    {
+        var ang=pi*(0.42+0.18*i)*grow;
+        var bx=_x+_rw*(0.23+sin(ang)*(1.05+0.17*cos(_t*9+i*2)))-(1-grow)*_rw;
+        var by=_y+cos(ang)*_rh*0.94-41*release;
+        fx_su_leaf(bx,by,_t*10+i*2,10+i,_a);
+    }
+    if (pressure>0)
+        fx_su_arc(_x+_rw*0.24,foot,_x+_rw*0.24,_y-_rh*0.94,_rw*1.45+release*31,0,3,pale,_a*pressure*0.75);
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+}
 
-    // 成形时的闪光
-    var flash = clamp((_t - 0.2) / 0.3, 0, 1);
-    if (flash > 0 && flash < 1) fx_glow(wx + 20, _y - 30, 120, wind2, _a * (1 - flash) * 0.6);
+// 熔岩加护：裂隙位于地面层；岩片按身体左右分布，不沿共鸣轨道旋转。
+function fx_su_ward_floor(_x,_y,_rw,_age)
+{
+    var p=clamp(_age/17,0,1);
+    var heat=0.23+0.66*max(0,1-_age/46)+0.07*sin(_age*0.09);
+    for (var i=0;i<7;i++)
+    {
+        var lx=_x;
+        var ly=_y;
+        for (var j=1;j<=4;j++)
+        {
+            var ang=i*2.4+0.19*sin(i+j*4);
+            var bx=_x+cos(ang)*_rw*j*0.3*p;
+            var by=_y+sin(ang)*j*5*p;
+            draw_set_alpha(heat*p);
+            draw_set_color(make_color_rgb(83,38,30));
+            draw_line_width(lx,ly,bx,by,6-j);
+            draw_set_color(make_color_rgb(255,113,35));
+            draw_line_width(lx,ly,bx,by,2.5-j*0.45);
+            lx=bx; ly=by;
+        }
+    }
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+}
 
+function fx_su_basalt(_x,_y,_r,_rot,_heat,_a)
+{
+    var black=make_color_rgb(36,28,33);
+    var ash=make_color_rgb(97,77,70);
+    var ember=merge_color(make_color_rgb(79,43,36),make_color_rgb(255,79,14),_heat);
+    var hot=merge_color(ember,make_color_rgb(255,224,105),_heat);
+    var vx=cos(_rot)*_r;
+    var vy=sin(_rot)*_r;
+    fx_glow(_x,_y,_r*1.75,ember,_a*_heat*0.26);
+    draw_set_alpha(_a);
+    for (var j=0;j<7;j++)
+    {
+        var ang=j*pi*2/7;
+        var next_ang=(j+1)*pi*2/7;
+        var r0=1+0.15*sin(j*4+_rot);
+        var r1=1+0.15*sin(((j+1) mod 7)*4+_rot);
+        var ax=_x+(vx*cos(ang)*0.68-vy*sin(ang))*r0;
+        var ay=_y+(vy*cos(ang)*0.68+vx*sin(ang))*r0;
+        var bx=_x+(vx*cos(next_ang)*0.68-vy*sin(next_ang))*r1;
+        var by=_y+(vy*cos(next_ang)*0.68+vx*sin(next_ang))*r1;
+        var face=merge_color(black,ash,0.45+0.42*cos(ang+1.4));
+        draw_triangle_color(ax,ay,bx,by,_x,_y,face,face,black,false);
+        draw_set_color(j>=4 ? ash : black);
+        draw_line_width(ax,ay,bx,by,1.5);
+    }
+    for (var j=0;j<3;j++)
+    {
+        var ang=j*2.1+0.6;
+        var bx=_x+vx*0.57*cos(ang)-vy*0.84*sin(ang);
+        var by=_y+vy*0.57*cos(ang)+vx*0.84*sin(ang);
+        var mx=lerp(_x,bx,0.53)+vx*0.15;
+        var my=lerp(_y,by,0.53)+vy*0.15;
+        draw_set_color(ember);
+        draw_line_width(_x,_y,mx,my,3.6);
+        draw_line_width(mx,my,bx,by,2.3);
+        draw_set_color(hot);
+        draw_line_width(_x,_y,mx,my,1.3);
+        draw_line(mx,my,bx,by);
+    }
+}
+
+// mode 0 升起，1 持续，2 冷却。
+function fx_su_ward(_x,_y,_rw,_rh,_t,_a,_hit,_mode)
+{
+    if (_a<=0) return;
+    var cast_p=_mode==0;
+    var end_p=_mode==2 ? _t : 0;
+    var pulse=sin(pi*_hit);
+    var lock_p=cast_p ? sin(pi*clamp((_t-0.55)/0.35,0,1)) : 0;
+    for (var i=0;i<(cast_p ? 6 : 4);i++)
+    {
+        var side=i mod 2==0 ? -1 : 1;
+        var row=floor(i/2);
+        var phase=i*2.4+_t*3.5;
+        var lift=cast_p ? 1-sqr(1-clamp((_t-0.08-row*0.05)/0.46,0,1)) : 1;
+        var heat=cast_p ? min(1,lift*0.8+lock_p) : min(1,0.57+0.17*sin(phase)+pulse);
+        var radius_f=cast_p ? lerp(29,13,clamp((_t-0.7)/0.3,0,1)) : 13;
+        var bx=_x+side*(_rw*(0.86+0.12*sin(i*3.7))-lock_p*15-pulse*11+sin(_hit*24)*pulse*4);
+        var by=lerp(_y+_rh*0.92,_y+_rh*(-0.36+row*0.54)+sin(phase)*5,lift);
+        by=lerp(by,_y+_rh*0.93,sqr(end_p));
+        var opacity=_a*lift*(cast_p && row==2 ? 1-_t*_t : 1);
+        if (_mode==1) opacity*=0.82+0.18*pulse;
+        fx_su_basalt(bx,by,radius_f*(1-end_p),side*(0.24+0.12*sin(phase)),heat*(1-end_p),opacity);
+        for (var k=0;k<(cast_p ? 5 : 2);k++)
+        {
+            var q=frac(_t*1.45+i*0.37+k*0.61);
+            var sx=bx+sin(k*17+phase)*(10+q*18);
+            if (_mode==2)
+                fx_shard3d(sx,by+q*17,6,3,k*61+end_p*250,make_color_rgb(75,59,51),c_black,c_gray,opacity);
+            else
+            {
+                draw_set_alpha(opacity*sin(pi*q)*heat);
+                draw_set_color(make_color_rgb(255,160,53));
+                draw_circle(sx,by-q*42,1.6+lock_p,false);
+            }
+        }
+    }
+    draw_set_color(c_white);
+    draw_set_alpha(1);
+}
+
+function fx_su_guard_trail(_v,_dx,_dy)
+{
+    var p=_v.age/_v.life;
+    var fade=min(1,(1-p)*4);
+    if (_v.kind=="cool")
+        fx_su_ward(_v.sx,_v.sy,_v.rw,_v.rh,p,fade,0,2);
+    else if (_v.kind=="leaf")
+    {
+        for (var i=0;i<3;i++)
+        {
+            var ang=pi*(0.42+0.18*i);
+            var sx=_v.sx+_v.rw*(0.23+sin(ang)*(1.05+0.17*cos(9+i*2)));
+            var sy=_v.sy+cos(ang)*_v.rh*0.94-41;
+            var bx=sx+sin(p*14+i)*30*sin(pi*p)+p*(40-i*33);
+            var by=lerp(sy,_v.sy+_v.rh*0.96,min(1,p*1.25))+sin(p*21+i)*9*sin(pi*p);
+            if (p<0.35) fx_su_arc(bx,by,bx-52,by+26,0,9,1.4,make_color_rgb(173,245,218),0.58*(1-p/0.35));
+            fx_su_leaf(bx,by,10+i*2+min(p,0.8)*11,10+i,fade);
+        }
+    }
+    else
+    {
+        var orange=make_color_rgb(255,105,22);
+        var hot=make_color_rgb(255,238,133);
+        var sx=_v.sx+_v.rw;
+        var sy=_v.sy-24;
+        var q=clamp((p-0.19)/0.64,0,1);
+        var arc=48+sin(_v.phase)*35;
+        if (p<0.23)
+        for (var i=0;i<4;i++)
+        {
+            var join_p=min(1,p/0.19);
+            var bx=lerp(_v.sx+(i mod 2==0 ? -1 : 1)*_v.rw,sx,join_p);
+            var by=lerp(_v.sy-50+floor(i/2)*88,sy,join_p);
+            fx_glow(bx,by,9,orange,0.8);
+            draw_set_color(hot);
+            draw_circle(bx,by,3,false);
+        }
+        if (q<1)
+        {
+            for (var i=8;i>=0;i--)
+            {
+                var u=max(0,q-i*0.014);
+                var bx=lerp(sx,_dx,u);
+                var by=lerp(sy,_dy,u)-sin(pi*u)*arc;
+                draw_set_alpha((1-i/9)*min(1,p*6));
+                draw_circle_color(bx,by,10-i,hot,orange,false);
+            }
+            fx_glow(bx,by,21,orange,0.6);
+        }
+        else
+        {
+            fx_glow(_dx,_dy,59,orange,fade*0.6);
+            draw_set_alpha(fade);
+            draw_set_color(hot);
+            draw_roundrect(_dx-45,_dy-59,_dx+45,_dy+59,true);
+        }
+    }
     draw_set_alpha(1);
     draw_set_color(c_white);
 }
@@ -2857,111 +3047,14 @@ function fx_chen_star_beam(_sx, _sy, _tx, _ty, _t, _a)
     draw_set_color(deep);
     draw_line_width(bx, by, tip_x, tip_y, 48);
 
-    // ---- 缨穗：枪尾三条飘带 ----
-    for (var rb = 0; rb < 3; rb++)
-    {
-        var rprev_x = bx;
-        var rprev_y = by;
-        for (var rs = 1; rs <= 10; rs++)
-        {
-            var ru = rs / 10;
-            var rlen = 170 * ru;
-            var wave = sin(ru * 5 + _t * 20 + rb * 2.1) * (10 + ru * 18) * (rb - 1);
-            var rx = bx - lengthdir_x(rlen, dir) + lengthdir_x(wave, perp);
-            var ry = by - lengthdir_y(rlen, dir) + lengthdir_y(wave, perp);
-            draw_set_alpha(spear_a * 0.75 * (1 - ru));
-            draw_set_color((rb == 1) ? gold : pale);
-            draw_line_width(rprev_x, rprev_y, rx, ry, 6 - ru * 4);
-            rprev_x = rx;
-            rprev_y = ry;
-        }
-    }
-
-    // ---- 枪杆：三层 + 凹槽 + 节环 ----
-    var shaft_end_x = bx + lengthdir_x(len - head_len, dir);
-    var shaft_end_y = by + lengthdir_y(len - head_len, dir);
-    draw_set_alpha(spear_a * 0.3);
-    draw_set_color(gold);
-    draw_line_width(bx, by, shaft_end_x, shaft_end_y, shaft_w + 9);
-    draw_set_alpha(spear_a * 0.85);
-    draw_set_color(gold2);
-    draw_line_width(bx, by, shaft_end_x, shaft_end_y, shaft_w);
-    draw_set_alpha(spear_a * 0.95);
-    draw_set_color(c_white);
-    draw_line_width(bx, by, shaft_end_x, shaft_end_y, shaft_w * 0.35);
-
-    for (var fl = 0; fl < 2; fl++)
-    {
-        var off = (fl == 0) ? -4.5 : 4.5;
-        draw_set_alpha(spear_a * 0.5);
-        draw_set_color(gold);
-        draw_line_width(bx + lengthdir_x(off, perp), by + lengthdir_y(off, perp),
-            shaft_end_x + lengthdir_x(off, perp), shaft_end_y + lengthdir_y(off, perp), 1.5);
-    }
-
-    for (var rg = 1; rg <= 5; rg++)
-    {
-        var ru2 = rg / 6;
-        var gx = lerp(bx, shaft_end_x, ru2);
-        var gy2 = lerp(by, shaft_end_y, ru2);
-        draw_set_alpha(spear_a * 0.85);
-        draw_set_color(gold);
-        draw_line_width(gx - lengthdir_x(shaft_w * 0.85, perp), gy2 - lengthdir_y(shaft_w * 0.85, perp),
-            gx + lengthdir_x(shaft_w * 0.85, perp), gy2 + lengthdir_y(shaft_w * 0.85, perp), 2.4);
-    }
-
-    // ---- 枪座：枪杆与枪头之间的连接环 ----
-    for (var sk = 0; sk < 3; sk++)
-    {
-        var sk_d = -6 + sk * 9;
-        var sk_x = shaft_end_x + lengthdir_x(sk_d, dir);
-        var sk_y = shaft_end_y + lengthdir_y(sk_d, dir);
-        var sk_w = shaft_w * (1.5 - sk * 0.25);
-        draw_set_alpha(spear_a * 0.9);
-        draw_set_color((sk == 1) ? pale : gold);
-        draw_line_width(sk_x - lengthdir_x(sk_w, perp), sk_y - lengthdir_y(sk_w, perp),
-            sk_x + lengthdir_x(sk_w, perp), sk_y + lengthdir_y(sk_w, perp), 3);
-    }
-
-    // ---- 枪头：长枪刃。尖端细长，自枪尖向后逐渐变宽，根部收成枪座；两侧切面明暗不同 ----
-    var hsteps = 18;
-    for (var hs = 0; hs < hsteps; hs++)
-    {
-        var u0 = hs / hsteps;
-        var u1 = (hs + 1) / hsteps;
-        var c0x = shaft_end_x + lengthdir_x(head_len * u0, dir);
-        var c0y = shaft_end_y + lengthdir_y(head_len * u0, dir);
-        var c1x = shaft_end_x + lengthdir_x(head_len * u1, dir);
-        var c1y = shaft_end_y + lengthdir_y(head_len * u1, dir);
-
-        // 宽度：根部 0.5 → 0.25 处最宽 → 尖端收成 0（尖锐）
-        var w0 = head_w * ((u0 < 0.25) ? lerp(0.5, 1.0, u0 / 0.25) : power(max(1 - (u0 - 0.25) / 0.75, 0), 0.9));
-        var w1 = head_w * ((u1 < 0.25) ? lerp(0.5, 1.0, u1 / 0.25) : power(max(1 - (u1 - 0.25) / 0.75, 0), 0.9));
-
-        for (var sgn2 = -1; sgn2 <= 1; sgn2 += 2)
-        {
-            var e0x = c0x + lengthdir_x(w0, perp * sgn2);
-            var e0y = c0y + lengthdir_y(w0, perp * sgn2);
-            var e1x = c1x + lengthdir_x(w1, perp * sgn2);
-            var e1y = c1y + lengthdir_y(w1, perp * sgn2);
-
-            draw_set_alpha(spear_a * (sgn2 < 0 ? 0.9 : 0.6));
-            draw_set_color((sgn2 < 0) ? gold2 : gold);
-            draw_triangle(c0x, c0y, e0x, e0y, e1x, e1y, false);
-            draw_triangle(c0x, c0y, e1x, e1y, c1x, c1y, false);
-        }
-    }
-
-    // 中脊与枪尖高光
-    draw_set_alpha(spear_a * 0.95);
-    draw_set_color(c_white);
-    draw_line_width(shaft_end_x, shaft_end_y, tip_x, tip_y, 2.2);
-    draw_line_width(tip_x - lengthdir_x(46, dir), tip_y - lengthdir_y(46, dir), tip_x, tip_y, 3.4);
-
-    // 枪刃上的星纹
-    var em_x = shaft_end_x + lengthdir_x(head_len * 0.3, dir);
-    var em_y = shaft_end_y + lengthdir_y(head_len * 0.3, dir);
-    fx_star_shape(em_x, em_y, head_w * 0.45, _t * 90, c_white, spear_a);
+    // ---- 枪身：直接用精灵图（枪尖朝右，旋转到飞行方向） ----
+    // 精灵已经水平裁紧、原点在中心，所以按内容宽度换算，枪尖正好落在飞行线末端。
+    // 枪身用普通混合绘制：加法混合会把细长的枪尖和尾星冲淡，看起来像被切掉了。
+    var lance_scale = len / sprite_get_width(spr_star_lance);
+    gpu_set_blendmode(0);
+    draw_sprite_ext(spr_star_lance, 0, lerp(bx, tip_x, 0.5), lerp(by, tip_y, 0.5),
+        lance_scale, lance_scale, dir, c_white, spear_a);
+    gpu_set_blendmode(1);
 
     // ---- 枪尖划出的碎光 ----
     for (var sh = 0; sh < 10; sh++)
@@ -8326,7 +8419,7 @@ function fx_state_ambient(_card_id, _x, _y, _time, _pulse, _a, _col)
     }
 
     var live = _a * (0.75 + _pulse * 0.4);
-    var cy = _y - 60;
+    var cy = _y - 20;   // 锚在地面附近，不再盖住角色躯干
 
     gpu_set_blendmode(1);
 
@@ -8429,4 +8522,608 @@ function fx_state_ambient(_card_id, _x, _y, _time, _pulse, _a, _col)
 
     draw_set_alpha(1);
     draw_set_color(c_white);
+}
+
+// ============================================================
+// 角色遮挡分层：-1 只画身后的部分，1 只画身前的部分，0 全部
+// 由 Draw_64 的"身后 → 重画角色 → 身前"三段式驱动
+// ============================================================
+global.fx_layer = 0;
+
+function fx_layer_ok(_dz)
+{
+    if (global.fx_layer == 0) return true;
+    return (global.fx_layer < 0) ? (_dz < 0) : (_dz >= 0);
+}
+
+// 苏灵兮初始牌。以出牌时保存的相位变化细节，不消耗战斗随机数。
+function fx_sulingxi_cast(_fx, _t, _a)
+{
+    var old_col = draw_get_color();
+    var old_alpha = draw_get_alpha();
+    var tier = clamp(_fx.merge_level,0,3);
+    var scales = [1,1.06,1.13,1.2];
+    var sc = scales[tier];
+    var travel_p = min(1,_fx.timer/_fx.contact);
+    var tail_p = max(0,(_fx.timer-_fx.contact)/(_fx.duration-_fx.contact));
+    switch (_fx.card_id)
+    {
+        case 1: fx_su_fire(_fx,travel_p,tail_p,tier,sc,_a); break;
+        case 2: fx_su_wind(_fx,travel_p,tail_p,tier,sc,_a); break;
+        case 3: fx_su_ice(_fx,travel_p,tail_p,tier,sc,_a); break;
+        case 4: fx_su_stone(_fx,_t,tier,sc,_a); break;
+    }
+    draw_set_alpha(old_alpha);
+    draw_set_color(old_col);
+}
+
+// 两端收尖的弧线，控制点偏移决定风压和火舌的曲率。
+function fx_su_arc(_x,_y,_ex,_ey,_dx,_dy,_w,_col,_a)
+{
+    draw_set_color(_col);
+    draw_set_alpha(_a);
+    var lx = _x;
+    var ly = _y;
+    for (var j=1;j<=12;j++)
+    {
+        var q=j/12;
+        var bend=4*q*(1-q);
+        var nx=lerp(_x,_ex,q)+_dx*bend;
+        var ny=lerp(_y,_ey,q)+_dy*bend;
+        draw_line_width(lx,ly,nx,ny,max(0.6,_w*sin(pi*(q-0.5/12))));
+        lx=nx;
+        ly=ny;
+    }
+}
+
+function fx_su_fire(_f,_p,_h,_l,_s,_a)
+{
+    var red=make_color_rgb(229,55,18);
+    var gold=make_color_rgb(255,182,44);
+    var hot=make_color_rgb(255,247,177);
+    var phase=_f.phase+_f.timer*0.46;
+    var q=clamp((_p-0.23)/0.77,0,1);
+    var u=q*(0.6+0.4*q);
+    var cx=lerp(_f.sx+56,_f.tx,u);
+    var cy=lerp(_f.sy-24,_f.ty,u);
+    var r=23*_s*min(1,0.45+_p*3);
+    if (_l==3) r*=1-0.22*max(0,1-abs(_p-0.23)*10);
+    if (_p<1)
+    {
+        if (_l>=2 && q>0 && q<0.55)
+            fx_ring(_f.sx+52,_f.sy-24,10+q*26,26+q*85,gold,_a*(0.55-q),2);
+        if (_l>=2)
+        for (var m=0;m<3;m++)
+        {
+            var oy=(m-1)*29+4*sin(phase+m);
+            fx_su_arc(cx-15,cy+oy,cx-30-u*(70+m*26),cy+oy+14-30*u,0,-6,1.6,gold,_a*q*0.7);
+        }
+        fx_glow(cx,cy,r*2.2,red,_a*0.5);
+        for (var i=0;i<7+_l*2;i++)
+        {
+            var w=sin(phase*0.66+i*2.4);
+            var off=r*cos(i*2.4+phase*0.21)*0.76;
+            var len=r*(1.2+q*(2.1+w));
+            fx_su_arc(cx+9,cy+off,cx-len,cy+off+w*15-15+q*28*(1-2*u),
+                0,w*10,13+i mod 4,merge_color(red,gold,i/16),_a*0.84);
+        }
+        draw_set_alpha(_a);
+        draw_circle_color(cx,cy,r,hot,red,false);
+        draw_circle_color(cx+3,cy,r*0.78,c_white,gold,false);
+        if (_l>=1)
+        for (var i=0;i<3;i++)
+            fx_su_arc(cx+r*0.64,cy,cx-r*1.6,cy+sin(phase+i*2)*11,0,cos(phase+i*2)*14,3,hot,_a);
+        if (_l==3)
+        for (var side=-1;side<=1;side+=2)
+        {
+            var lx=cx;
+            var ly=cy;
+            for (var i=1;i<=24;i++)
+            {
+                var v=i/24;
+                var nx=cx-v*121*q;
+                var ny=cy+side*sin(v*10+phase)*r*(1-v*0.6);
+                draw_set_color(hot);
+                draw_set_alpha(_a*(1-v)*q);
+                draw_line_width(lx,ly,nx,ny,3);
+                lx=nx; ly=ny;
+            }
+        }
+        for (var i=0;i<6+_l*4;i++)
+        {
+            var v=frac(i*0.618+_f.timer*0.08);
+            if (_p<0.23) v*=1-_p/0.23;
+            draw_set_color(gold);
+            draw_set_alpha(_a*(1-v));
+            draw_circle(cx-v*(45+q*93),cy+sin(i*17+_f.phase)*r*(1+v)-v*19,2.3-v,false);
+        }
+        return;
+    }
+    // 爆心先闪白，随后分裂成不规则的火瓣、卷焰和炽热碎屑。
+    var burst=1-sqr(1-_h);
+    var fire_a=_a*(1-_h);
+    var ember=make_color_rgb(155,45,25);
+    for (var i=0;i<9+_l;i++)
+    {
+        var ang=i*2.4+_f.phase;
+        var q=clamp((_h-0.025*(i mod 4))*1.13,0,1);
+        var reach=(26+abs(sin(i*7))*42)*_s*(1-sqr(1-q));
+        var bx=cx+cos(ang)*reach;
+        var by=cy+sin(ang)*reach*0.82-52*q*q;
+        var rad=(16+10*abs(cos(ang*3)))*_s*(0.52+sin(pi*q))*(1-q);
+        draw_set_alpha(_a*(1-q));
+        draw_circle_color(bx,by,rad,merge_color(gold,red,q),ember,false);
+        draw_circle_color(bx-rad*0.14,by-rad*0.2,rad*0.73,hot,red,false);
+        fx_su_arc(bx,by,bx+cos(ang)*rad*1.35,by-rad*2.1,rad*sin(ang)*0.69,0,rad*0.68,gold,fire_a);
+    }
+    fx_glow(cx,cy,54+burst*25,gold,fire_a*0.72);
+    draw_set_alpha(fire_a);
+    draw_circle_color(cx,cy,33*sqr(1-_h),c_white,hot,false);
+    for (var i=0;i<16+_l*5;i++)
+    {
+        var ang=i*2.4+_f.phase;
+        var dist=burst*(55+66*abs(sin(i*7)));
+        var ex=cx+cos(ang)*dist;
+        var ey=cy+sin(ang)*dist+_h*_h*(i mod 3==0 ? 48 : -45);
+        draw_set_alpha(_a);
+        draw_set_color(merge_color(hot,red,_h));
+        draw_line_width(ex,ey,ex-cos(ang)*21*(1-_h),ey-sin(ang)*21*(1-_h),1+i mod 3);
+        draw_circle(ex,ey,2.3-_h*1.5,false);
+    }
+    if (_l>=2)
+    for (var i=-2;i<=2;i++)
+    {
+        var drop_p=min(1,_h*1.48);
+        var ex=cx+i*28*drop_p;
+        var ey=lerp(cy,min(room_height-285,_f.ground_y),drop_p*drop_p);
+        fx_su_arc(ex,ey,ex-i*6,ey-38*drop_p,i*3,0,6,gold,_a*(1-sqr(drop_p)));
+    }
+    for (var i=0;i<array_length(_f.splash);i++)
+    {
+        var dst=_f.splash[i];
+        var v=min(1,(_f.timer-_f.contact)/12);
+        var ex=lerp(cx,dst.tx,v);
+        var ey=lerp(cy,dst.ty,v);
+        var prev=max(0,v-(_l>=2 ? 0.22 : 0.1));
+        fx_su_arc(ex,ey,lerp(cx,dst.tx,prev),lerp(cy,dst.ty,prev),0,0,6,gold,_a);
+        fx_glow(ex,ey,v<1 ? 14 : 33,gold,_a*0.7);
+        draw_set_alpha(_a);
+        draw_circle_color(ex,ey,7,hot,red,false);
+    }
+}
+
+function fx_su_wind(_f,_p,_h,_l,_s,_a)
+{
+    var mint=make_color_rgb(94,227,180);
+    var pale=make_color_rgb(211,255,242);
+    var phase=_f.phase+_f.timer*0.32;
+    var cx=lerp(_f.sx+46,_f.tx,_p)+78*(1-sqr(1-_h));
+    var cy=lerp(_f.sy-19,_f.ty,_p)-sin(pi*_p)*19-12*_h;
+    var span=64*_s;
+    var strength=_a*max(0,1-1.65*_h);
+    if (_l>=2 && _p<0.8) fx_ring(_f.sx+48,_f.sy-19,9+_p*16,30+_p*56,pale,_a*(0.8-_p),2);
+    if (_l==3 && _p<0.5)
+    for (var j=0;j<10;j++)
+    {
+        var rad=(1-2*_p)*74;
+        draw_set_alpha(_a*(1-2*_p));
+        draw_set_color(pale);
+        draw_circle(_f.sx+46+cos(j*2.4)*rad,_f.sy-19+sin(j*2.4)*rad,2,false);
+    }
+    if (_l==3)
+    for (var side=-1;side<=1;side+=2)
+    {
+        var sep=side*(1-_h)*54;
+        fx_su_arc(lerp(_f.sx+40,cx,_h),lerp(_f.sy,cy,_h),cx,cy,0,sep,2.5,mint,_a*0.82);
+        fx_su_arc(lerp(_f.sx+50,cx,_h),lerp(_f.sy,cy,_h)+sep*0.3,cx,cy,0,sep*1.15,1,pale,_a*0.6);
+    }
+    if (strength>0)
+    {
+        for (var i=0;i<2+_l*2;i++)
+        {
+            var off=sin(i*17+_f.phase)*span*0.8;
+            fx_su_arc(cx-14,cy+off,cx-45-_p*(59+55*cos(i*4)),cy+off+8,0,5*sin(phase+i),1.6,pale,strength*0.78);
+        }
+        for (var j=(_l>=2 ? 2 : 0);j>=0;j--)
+        {
+            var bx=cx-j*23;
+            var opacity=strength/(1+j*3);
+            fx_su_arc(bx-14,cy-span,bx-61,cy+span,36,0,16*_s,mint,opacity*0.52);
+            fx_su_arc(bx-14,cy-span,bx-61,cy+span,43,0,4*_s,c_white,opacity);
+            if (_l>=1 && j==0)
+            for (var i=0;i<4;i++)
+                fx_su_arc(bx-14-i*3,cy-span,bx-61,cy+span,39-i*6,sin(phase+i)*9,1.3,pale,opacity*0.8);
+        }
+    }
+    if (_l>=1)
+    for (var i=0;i<2+_l;i++)
+    {
+        var ang=phase+i*2.4;
+        var bx=cx-30-i*17+sin(ang)*14;
+        var by=cy+sin(i*7+_f.phase)*57+_h*_h*46;
+        var vx=cos(ang)*9;
+        var vy=sin(ang)*9;
+        draw_set_alpha(_a);
+        draw_set_color(make_color_rgb(87,192,109));
+        draw_triangle(bx-vx,by-vy,bx+vx,by+vy,bx-vy*0.45,by+vx*0.45,false);
+        draw_set_color(make_color_rgb(198,246,131));
+        draw_triangle(bx-vx,by-vy,bx+vx,by+vy,bx+vy*0.32,by-vx*0.32,false);
+    }
+    if (_p==1)
+    {
+        var flash=max(0,1-_h*2)+max(0,1-abs(_f.timer-20)/4)*0.72;
+        fx_su_arc(_f.tx-52,_f.ty+76,_f.tx+52,_f.ty-76,7,0,11,mint,_a*flash*0.6);
+        fx_su_arc(_f.tx-52,_f.ty+76,_f.tx+52,_f.ty-76,7,0,3,c_white,_a*flash);
+        for (var i=0;i<8+_l*3;i++)
+        {
+            var dist=(_h+0.2)*(35+i*4);
+            var ang=i*3.14+sin(i)*0.42-0.92;
+            var ex=_f.tx+dist*cos(ang);
+            var ey=_f.ty+dist*sin(ang);
+            draw_set_color(pale);
+            draw_set_alpha(_a*(1-_h));
+            draw_line_width(ex,ey,ex+cos(ang)*12,ey+sin(ang)*12,1.6);
+        }
+    }
+}
+
+function fx_su_snow(_x,_y,_r,_rot,_a)
+{
+    draw_set_alpha(_a);
+    draw_set_color(make_color_rgb(210,247,255));
+    for (var j=0;j<6;j++)
+    {
+        var ang=_rot+j*pi/3;
+        var vx=_r*cos(ang);
+        var vy=_r*sin(ang);
+        draw_line_width(_x,_y,_x+vx,_y+vy,max(1,_r*0.034));
+        for (var side=-1;side<=1;side+=2)
+            draw_line_width(_x+vx*0.54,_y+vy*0.54,_x+vx*0.76-side*vy*0.22,_y+vy*0.76+side*vx*0.22,max(1,_r*0.025));
+    }
+}
+
+function fx_su_ice(_f,_p,_h,_l,_s,_a)
+{
+    var deep=make_color_rgb(60,127,205);
+    var blue=make_color_rgb(107,203,248);
+    var frost=make_color_rgb(215,251,255);
+    var cx=_f.tx;
+    var cy=_f.ty;
+    var floor_y=min(room_height-285,_f.ground_y);
+    var fall=sqr(clamp((_p-0.34)/0.66,0,1));
+    var start_y=max(96,cy-314);
+    var tip=lerp(start_y+52,cy,fall);
+    var phase=_f.phase+_f.timer*0.08;
+    if (_l==3 && _p<0.87)
+        fx_su_snow(cx,start_y,63,phase*0.25,_a*min(0.65,(0.87-_p)*2));
+    for (var i=0;i<9+_l*4;i++)
+    {
+        var q=frac(i*0.618+_f.timer*0.019);
+        var w=sin(i*27+phase*0.5);
+        var bx=cx+w*(69-(_l>=2 ? 40*sin(pi*_p) : 0));
+        var by=lerp(start_y,cy,fall)+q*125-62+_h*74;
+        if (_l>=1 && i<4) fx_su_snow(bx,by,5+i,phase+i,_a*sin(q*pi));
+        else
+        {
+            draw_set_alpha(_a*sin(q*pi));
+            draw_set_color(frost);
+            draw_circle(bx,by,1.4+i mod 3,false);
+        }
+    }
+    if (_p<1)
+    {
+        var size_c=_s*min(1,0.25+_p*2.4);
+        var r=22*size_c;
+        var mid=tip-75*size_c;
+        var top_y=mid-31*size_c;
+        fx_glow(cx,mid,52,blue,_a*0.43);
+        for (var side=-1;side<=1;side+=2)
+        {
+            fx_su_arc(cx+side*r,mid,cx+side*34,top_y-106*fall,side*9,0,12,blue,_a*fall*0.38);
+            if (_l>=2)
+            for (var i=0;i<3;i++)
+                fx_su_arc(cx+side*(26+i*9),mid+15,cx+side*(28+i*11),top_y-(42+i*37)*fall,side*5,0,1.7,frost,_a*fall);
+        }
+        draw_set_alpha(_a*0.94);
+        draw_triangle_color(cx-r,mid,cx,top_y,cx+r,mid,blue,c_white,deep,false);
+        draw_triangle_color(cx-r,mid,cx+5,mid+14,cx,tip,frost,blue,c_white,false);
+        draw_triangle_color(cx+r,mid,cx+5,mid+14,cx,tip,deep,blue,frost,false);
+        draw_triangle_color(cx-r,mid,cx+r,mid,cx+5,mid+14,blue,deep,c_white,false);
+        draw_set_color(c_white);
+        draw_line_width(cx-r,mid,cx,tip,2);
+        if (_l>=1)
+        {
+            draw_set_alpha(_a*0.62);
+            draw_triangle_color(cx,top_y,cx+5,mid+14,cx-r,mid,c_white,frost,deep,false);
+            draw_triangle_color(cx+5,mid+14,cx+r,mid,cx+3,tip-20,c_white,blue,deep,false);
+            var slide=frac(_p*1.6);
+            var glint_x=cx-r*(1-slide);
+            var glint_y=lerp(mid,tip,slide);
+            fx_su_arc(glint_x-16,glint_y,glint_x+16,glint_y,0,0,2,c_white,_a);
+            fx_glow(glint_x,glint_y,12,frost,_a);
+        }
+        return;
+    }
+    fx_glow(cx,cy,54,frost,_a*sqr(1-_h));
+}
+
+function fx_su_frost_floor(cx,floor_y,_seed,_h,_l,_a)
+{
+    var blue=make_color_rgb(107,203,248);
+    var frost=make_color_rgb(215,251,255);
+    var phase=_seed+(26+22*_h)*0.08;
+    var spread=1-sqr(1-_h);
+    fx_ring(cx,floor_y,spread*82,spread*14,blue,_a*0.54,2);
+    if (_l>=1)
+    for (var i=0;i<9;i++)
+    {
+        var ang=i*2.4+_seed;
+        var len=(_l==3 ? 103 : 58)*spread;
+        var vx=cos(ang)*len;
+        var vy=sin(ang)*len*0.29;
+        draw_set_color(frost);
+        draw_set_alpha(_a*0.86);
+        draw_line_width(cx,floor_y,cx+vx,floor_y+vy,1.6);
+        for (var j=1;j<=(_l==3 ? 4 : 1);j++)
+        {
+            var q=j*0.17;
+            var branch=max(0,spread-q);
+            var bx=cx+vx*q;
+            var by=floor_y+vy*q;
+            draw_line_width(bx,by,bx+(vx*0.31+sin(j*9)*28)*branch,by+(vy*0.3-17)*branch,1.2);
+        }
+    }
+    if (_l>=2)
+    for (var i=0;i<12;i++)
+    {
+        var bx=cx+cos(i*13)*spread*99;
+        var by=floor_y-6-abs(sin(i+phase))*17;
+        draw_set_alpha(_a*0.11);
+        draw_set_color(frost);
+        draw_ellipse(bx-31,by-10,bx+31,by+10,false);
+    }
+}
+
+function fx_su_stone(_f,_t,_l,_s,_a)
+{
+    // 球面取 72° 经度。远缘朝敌人，近缘朝镜头，俯视投影露出盾面。
+    var rh=_f.shield_h*0.5;
+    var cy=_f.ground_y+6-rh;
+    var rw=clamp(_f.shield_w*0.5,70,158);
+    var cx=_f.shield_x+rw*0.25;
+    var pulse=clamp((_t-0.46)/0.32,0,1);
+    var sink=sqr(clamp((_t-0.8)/0.2,0,1));
+    var kick=(_l>=2 ? sin(pulse*2*pi)*sqr(1-pulse)*6 : 0);
+    var dark=make_color_rgb(65,45,43);
+    var rock=make_color_rgb(137,92,66);
+    var rim=make_color_rgb(218,159,99);
+    var gold=make_color_rgb(255,198,95);
+    var hot=make_color_rgb(255,242,182);
+    var rows=9;
+    var cols=3;
+    var stride=cols+1;
+    var xx=array_create((rows+1)*stride);
+    var yy=array_create((rows+1)*stride);
+    // 共享顶点，使相邻岩板沿同一球面拼合，内部边缘略微错落。
+    for (var i=0;i<=rows;i++)
+    for (var j=0;j<=cols;j++)
+    {
+        var idx=i*stride+j;
+        var lat=pi*(i+(i==0 || i==rows ? 0 : 0.13*sin(idx*17+_f.phase)))/rows;
+        var lon=degtorad(6+24*j+(j==0 || j==cols ? 0 : 4*cos(idx*11+_f.phase)));
+        xx[idx]=cx+(rw+kick)*sin(lat)*cos(lon);
+        yy[idx]=cy+rh*(cos(lat)+0.12*sin(lat)*sin(lon));
+    }
+    for (var i=0;i<rows;i++)
+    for (var j=0;j<cols;j++)
+    {
+        var q=clamp((_t-0.021*i-0.014*j)/0.28,0,1);
+        if (q<=0) continue;
+        var idx=i*stride+j;
+        var fall=sqr(1-q)+sink;
+        var ox=fall*(1-j)*16;
+        var oy=fall*(22+rh*i/rows);
+        var ax=xx[idx]+ox;
+        var ay=yy[idx]+oy;
+        var bx=xx[idx+1]+ox;
+        var by=yy[idx+1]+oy;
+        var ex=xx[idx+stride+1]+ox;
+        var ey=yy[idx+stride+1]+oy;
+        var dx=xx[idx+stride]+ox;
+        var dy=yy[idx+stride]+oy;
+        var mx=(ax+bx+ex+dx)*0.25;
+        var my=(ay+by+ey+dy)*0.25;
+        var heat=max(0,1-abs(pulse*13-i-j-1)*0.57);
+        var opacity=_a*q*(1-sink);
+        var tone=merge_color(rock,rim,0.13+0.22*(2-j)+0.12*sin(idx*17+_f.phase));
+        var seam=merge_color(gold,hot,heat);
+        draw_set_alpha(opacity);
+        draw_triangle_color(ax,ay,bx,by,mx,my,dark,rock,tone,false);
+        draw_triangle_color(bx,by,ex,ey,mx,my,rock,dark,tone,false);
+        draw_triangle_color(ex,ey,dx,dy,mx,my,tone,rim,tone,false);
+        draw_triangle_color(dx,dy,ax,ay,mx,my,rim,rock,tone,false);
+        draw_set_color(seam);
+        draw_set_alpha(opacity*(0.42+heat*0.55));
+        draw_line_width(ax,ay,bx,by,1.6+heat);
+        draw_line_width(ax,ay,dx,dy,j==0 ? 2.7 : 1.4);
+        if (j==cols-1)
+        {
+            draw_set_alpha(opacity);
+            draw_set_color(dark);
+            draw_triangle_color(bx,by,ex,ey,bx-6,by+3,rock,dark,dark,false);
+            draw_triangle_color(ex,ey,ex-6,ey+3,bx-6,by+3,rock,dark,dark,false);
+            draw_set_color(seam);
+            draw_line_width(bx,by,ex,ey,2);
+        }
+        if (_l>=1 && idx mod 3!=0)
+        {
+            draw_set_alpha(opacity*0.85);
+            draw_set_color(_l==3 ? merge_color(dark,hot,heat) : dark);
+            draw_line_width(ax,ay,mx,my,1.4);
+            draw_line_width(mx,my,lerp(ex,bx,0.35),lerp(ey,by,0.35),1);
+        }
+        if (_l>=2 && j==0)
+            fx_shard3d(ax+17+sin(i*34+_t*7)*8,ay,7*_s,5,i*37+_t*120,rock,dark,rim,opacity);
+        if (_l==3 && heat>0) fx_glow(ax,ay,16,gold,heat*opacity*0.74);
+    }
+    if (_l==3)
+    {
+        for (var j=0;j<32;j++)
+        {
+            var a0=pi*j/32;
+            var a1=pi*(j+1)/32;
+            var pad=9+pulse*14;
+            draw_set_alpha(_a*sin(pi*pulse)*sin(a0)*0.82);
+            draw_set_color(hot);
+            draw_line_width(cx+(rw+pad)*sin(a0),cy+(rh+pad)*cos(a0),
+                cx+(rw+pad)*sin(a1),cy+(rh+pad)*cos(a1),2);
+        }
+    }
+    for (var j=0;j<10+_l*4;j++)
+    {
+        var q=frac(j*0.618+_t*0.85);
+        var ang=q*pi;
+        var pad=8+sin(j*31)*14;
+        var bx=cx+(rw+pad)*sin(ang);
+        var by=cy+(rh+pad)*cos(ang);
+        draw_set_alpha(_a*sin(ang));
+        draw_set_color(gold);
+        draw_circle(bx,by,1+j mod 3,false);
+    }
+}
+
+// 碎冰的飞行、落地、融化共用同一组轨迹，落地时不切换粒子。
+function fx_su_ground(_g,_air)
+{
+    var old_a=draw_get_alpha();
+    var old_c=draw_get_color();
+    var age_f=_g.age;
+    var fade=clamp((_g.life-age_f)/45,0,1);
+    var cx=_g.cx;
+    var gy=_g.gy;
+    var seed_f=_g.phase;
+    var tier=_g.tier;
+    if (_g.ice)
+    {
+        if (!_air && age_f<22)
+            fx_su_frost_floor(cx,gy,seed_f,age_f/22,tier,min(1,(22-age_f)/8));
+        var blue=make_color_rgb(103,198,245);
+        var frost=make_color_rgb(219,253,255);
+        var deep=make_color_rgb(51,119,185);
+        for (var i=0;i<10+tier*4;i++)
+        {
+            var ang=i*2.4+seed_f;
+            var q=min(1,age_f/(15+i mod 5));
+            if ((q<1)!=_air) continue;
+            var bounce=clamp((age_f-15-i mod 5)/6,0,1);
+            var bx=cx+cos(ang)*(39+abs(sin(i*7))*67)*(1-sqr(1-q));
+            var land=gy+sin(ang)*16;
+            var by=lerp(_g.cy,land,q*q)-sin(q*pi)*(27+abs(cos(ang))*42);
+            if (tier>=2) by-=sin(bounce*pi)*11;
+            var melt=fade*(1-0.35*q);
+            var len=(8+i mod 11)*melt;
+            if (q==1)
+            {
+                draw_set_alpha(0.26*fade);
+                draw_set_color(deep);
+                draw_ellipse(bx-len,land-2,bx+len,land+3,false);
+            }
+            var rot=lerp(i*53,360+24*sin(ang),q)+bounce*9;
+            fx_shard3d(bx,by,len,(4+i mod 5)*melt,rot,blue,deep,frost,fade);
+            var flash=max(0,1-abs(frac(age_f/95+i*0.618)-0.5)*22);
+            if (q==1 && flash>0)
+            {
+                draw_set_alpha(flash*fade);
+                draw_set_color(c_white);
+                draw_line(bx-6,by-3,bx+6,by-3);
+                draw_line(bx,by-8,bx,by+2);
+            }
+        }
+    }
+    else
+    {
+        var grow=1-sqr(1-clamp((age_f-3)/18,0,1));
+        var rx=(tier==3 ? 165 : 128)*grow;
+        var ry=rx*0.31;
+        var crust=make_color_rgb(59,36,36);
+        var coal=make_color_rgb(138,48,26);
+        var orange=make_color_rgb(255,89,16);
+        var yellow=make_color_rgb(255,214,91);
+        if (grow>0)
+        {
+            // 沿断层铺开两侧不等宽的焦壳，分叉可越过焦土边缘。
+            for (var layer_i=0;layer_i<2;layer_i++)
+            for (var side=-1;side<=1;side+=2)
+            {
+                var lx=cx;
+                var ly=gy;
+                var upper=gy-ry*0.53;
+                var lower=gy+ry*0.41;
+                for (var j=1;j<=9;j++)
+                {
+                    var q=j/9;
+                    var ang=seed_f+side*j*2.37;
+                    var nx=cx+side*rx*(q+0.024*sin(ang))*(1+side*0.08*cos(seed_f));
+                    var ny=gy+ry*(0.24*sin(ang)+0.15*cos(j*5)+side*q*0.17);
+                    var wide=ry*(1-q*q);
+                    var top_y=ny-wide*(0.5+0.29*sin(ang*3));
+                    var bot_y=ny+wide*(0.49+0.28*cos(ang*2));
+                    if (layer_i==0)
+                    {
+                        draw_set_alpha(fade*grow*0.88);
+                        draw_triangle_color(lx,upper,lx,ly,nx,ny,crust,coal,coal,false);
+                        draw_triangle_color(lx,upper,nx,top_y,nx,ny,crust,crust,coal,false);
+                        draw_triangle_color(lx,lower,lx,ly,nx,ny,crust,coal,coal,false);
+                        draw_triangle_color(lx,lower,nx,bot_y,nx,ny,crust,crust,coal,false);
+                    }
+                    else
+                    {
+                        var heat=0.5+0.5*sin(age_f*0.08-j*1.3+side);
+                        var width_f=(1-q)*6+1;
+                        draw_set_alpha(fade*grow*0.55);
+                        draw_set_color(orange);
+                        draw_line_width(lx,ly,nx,ny,width_f*2);
+                        draw_set_alpha(fade*grow);
+                        draw_set_color(merge_color(orange,yellow,heat*fade));
+                        draw_line_width(lx,ly,nx,ny,width_f*0.72);
+                        if (j<9 && (tier==3 || j mod 3!=0))
+                        {
+                            var dir=(j mod 2==0 ? -1 : 1)*side;
+                            var bx=lx;
+                            var by=ly;
+                            var branch=ry*(0.65+0.52*abs(sin(ang)))*(1-q*0.42);
+                            for (var k=1;k<=4;k++)
+                            {
+                                var ex=bx+grow*(side*7+sin(ang+2*k)*14);
+                                var ey=by+dir*branch*(0.22+0.11*cos(ang+k));
+                                draw_set_color(crust);
+                                draw_line_width(bx,by,ex,ey,7-k*1.3);
+                                draw_set_color(merge_color(orange,yellow,heat*fade*(1-k/5)));
+                                draw_line_width(bx,by,ex,ey,4-k*0.83);
+                                if (k==2)
+                                {
+                                    draw_line_width(ex,ey,ex-side*16*grow,ey+dir*branch*0.19,1.4);
+                                    draw_line_width(ex-side*16*grow,ey+dir*branch*0.19,
+                                        ex-side*21*grow,ey+dir*branch*0.46,0.85);
+                                }
+                                bx=ex; by=ey;
+                            }
+                        }
+                    }
+                    lx=nx; ly=ny; upper=top_y; lower=bot_y;
+                }
+            }
+            for (var i=0;i<3+tier;i++)
+            {
+                var q=frac(age_f/52+i*0.618);
+                var bx=cx+rx*0.7*cos(i*5+seed_f)+q*8;
+                var by=gy+ry*0.4*sin(i*3)-q*q*49;
+                draw_set_alpha(sin(pi*q)*fade*grow);
+                draw_set_color(merge_color(yellow,orange,q));
+                draw_circle(bx,by,2.4-1.6*q,false);
+            }
+        }
+    }
+    draw_set_alpha(old_a);
+    draw_set_color(old_c);
 }

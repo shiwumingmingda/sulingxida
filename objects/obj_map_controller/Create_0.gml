@@ -73,7 +73,7 @@ reach = map_reveal_reach(map);
 bar_h = 56;   // 上、下横条的高度
 
 // 地图区域：左边 70%，在两条横条之间
-area_x1 = 50;
+area_x1 = 230;
 area_x2 = room_width * 0.70;
 area_y1 = bar_h + 50;
 area_y2 = room_height - bar_h - 50;

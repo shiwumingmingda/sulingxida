@@ -35,7 +35,7 @@ enum EffectType
 	CONSUME_FROM_HAND,   // 消耗手牌里一张指定编号的牌
 	BUFF_HAND_DAMAGE,    // 令手牌里指定编号的牌伤害 +N
 	DAMAGE_ARMOR_TOTAL,  // 造成等同于护甲总和的伤害
-	SHUFFLE_ELEMENT,     // 随机一张元素牌（1~4）洗入抽牌堆
+	RESONANCE_HAND,     // 元素共鸣：随机初始牌入手
     ROTATE_SELF,         // 角色在前场和后场之间轮换
     DRAW_IF_PLAYED,      // 本回合打出过指定牌时抽牌
     SELECT_HAND,         // 打开通用手牌选择界面
@@ -537,7 +537,7 @@ function card_get_effects(_id)
 			{ type: EffectType.DAMAGE, amount: 6, dtype: DamageType.MAGIC },
 			{ type: EffectType.STATUS, status: StatusType.CHILL, amount: 1 }
     ];
-		// 4号牌：+5 通用护甲、+4 物理护甲
+		// 4号牌：+4 通用护甲、+5 物理护甲
         case 4:
             return [
             { type: EffectType.ARMOR, armor: ArmorType.GENERAL,  amount: 4 },
@@ -545,7 +545,8 @@ function card_get_effects(_id)
             ];
 		case 7:
 			return [
-			{ type: EffectType.STATUS, status: StatusType.RESONANCE, amount: 1, on_char: 1 }
+			{ type: EffectType.STATUS, status: StatusType.RESONANCE, amount: 1, on_char: 1 },
+            { type: EffectType.RESONANCE_HAND, amount: 2, opening: true }
     ];
 
        // 11号牌：造成 8 点法术伤害
@@ -737,7 +738,7 @@ function card_get_effects(_id)
                 { type: EffectType.ARMOR, armor: ArmorType.MAGIC,   amount: 9, on_char: 1 }
             ];
 
-        // 12 熔岩加护：获得10点护甲，直到下回合开始之前，当你损失护甲后，将一张火球置入抽牌堆
+        // 12 熔岩加护：获得12点护甲，直到下回合开始之前，当你损失护甲后，将一张火球置入抽牌堆
         case 12:
             return [
                 { type: EffectType.ARMOR,  armor: ArmorType.GENERAL, amount: 12, on_char: 1 },
@@ -1804,7 +1805,7 @@ function card_apply_effect(_e, _v, _target, _enemy)
         var general_used = min(max(incoming - matching_used, 0), damage_target.armor_general);
         var overkill_amount = max(incoming - matching_used - general_used - hp_before, 0);
 
-        var dealt = deal_damage(damage_target, _v, dt);
+        var dealt = deal_damage(damage_target, _v, dt, _e);
         var target_killed = !instance_exists(damage_target);
         if (!target_killed && instance_exists(damage_target))
             target_killed = (damage_target.hp <= 0);
@@ -1860,7 +1861,7 @@ break;
 
                 if (en != _enemy && instance_exists(en))
                 {
-                    deal_damage(en, _v, dt_o);
+                    deal_damage(en, _v, dt_o, _e);
                     if (variable_struct_exists(_e, "on_kill_starlight") && !instance_exists(en))
                         add_starlight(obj_hand_controller.char_2, _e.on_kill_starlight);
                 }
@@ -2931,11 +2932,28 @@ case EffectType.DAMAGE_ARMOR_TOTAL:
 }
 break;
 
-case EffectType.SHUFFLE_ELEMENT:
+case EffectType.RESONANCE_HAND:
 {
     with (obj_hand_controller)
     {
-        shuffle_into_deck(card_get_object(irandom_range(1, 4)));
+        var res_pool = character_get_starter_cards(1);
+        var res_open = variable_struct_exists(_e, "opening");
+        for (var res_i = 0; res_i < _e.amount; res_i++)
+        {
+            var res_id = res_pool[irandom(array_length(res_pool) - 1)];
+            var res_n = array_length(hand);
+            add_card_to_hand_id(res_id, -1, 0);
+            if (!res_open) resonance_pulse(res_id);
+            if (array_length(hand) <= res_n || !instance_exists(char_1)) continue;
+            var res_card = hand[res_n];
+            res_card.deal_start_x = char_1.x + (res_open ? (res_i - 0.5) * 84 : 0);
+            res_card.deal_start_y = char_1.y + 86;
+            res_card.x = res_card.deal_start_x;
+            res_card.y = res_card.deal_start_y;
+            res_card.resonance_deal = true;
+            res_card.deal_progress = 0;
+            res_card.deal_duration = res_open ? 28 + res_i * 6 : 22;
+        }
     }
 }
 break;
@@ -3418,6 +3436,7 @@ break;
 // _target：我方角色（指定的，或前场角色）；_enemy：被打的敌人
 function card_play_effects(_card, _target, _enemy)
 {
+    var starter_cast = undefined;
     // 本局战斗持续的状态牌是一次性激活：重复打出同一张不再叠加能力或常驻效果。
     if (card_state_is_permanent(_card.card_id)
     && obj_hand_controller.battle_permanent_card_seen(_card.card_id))
@@ -3557,7 +3576,8 @@ function card_play_effects(_card, _target, _enemy)
         case 13:
         case 17:
         {
-            var vfx_owner = instance_exists(_target) ? _target : obj_hand_controller.char_1;
+            var vfx_owner = (_card.card_id == 11 || _card.card_id == 12) ? obj_hand_controller.char_1
+                : (instance_exists(_target) ? _target : obj_hand_controller.char_1);
             if (instance_exists(vfx_owner))
             {
                 switch (_card.card_id)
@@ -3571,55 +3591,24 @@ function card_play_effects(_card, _target, _enemy)
         }
         break;
 
+        case 1:
+        case 2:
+        case 3:
         case 4:
         {
-            var rock_owner = instance_exists(_target) ? _target : obj_hand_controller.char_1;
-            if (instance_exists(rock_owner))
+            var merged_fire = _card.card_id == 1 && obj_hand_controller.merge_fire_info != noone
+                && variable_struct_exists(obj_hand_controller.merge_fire_info, "active")
+                && obj_hand_controller.merge_fire_info.active;
+            var cast_target = _card.card_id == 4
+                ? (instance_exists(_target) ? _target : obj_hand_controller.char_1) : _enemy;
+            if (!merged_fire && instance_exists(cast_target))
             {
-                obj_hand_controller.card_vfx_add("rock_shield", rock_owner);
-                var rock_merge_level = card_merge_level(_card);
-                if (rock_merge_level > 0)
-                    obj_hand_controller.card_vfx_add("starter_upgrade", rock_owner,
-                        obj_hand_controller.char_1, false, rock_merge_level, _card.card_id);
+                var cast_kinds = ["", "fireball", "wind_blade", "frost_fall", "rock_shield"];
+                starter_cast = obj_hand_controller.card_vfx_add(cast_kinds[_card.card_id], cast_target,
+                    noone, false, clamp(card_merge_level(_card), 0, 3), _card.card_id);
             }
         }
         break;
-
-        case 1:
-        {
-            var merged_fire_animation_active = (obj_hand_controller.merge_fire_info != noone)
-                && variable_struct_exists(obj_hand_controller.merge_fire_info, "active")
-                && obj_hand_controller.merge_fire_info.active;
-            // 「吃我火球术哒」的合成火球已有专属飞行演出，不能再叠加普通火球，避免看起来发射两颗。
-            if (!merged_fire_animation_active)
-                obj_hand_controller.card_vfx_add("fireball", _enemy);
-            var fire_merge_level = card_merge_level(_card);
-            if (fire_merge_level > 0)
-                obj_hand_controller.card_vfx_add("starter_upgrade", _enemy,
-                    obj_hand_controller.char_1, false, fire_merge_level, _card.card_id);
-        }
-        break;
-
-        case 2:
-        {
-            obj_hand_controller.card_vfx_add("wind_blade", _enemy);
-            var wind_merge_level = card_merge_level(_card);
-            if (wind_merge_level > 0)
-                obj_hand_controller.card_vfx_add("starter_upgrade", _enemy,
-                    obj_hand_controller.char_1, false, wind_merge_level, _card.card_id);
-        }
-        break;
-
-        case 3:
-        {
-            obj_hand_controller.card_vfx_add("frost_fall", _enemy);
-            var frost_merge_level = card_merge_level(_card);
-            if (frost_merge_level > 0)
-                obj_hand_controller.card_vfx_add("starter_upgrade", _enemy,
-                    obj_hand_controller.char_1, false, frost_merge_level, _card.card_id);
-        }
-        break;
-
         case 19:
             obj_hand_controller.card_vfx_add("ignite", _enemy);
             break;
@@ -4010,6 +3999,11 @@ function card_play_effects(_card, _target, _enemy)
             times = 1;
         }
 
+        if (is_struct(starter_cast) && (e.type == EffectType.DAMAGE || e.type == EffectType.DAMAGE_OTHERS))
+        {
+            effect_to_apply = effect_copy(effect_to_apply);
+            effect_to_apply.cast_fx = starter_cast;
+        }
         var base_delay = variable_struct_exists(e, "delay") ? e.delay : 0;
         var gap = variable_struct_exists(e, "times_gap") ? e.times_gap : 15;
 

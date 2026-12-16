@@ -52,7 +52,7 @@ function unit_armor_total(_u)
     return _u.armor_general + permanent_general + _u.armor_physical + _u.armor_magic;
 }
 // 造成伤害：先扣对应类型的护甲 → 再扣通用护甲 → 最后扣血
-function deal_damage(_target, _amount, _dtype)
+function deal_damage(_target, _amount, _dtype, _visual = undefined)
 {
     if (unit_is_dead(_target)) return 0;
     var hp_before_damage = _target.hp;
@@ -165,6 +165,11 @@ function deal_damage(_target, _amount, _dtype)
     var cy = (_target.bbox_top + _target.bbox_bottom) * 0.5;
     var t = instance_create_layer(cx, cy, "Instances", obj_damage_text);
     t.text = "-" + string(_amount);
+    if (is_struct(_visual) && variable_struct_exists(_visual, "cast_fx"))
+    {
+        t.cast_fx = _visual.cast_fx;
+        t.show_at = t.cast_fx.contact + (_visual.type == EffectType.DAMAGE_OTHERS ? 12 : 0);
+    }
 
     // 物理伤害使用高饱和琥珀橙，法术伤害使用明亮冰蓝；所有常规伤害统一适用。
     t.col = (_dtype == DamageType.PHYSICAL)
@@ -174,7 +179,14 @@ function deal_damage(_target, _amount, _dtype)
     // 熔岩加护：损失护甲后，将一张火球置入抽牌堆
     if (unit_armor_total(_target) < armor_before && get_status(_target, StatusType.LAVA_WARD) > 0)
     {
-        with (obj_hand_controller) shuffle_into_deck(card_get_object(1));
+        with (obj_hand_controller)
+        {
+            shuffle_into_deck(card_get_object(1));
+            su_ward_hit = 14;
+            array_push(su_guard_trails,{kind:"ember",age:0,life:26,
+                sx:_target.x,sy:_target.y,rw:clamp(_target.sprite_width*0.39,48,117),
+                phase:array_length(su_guard_trails)*2.4});
+        }
     }
 
     // 通用伤害震动：按本次受到的有效伤害触发，包含被护甲抵消的部分。

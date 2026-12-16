@@ -7,8 +7,7 @@ draw_set_halign(fa_center);
 draw_set_valign(fa_middle);
 
 // 深色背景与顶部装饰
-draw_set_color(make_color_rgb(14, 20, 34));
-draw_rectangle(0, 0, room_width, room_height, false);
+moon_scene(spr_ui_bg,0.62);
 draw_set_color(make_color_rgb(28, 39, 59));
 draw_rectangle(0, 0, room_width, 210, false);
 draw_set_color(make_color_rgb(77, 105, 145));

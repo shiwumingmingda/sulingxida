@@ -162,11 +162,11 @@ if (instance_exists(obj_hand_controller) && is_array(obj_hand_controller.state_c
         if (_r_item.owner == id && _r_item.card_id == 7) { _res_entry = _r_item; break; }
     }
 }
-var _res_pulse = 0;
+var _res_element = 0;
 if (_res_entry != noone)
 {
-    _res_pulse = (_res_entry.pulse > 0) ? (_res_entry.pulse / 18) * _res_entry.pulse_strength : 0;
-    fx_resonance_spirits(x, y, _res_entry.timer * 0.4, _res_pulse, 1, false);
+    if (variable_struct_exists(_res_entry, "element")) _res_element = _res_entry.element;
+    fx_resonance_spirits(x, y, _res_entry.timer, _res_entry.pulse / 24, _res_element, false);
 }
 
 // 风息庭的贴身风环：和友谊一样分前后两层，绕到身后的部分会被苏灵兮挡住。
@@ -201,12 +201,39 @@ if (_feather_on)
 // 友谊的背半圈
 _friendship_draw_half(false, _friendship_on, _friendship_clock, x, y);
 // 绘制角色本身
+// 风息庭的施放演出：与常驻状态一样分前后两层（之前施放动画漏了分层）
+if (instance_exists(obj_hand_controller))
+{
+    for (var _wgi = 0; _wgi < array_length(obj_hand_controller.card_vfx); _wgi++)
+    {
+        var _wg = obj_hand_controller.card_vfx[_wgi];
+        if (_wg.kind != "wind_garden") continue;
+        var _wgt = clamp(_wg.timer / _wg.duration, 0, 1);
+        var _wga = min(clamp(_wgt * 7, 0, 1), clamp((1 - _wgt) * 6, 0, 1));
+        fx_wind_garden(_wg.tx, min(_wg.ty + 150, room_height - 330), _wgt * 2.5,
+            clamp(_wgt / 0.38, 0, 1), clamp((_wgt - 0.55) / 0.3, 0, 1), _wga, 1);
+    }
+}
+
 draw_self();
+
+if (instance_exists(obj_hand_controller))
+{
+    for (var _wgi2 = 0; _wgi2 < array_length(obj_hand_controller.card_vfx); _wgi2++)
+    {
+        var _wg2 = obj_hand_controller.card_vfx[_wgi2];
+        if (_wg2.kind != "wind_garden") continue;
+        var _wgt2 = clamp(_wg2.timer / _wg2.duration, 0, 1);
+        var _wga2 = min(clamp(_wgt2 * 7, 0, 1), clamp((1 - _wgt2) * 6, 0, 1));
+        fx_wind_garden(_wg2.tx, min(_wg2.ty + 150, room_height - 330), _wgt2 * 2.5,
+            clamp(_wgt2 / 0.38, 0, 1), clamp((_wgt2 - 0.55) / 0.3, 0, 1), _wga2, 2);
+    }
+}
 // 前半圈最后绘制，呈现在衣服前方。
 _friendship_draw_half(true, _friendship_on, _friendship_clock, x, y);
 if (_res_entry != noone)
 {
-    fx_resonance_spirits(x, y, _res_entry.timer * 0.4, _res_pulse, 1, true);
+    fx_resonance_spirits(x, y, _res_entry.timer, _res_entry.pulse / 24, _res_element, true);
 }
 if (_garden_entry != noone)
     fx_wind_garden(x, _garden_y, _garden_entry.timer / 60, 1, _garden_pulse, 0.7, 2);

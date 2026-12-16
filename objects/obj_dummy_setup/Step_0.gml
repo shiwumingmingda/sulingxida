@@ -7,6 +7,8 @@ if (!mouse_check_button_pressed(mb_left)) exit;
 if (point_in_rectangle(mx, my, back_rect[0], back_rect[1], back_rect[2], back_rect[3]))
 {
     global.dummy_mode = false;
+    global.moon_saved = global.party;
+    global.moon_back = true;
     room_goto(Room2);
     exit;
 }

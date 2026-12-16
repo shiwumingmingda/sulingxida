@@ -1,3 +1,4 @@
+if (variable_instance_exists(id, "cast_fx") && cast_fx.timer < show_at) exit;
 /// obj_damage_text - Draw
 
 // 最后 20 帧逐渐变透明

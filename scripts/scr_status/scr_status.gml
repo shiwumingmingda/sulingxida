@@ -5,7 +5,7 @@ enum StatusType
 {
     CHILL,       // 寒冷
     FROZEN,      // 冻结
-    RESONANCE,   // 元素共鸣：每个我方回合开始，把随机一张牌洗入抽牌堆
+    RESONANCE,   // 元素共鸣：回合结束时安排元素牌入手
 	STRENGTH_DOWN,   // 力量下降：下回合每次物理攻击伤害减少 N 点
 	MAGIC_DOWN,      // 魔力下降：下回合每次魔法攻击伤害减少 N 点
 	STRENGTH,     // 力量：你造成的物理伤害额外 +1/层
@@ -333,7 +333,7 @@ function status_get_description(_type)
     {
         case StatusType.CHILL: return "回合开始时，若寒冷达到3层，清除寒冷并施加冻结。";
         case StatusType.FROZEN: return "下次行动跳过一次，随后移除冻结。";
-        case StatusType.RESONANCE: return "每个我方回合开始时，倒计时1：将一张随机元素牌洗入抽牌堆。";
+        case StatusType.RESONANCE: return "每回合结束时，倒计时1：将一张随机的元素牌置入你的手牌。";
         case StatusType.STRENGTH_DOWN: return "下次行动期间，每次物理攻击伤害减少对应层数。";
         case StatusType.MAGIC_DOWN: return "下次行动期间，每次魔法攻击伤害减少对应层数。";
         case StatusType.VULNERABLE: return "受到的伤害提高50%，层数表示剩余回合数。";
@@ -562,7 +562,7 @@ function draw_countdown_icons(_owner, _x, _y)
                     }
                     break;
                     case EffectType.ADD_ENTRY_TO_HAND: part = "将强化后的牌加入手牌"; break;
-                    case EffectType.SHUFFLE_ELEMENT: part = "将一张随机元素牌洗入抽牌堆"; break;
+                    case EffectType.RESONANCE_HAND: part = "将一张随机元素牌置入手牌"; break;
                     case EffectType.STARLIGHT: part = "获得" + string(e.amount) + "点星光"; break;
                     case EffectType.HEAL: part = "恢复" + string(e.amount) + "点体力"; break;
                     case EffectType.CUSTOM:
@@ -643,7 +643,7 @@ function state_remove(_char, _card_id)
     {
         with (obj_hand_controller)
         {
-            countdown_remove_effect(1, EffectType.SHUFFLE_ELEMENT);
+            countdown_remove_effect(1, EffectType.RESONANCE_HAND);
         }
     }
 

@@ -271,7 +271,7 @@ function card_get_description(_inst)
     {
         // 苏灵兮新卡牌描述
         case 5:  return "抽" + string(card_current_draw(_inst)) + "张牌。倒计时1：获得2费";
-        case 7:  return "每回合开始时，倒计时1：将一张随机的元素牌洗入你的抽牌堆";
+        case 7:  return "将本角色的两张随机初始牌置入手牌。\n每回合结束时，倒计时1：将一张随机的元素牌置入你的手牌。";
         case 11: return "获得" + string(card_current_armor_of(_inst, ArmorType.GENERAL)) + "点护甲和"
                       + string(card_current_armor_of(_inst, ArmorType.MAGIC)) + "点法术护甲";
         case 12: return "获得" + string(card_current_armor_of(_inst, ArmorType.GENERAL))

@@ -223,6 +223,8 @@ pile_view_row_height = 132;
 // 纯代码绘制的苏灵兮卡牌特效队列，不依赖新增 Sprite。
 card_vfx = [];
 // 每场新战斗都从默认战场背景开始；寒灾只改变当前房间的运行时背景。
+// 控制器的普通 Draw 只画地面残留。GUI 仍由 Draw GUI 单独绘制。
+depth = 50;
 var battle_bg_layer = layer_get_id("Background");
 if (battle_bg_layer != -1)
 {
@@ -458,6 +460,10 @@ draw_forbidden_storm_wind = function(_w, _h, _alpha, _time)
     }
 };
 
+su_ground_fx = [];
+su_guard_trails = [];
+su_ward_age = -1;
+su_ward_hit = 0;
 card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_level = 0, _card_id = -1)
 {
     var caster = char_1;
@@ -478,12 +484,6 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
     var tx = instance_exists(_target) ? _target.x : sx;
     var ty = instance_exists(_target) ? _target.y : sy;
 
-    // 霜落从目标左上方的高空斜向落下，而不是从苏灵兮身边发射。
-    if (_kind == "frost_fall")
-    {
-        sx = tx - 360;
-        sy = ty - 620;
-    }
     if (_kind == "frost_shatter")
     {
         sx = tx - 240;
@@ -508,12 +508,13 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
     if (!instance_exists(_target) && !instance_exists(_ally)) return;
 
     var duration = 28;
-    if (_kind == "wind_blade") duration = 42;
-    if (_kind == "frost_fall") duration = 54;
+    if (_kind == "fireball") duration = 40;
+    if (_kind == "wind_blade") duration = 25;
+    if (_kind == "frost_fall") duration = 48;
     if (_kind == "fireball_volley") duration = 58;
     if (_kind == "super_fireball") duration = 156;
     if (_kind == "frost_chain") duration = 58;
-    if (_kind == "rock_shield") duration = 52;
+    if (_kind == "rock_shield") duration = 50;
     if (_kind == "wind_wall" || _kind == "lava_ward") duration = 46;
     if (_kind == "wind_step") duration = 38;
     if (_kind == "wind_return") duration = 54;
@@ -541,7 +542,7 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
     if (_kind == "homeward_flame" || _kind == "candle_flame" || _kind == "star_spark") duration = 52;
     if (_kind == "element_command") duration = 76;
     if (_kind == "element_affinity") duration = 86;
-    if (_kind == "starter_upgrade") duration = 44 + clamp(_merge_level, 1, 3) * 12;
+
     if (_kind == "thousand_winds") duration = 76;
     if (_kind == "wind_garden") duration = 64;
     if (_kind == "forbidden_construct") duration = 72;
@@ -633,9 +634,35 @@ card_vfx_add = function(_kind, _target, _ally = noone, _complex = false, _merge_
             || _kind == "chen_tomorrow" || _kind == "chen_million_wishes"),
         bg_switched: false
     };
-
+    if (_kind == "fireball" || _kind == "wind_blade" || _kind == "frost_fall" || _kind == "rock_shield")
+    {
+        var su_cast = card_vfx[array_length(card_vfx)-1];
+        su_cast.phase = (current_time mod 997) * 0.037;
+        var contacts = [0, 23, 11, 26, 24];
+        su_cast.contact = contacts[_card_id];
+        su_cast.splash = [];
+        su_cast.ground_y = instance_exists(_target) ? _target.bbox_bottom : ty+115;
+        // 木桩底座为 y+72 至 y+116 的椭圆，地裂从前缘下方露出。
+        if (instance_exists(_target) && _target.object_index == obj_enemy_1 && _target.monster_id == MonsterId.DUMMY)
+            su_cast.ground_y = ty+113;
+        if (_card_id == 4 && instance_exists(_target))
+        {
+            su_cast.shield_x = (_target.bbox_left+_target.bbox_right)*0.5;
+            su_cast.shield_h = max(150,_target.bbox_bottom-_target.bbox_top+14);
+            su_cast.shield_w = _target.bbox_right-_target.bbox_left;
+        }
+        if (_card_id == 1)
+        {
+            for (var si = 0; si < array_length(enemies); si++)
+            {
+                var foe = enemies[si];
+                if (instance_exists(foe) && foe != _target)
+                    array_push(su_cast.splash, { tx: foe.x, ty: foe.y });
+            }
+        }
+        return su_cast;
+    }
 };
-
 // 必须先播完的演出还剩多少帧（没有则返回 0）
 vfx_blocking_frames = function()
 {
@@ -730,6 +757,17 @@ state_card_vfx_set = function(_owner, _card_id)
         pulse: 0,
         pulse_strength: 0
     };
+};
+
+resonance_pulse = function(_element)
+{
+    for (var ri = 0; ri < array_length(state_card_vfx); ri++)
+    {
+        var ring = state_card_vfx[ri];
+        if (ring.card_id != 7 || ring.owner != char_1) continue;
+        ring.element = _element;
+        ring.pulse = 24;
+    }
 };
 
 state_card_vfx_trigger = function(_owner, _card_id, _strength = 1)
@@ -1100,6 +1138,10 @@ battle_won = function()
 // 战斗失败（占位）
 battle_lost = function()
 {
+    su_ground_fx = [];
+    su_guard_trails = [];
+    su_ward_age = -1;
+    su_ward_hit = 0;
     turn_state = "lost";
     if (variable_global_exists("dummy_mode") && global.dummy_mode)
     {
@@ -1131,11 +1173,13 @@ spawn_enemy = function(_mid, _slot)
     var e = instance_create_layer(enemy_slot_x[_slot], enemy_slot_y[_slot], "Instances", obj_enemy_1);
 
     monster_setup(e, _mid);
-    e.dummy_slot = _slot;
+
 
     return e;
 };
 
+// 训练场空位属于阵型，站位按队列下标分配，不绑定敌人实例。
+training_slots = [];
 enemies = [];
 
 if (variable_global_exists("dummy_mode") && global.dummy_mode)
@@ -1144,6 +1188,7 @@ if (variable_global_exists("dummy_mode") && global.dummy_mode)
     {
         var chosen_mid = global.dummy_enemy_setup[ds];
         if (chosen_mid == -1) continue;
+        array_push(training_slots,ds);
         enemies[array_length(enemies)] = spawn_enemy(chosen_mid, ds);
     }
 }
@@ -1157,11 +1202,38 @@ if (variable_global_exists("dummy_mode") && global.dummy_mode && array_length(en
 
 // 战斗回合数（第几个我方回合）
 battle_round = 1;
+// 末击留白与提示分别计时，均不占用敌方轮换时间。
+turn_rest_frames = round(game_get_speed(gamespeed_fps)*1.10);
+turn_banner_frames = max(1,round(game_get_speed(gamespeed_fps)*0.85));
+turn_intro_frame = 0;
+spr_turn_start = -1;
 
 // 蛙的"令你下回合第一张牌费用+1"：pending 是敌人刚施加的，first 是当前回合生效的
 pending_cost_up = 0;
 first_cost_up = 0;
 
+rotate_enemy_clockwise = function()
+{
+    var count_en = array_length(enemies);
+    if (count_en<2) return;
+    // 屏幕上的顺时针方向：前场 → 右上 → 右下 → 前场。
+    var incoming = enemies[count_en-1];
+    array_delete(enemies,count_en-1,1);
+    array_insert(enemies,0,incoming);
+    for (var li=0;li<count_en;li++)
+    {
+        var locked=enemies[li];
+        if (instance_exists(locked) && variable_instance_exists(locked,"force_front") && locked.force_front)
+        {
+            if (li>0)
+            {
+                array_delete(enemies,li,1);
+                array_insert(enemies,0,locked);
+            }
+            break;
+        }
+    }
+};
 // 敌人回合里正在轮到第几个敌人行动
 // 敌人回合的步骤："attack" = 前场出手，"rotate" = 轮换站位
 enemy_phase = "attack";
@@ -2282,6 +2354,15 @@ end_player_turn = function()
     }
 
     hand = kept_cards;
+    if (char_is_alive(char_1) && get_status(char_1, StatusType.RESONANCE) > 0)
+    {
+        resonance_pulse(0);
+        repeat (get_status(char_1, StatusType.RESONANCE))
+        {
+            countdown_add(1, 1, [{ type: EffectType.RESONANCE_HAND, amount: 1 }], "元素共鸣");
+            countdowns[array_length(countdowns) - 1].silent_vfx = true;
+        }
+    }
     drag_card = noone;
 
     if (front_char == noone || !instance_exists(front_char))
@@ -2309,6 +2390,12 @@ end_player_turn = function()
     for (var hi = 0; hi < array_length(enemies); hi++)
         if (instance_exists(enemies[hi])) enemies[hi].has_acted = false;
 
+    // 多人阵型先轮换，沿用首次出手前的等待时间完成移动。
+    if (array_length(enemies)>1)
+    {
+        if (array_length(training_slots)>0) training_slots[0]=0;
+        rotate_enemy_clockwise();
+    }
     enemy_acted = 0;
 };
 
@@ -2996,6 +3083,10 @@ start_reward = function()
         }
     }
 
+    su_ground_fx = [];
+    su_guard_trails = [];
+    su_ward_age = -1;
+    su_ward_hit = 0;
     turn_state = "reward";
 };
 
